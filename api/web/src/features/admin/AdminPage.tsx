@@ -3,6 +3,7 @@ import { PageHeader } from '../../components/ui';
 import { StatusSection } from './StatusSection';
 import { ConnectionsSection } from './ConnectionsSection';
 import { UsersSection } from './UsersSection';
+import { SecuritySection } from './SecuritySection';
 import { JellyfinSection } from './JellyfinSection';
 import { MediaToolsSection, PushSection, useAdminSettings } from './SettingsSections';
 
@@ -16,6 +17,7 @@ export function AdminPage() {
       <StatusSection />
       <ConnectionsSection />
       <UsersSection />
+      <SecuritySection />
       <MediaToolsSection settings={settings} />
       <JellyfinSection settings={settings} />
       <PushSection settings={settings} />

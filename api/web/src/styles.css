@@ -170,6 +170,12 @@ code {
   margin: 10px 4px 0;
 }
 
+.section-subtitle {
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin: 8px 4px 0;
+}
+
 .capitalize::first-letter {
   text-transform: uppercase;
 }

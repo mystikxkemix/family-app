@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -19,6 +20,9 @@ type apiError struct {
 	Status  int
 	Code    string
 	Message string
+	// RetryAfter, in seconds, is sent as the Retry-After header and in the
+	// body when it is set (a locked login).
+	RetryAfter int
 }
 
 func (e *apiError) Error() string { return e.Message }
@@ -62,7 +66,12 @@ func writeError(w http.ResponseWriter, err error) (internal bool) {
 		apiErr = &apiError{Status: http.StatusInternalServerError, Code: "internal", Message: "internal error"}
 		internal = true
 	}
-	writeJSON(w, apiErr.Status, map[string]string{"error": apiErr.Message, "code": apiErr.Code})
+	body := map[string]any{"error": apiErr.Message, "code": apiErr.Code}
+	if apiErr.RetryAfter > 0 {
+		w.Header().Set("Retry-After", strconv.Itoa(apiErr.RetryAfter))
+		body["retryAfter"] = apiErr.RetryAfter
+	}
+	writeJSON(w, apiErr.Status, body)
 	return internal
 }
 

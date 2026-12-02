@@ -336,3 +336,22 @@ export interface ConnectionResult {
   message: string;
   latencyMs: number;
 }
+
+/** One account or IP with recent failed logins (Admin > Security). */
+export interface SecurityEntry {
+  /** The username or the IP address. */
+  key: string;
+  failures: number;
+  /** Absent or null when there are failures but no lock right now. */
+  lockedUntil?: string | null;
+}
+
+/** GET admin/security. */
+export interface SecurityInfo {
+  /** The client IP as the server sees it. */
+  yourIp: string;
+  /** Header the server reads the client IP from, "" when not set. */
+  clientIpHeader: string;
+  accounts: SecurityEntry[];
+  ips: SecurityEntry[];
+}

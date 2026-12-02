@@ -516,3 +516,67 @@ func newSender(settings push.Config) (push.Sender, error) {
 	}
 	return push.NewClient(settings)
 }
+
+// --- Security (login locks, loginguard.go) -----------------------------------------
+
+type adminSecurityEntry struct {
+	// Key is the username or the IP address, without the "account:"/"ip:" prefix.
+	Key         string     `json:"key"`
+	Failures    int        `json:"failures"`
+	LastFailure time.Time  `json:"lastFailure"`
+	LockedUntil *time.Time `json:"lockedUntil,omitempty"`
+}
+
+type adminSecurityResponse struct {
+	// YourIP is the caller's IP as the server sees it: behind a reverse proxy,
+	// it shows whether CLIENT_IP_HEADER is set right (else it is the proxy's IP).
+	YourIP         string               `json:"yourIp"`
+	ClientIPHeader string               `json:"clientIpHeader"`
+	Accounts       []adminSecurityEntry `json:"accounts"`
+	IPs            []adminSecurityEntry `json:"ips"`
+}
+
+// adminSecurity lists the accounts and IPs with recent failed logins.
+func (s *Server) adminSecurity(w http.ResponseWriter, r *http.Request, caller principal) error {
+	now := s.now()
+	counters, err := s.store.RecentLoginFailures(r.Context(), now)
+	if err != nil {
+		return err
+	}
+	response := adminSecurityResponse{
+		YourIP:         s.clientIP(r),
+		ClientIPHeader: s.options.ClientIPHeader,
+		Accounts:       []adminSecurityEntry{},
+		IPs:            []adminSecurityEntry{},
+	}
+	for _, counter := range counters {
+		entry := adminSecurityEntry{Failures: counter.Failures, LastFailure: counter.LastFailure}
+		if counter.LockedUntil != nil && counter.LockedUntil.After(now) {
+			entry.LockedUntil = counter.LockedUntil
+		}
+		if key, ok := strings.CutPrefix(counter.Key, accountKeyPrefix); ok {
+			entry.Key = key
+			response.Accounts = append(response.Accounts, entry)
+		} else if key, ok := strings.CutPrefix(counter.Key, ipKeyPrefix); ok {
+			entry.Key = key
+			response.IPs = append(response.IPs, entry)
+		}
+	}
+	writeJSON(w, http.StatusOK, response)
+	return nil
+}
+
+// adminClearSecurity unlocks an account or unbans an IP, and forgets its failures.
+func (s *Server) adminClearSecurity(w http.ResponseWriter, r *http.Request, caller principal) error {
+	prefix := map[string]string{"account": accountKeyPrefix, "ip": ipKeyPrefix}[r.PathValue("kind")]
+	if prefix == "" {
+		return errNotFound
+	}
+	key := prefix + r.PathValue("key")
+	if err := s.store.ClearLoginFailures(r.Context(), key); err != nil {
+		return err
+	}
+	s.log.Info("login lock cleared by admin", "key", key, "admin", caller.User.Username)
+	noContent(w)
+	return nil
+}

@@ -9,6 +9,7 @@ import (
 	"crypto/x509"
 	"encoding/json"
 	"encoding/pem"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -74,6 +75,8 @@ type client struct {
 	t     *testing.T
 	base  string
 	token string
+	// headers are added to every request (for example a fake client IP).
+	headers map[string]string
 }
 
 // call sends a request and decodes the JSON answer into out (if not nil).
@@ -87,6 +90,9 @@ func (c *client) call(method, path string, body any, wantStatus int, out any) {
 	request, _ := http.NewRequest(method, c.base+path, reader)
 	if c.token != "" {
 		request.Header.Set("Authorization", "Bearer "+c.token)
+	}
+	for name, value := range c.headers {
+		request.Header.Set(name, value)
 	}
 	response, err := http.DefaultClient.Do(request)
 	if err != nil {
@@ -280,11 +286,15 @@ func strangerClient(t *testing.T, server *Server, base string) *client {
 func TestLoginIsRateLimited(t *testing.T) {
 	_, httpServer := newTestServer(t)
 	anonymous := &client{t: t, base: httpServer.URL}
-	wrong := map[string]string{"username": "nobody", "password": "wrong-password"}
-	for range 10 {
-		anonymous.call("POST", "/api/v1/auth/login", wrong, 401, nil)
+	// A new username each time, so the account lock (loginguard.go) does not
+	// answer first: this test is about the in-memory limit per IP.
+	wrong := func(i int) map[string]string {
+		return map[string]string{"username": fmt.Sprintf("nobody%d", i), "password": "wrong-password"}
 	}
-	anonymous.call("POST", "/api/v1/auth/login", wrong, 429, nil)
+	for i := range 10 {
+		anonymous.call("POST", "/api/v1/auth/login", wrong(i), 401, nil)
+	}
+	anonymous.call("POST", "/api/v1/auth/login", wrong(10), 429, nil)
 }
 
 // signUp logs in as the env admin, changes its password and returns its client.

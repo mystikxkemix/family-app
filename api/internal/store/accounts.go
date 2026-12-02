@@ -230,3 +230,58 @@ func (s *Store) DeleteDeviceByToken(ctx context.Context, token string) error {
 func (s *Store) DevicesForHousehold(ctx context.Context, householdID, exceptUserID bson.ObjectID) ([]Device, error) {
 	return findAll[Device](ctx, s.devices, bson.M{"householdId": householdID, "userId": bson.M{"$ne": exceptUserID}})
 }
+
+// --- Login failures -------------------------------------------------------------
+
+// RecordLoginFailure adds one failure to a key and returns the counter after it.
+// The count starts again at 1 when the last failure is older than resetAfter.
+// The counter is kept at least keepFor after this failure. A lock already set
+// stays as it is. One atomic update, so parallel requests all count.
+func (s *Store) RecordLoginFailure(ctx context.Context, key string, now time.Time, resetAfter, keepFor time.Duration) (*LoginFailures, error) {
+	now = now.UTC().Truncate(time.Millisecond)
+	// An update pipeline, so the new count can depend on the stored lastFailure.
+	// On a new document "$lastFailure" is missing, which compares lower than any date.
+	update := mongo.Pipeline{{{Key: "$set", Value: bson.M{
+		"failures": bson.M{"$cond": bson.A{
+			bson.M{"$gt": bson.A{"$lastFailure", now.Add(-resetAfter)}},
+			bson.M{"$add": bson.A{"$failures", 1}},
+			1,
+		}},
+		"lastFailure": now,
+		// $max ignores a missing field, and never shortens a ban already stored.
+		"expiresAt": bson.M{"$max": bson.A{"$expiresAt", now.Add(keepFor)}},
+	}}}}
+	opts := options.FindOneAndUpdate().SetUpsert(true).SetReturnDocument(options.After)
+	var result LoginFailures
+	if err := s.loginFailures.FindOneAndUpdate(ctx, bson.M{"_id": key}, update, opts).Decode(&result); err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
+
+// LockLogin refuses logins for a key until a date. It never shortens a lock
+// already set, and keeps the counter at least until the lock ends.
+func (s *Store) LockLogin(ctx context.Context, key string, until time.Time) error {
+	until = until.UTC().Truncate(time.Millisecond)
+	_, err := s.loginFailures.UpdateOne(ctx, bson.M{"_id": key},
+		bson.M{"$max": bson.M{"lockedUntil": until, "expiresAt": until}})
+	return err
+}
+
+// LoginFailuresFor returns the counters of the given keys that MongoDB still
+// keeps (the TTL monitor runs about once a minute, so expired ones are filtered).
+func (s *Store) LoginFailuresFor(ctx context.Context, now time.Time, keys ...string) ([]LoginFailures, error) {
+	return findAll[LoginFailures](ctx, s.loginFailures, bson.M{"_id": bson.M{"$in": keys}, "expiresAt": bson.M{"$gt": now}})
+}
+
+// RecentLoginFailures returns every live counter, the most recent failure first.
+func (s *Store) RecentLoginFailures(ctx context.Context, now time.Time) ([]LoginFailures, error) {
+	return findAll[LoginFailures](ctx, s.loginFailures, bson.M{"expiresAt": bson.M{"$gt": now}},
+		options.Find().SetSort(bson.D{{Key: "lastFailure", Value: -1}}))
+}
+
+// ClearLoginFailures removes the counter and the lock of a key (good login, or
+// an admin unlock). ErrNotFound when there was none.
+func (s *Store) ClearLoginFailures(ctx context.Context, key string) error {
+	return deleteOne(ctx, s.loginFailures, bson.M{"_id": key})
+}

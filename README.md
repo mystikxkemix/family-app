@@ -130,6 +130,20 @@ The API is made to be reachable from the internet.
   ones need an invite code (one use, 7 days).
 - Rate limits: per IP on every request, and stricter on login and signup
   (per IP and per username).
+- Login protection (stored in MongoDB, so a restart does not clear it):
+  - after 4 failed logins in a row, an account is locked for 1 min, then
+    5 min, 15 min, and 1 h for each new failure. A good login resets the
+    count; it is also forgotten 24 h after the last failure. Unknown usernames
+    are treated the same way. A wrong current password in "Change password"
+    counts too.
+  - 20 failed logins or signups (wrong invite code) from one IP, each less
+    than 1 h apart, ban that IP from login and signup for 24 h. Private IPs
+    (home network, the proxy itself) are never banned.
+  - Devices already logged in keep working during a lock.
+  - The website's Admin > Security lists the locked accounts and banned IPs,
+    with Unlock / Unban buttons. It also shows "Your IP as seen by the
+    server": behind a reverse proxy, if it shows the proxy's IP, set
+    `CLIENT_IP_HEADER` (`X-Real-IP` for Nginx Proxy Manager).
 - Every query is scoped to the caller's household.
 - Small request bodies only (64 KB), strict JSON, no CORS (the app is native),
   security headers on every answer.

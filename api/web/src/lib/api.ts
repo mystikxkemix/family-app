@@ -7,11 +7,14 @@
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
+  /** Seconds to wait, sent with a 429 by the login protection (absent for the generic limit). */
+  readonly retryAfter?: number;
 
-  constructor(status: number, code: string, message: string) {
+  constructor(status: number, code: string, message: string, retryAfter?: number) {
     super(message);
     this.status = status;
     this.code = code;
+    this.retryAfter = retryAfter;
   }
 }
 
@@ -56,10 +59,12 @@ export async function request<T>(method: string, path: string, body?: unknown, q
 
   let code = `http_${response.status}`;
   let message = response.statusText;
+  let retryAfter: number | undefined;
   try {
-    const failure = (await response.json()) as { error?: string; code?: string };
+    const failure = (await response.json()) as { error?: string; code?: string; retryAfter?: number };
     code = failure.code ?? code;
     message = failure.error ?? message;
+    if (typeof failure.retryAfter === 'number') retryAfter = failure.retryAfter;
   } catch {
     // Not JSON (proxy error page...): keep the HTTP status.
   }
@@ -70,7 +75,7 @@ export async function request<T>(method: string, path: string, body?: unknown, q
   if (response.status === 403 && code === 'password_change_required') {
     window.dispatchEvent(new Event(sessionEvents.passwordChangeRequired));
   }
-  throw new ApiError(response.status, code, message);
+  throw new ApiError(response.status, code, message, retryAfter);
 }
 
 export const api = {

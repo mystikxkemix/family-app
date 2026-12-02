@@ -36,6 +36,8 @@ type Store struct {
 	events     *mongo.Collection
 	// mediaDetails caches TMDB details (public data, shared by households).
 	mediaDetails *mongo.Collection
+	// loginFailures counts failed logins per account and per IP (not per household).
+	loginFailures *mongo.Collection
 }
 
 // Open connects to MongoDB, checks the connection and creates the indexes.
@@ -50,19 +52,20 @@ func Open(ctx context.Context, uri, database string) (*Store, error) {
 	}
 	db := client.Database(database)
 	s := &Store{
-		client:       client,
-		db:           db,
-		households:   db.Collection("households"),
-		users:        db.Collection("users"),
-		sessions:     db.Collection("sessions"),
-		invites:      db.Collection("invites"),
-		devices:      db.Collection("devices"),
-		lists:        db.Collection("lists"),
-		listItems:    db.Collection("list_items"),
-		media:        db.Collection("media"),
-		places:       db.Collection("places"),
-		mediaDetails: db.Collection("media_details"),
-		events:       db.Collection("events"),
+		client:        client,
+		db:            db,
+		households:    db.Collection("households"),
+		users:         db.Collection("users"),
+		sessions:      db.Collection("sessions"),
+		invites:       db.Collection("invites"),
+		devices:       db.Collection("devices"),
+		lists:         db.Collection("lists"),
+		listItems:     db.Collection("list_items"),
+		media:         db.Collection("media"),
+		places:        db.Collection("places"),
+		mediaDetails:  db.Collection("media_details"),
+		events:        db.Collection("events"),
+		loginFailures: db.Collection("login_failures"),
 	}
 	if err := s.ensureIndexes(ctx); err != nil {
 		_ = client.Disconnect(context.Background())
@@ -128,6 +131,9 @@ func (s *Store) ensureIndexes(ctx context.Context) error {
 		},
 		s.events: {
 			{Keys: bson.D{{Key: "householdId", Value: 1}, {Key: "startsAt", Value: 1}}},
+		},
+		s.loginFailures: {
+			{Keys: bson.D{{Key: "expiresAt", Value: 1}}, Options: expiring()},
 		},
 	}
 	for collection, models := range indexes {

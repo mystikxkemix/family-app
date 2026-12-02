@@ -83,6 +83,8 @@ type Server struct {
 	loginLimiter *auth.Limiter
 	// accountLimiter limits login attempts per username, whatever the IP.
 	accountLimiter *auth.Limiter
+	// now is the clock of the login locks (loginguard.go); tests replace it.
+	now func() time.Time
 }
 
 // New builds the server. When the database has no user yet, it creates the
@@ -97,6 +99,7 @@ func New(ctx context.Context, st *store.Store, notifier *push.Notifier, log *slo
 		requestLimiter: auth.NewLimiter(600, 120),
 		loginLimiter:   auth.NewLimiter(10, 10),
 		accountLimiter: auth.NewLimiter(6, 10),
+		now:            store.Now,
 	}
 	sender, err := newSender(options.Settings.APNs)
 	if err != nil {
@@ -234,6 +237,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("PUT /api/v1/admin/settings", s.adminOnly(s.adminPutSettings))
 	mux.HandleFunc("POST /api/v1/admin/settings/test", s.adminOnly(s.adminTestTool))
 	mux.HandleFunc("GET /api/v1/admin/connections", s.adminOnly(s.adminConnections))
+	mux.HandleFunc("GET /api/v1/admin/security", s.adminOnly(s.adminSecurity))
+	mux.HandleFunc("DELETE /api/v1/admin/security/{kind}/{key}", s.adminOnly(s.adminClearSecurity))
 	mux.HandleFunc("GET /api/v1/admin/jellyfin", s.adminOnly(s.adminJellyfin))
 	mux.HandleFunc("GET /api/v1/admin/jellyfin/users", s.adminOnly(s.adminJellyfinUsers))
 	mux.HandleFunc("PUT /api/v1/admin/jellyfin/household", s.adminOnly(s.adminSetJellyfinUser))
