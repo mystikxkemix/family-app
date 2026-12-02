@@ -6,7 +6,8 @@ enum APIError: LocalizedError, Equatable {
     case insecureServerURL
     case network(String)
     case unauthorized
-    case rateLimited
+    /// Too many attempts. `retryAfter` (seconds) comes from the login protection; the generic limit has none.
+    case rateLimited(retryAfter: Int?)
     case server(status: Int, code: String, message: String)
     case invalidResponse
 
@@ -20,8 +21,12 @@ enum APIError: LocalizedError, Equatable {
             String(localized: "Cannot reach the server: \(message)")
         case .unauthorized:
             String(localized: "Your session has expired. Please log in again.")
-        case .rateLimited:
-            String(localized: "Too many attempts. Wait a minute and try again.")
+        case .rateLimited(let retryAfter):
+            if let retryAfter {
+                String(localized: "Too many failed attempts. Try again in \(max(1, (retryAfter + 59) / 60)) minutes.")
+            } else {
+                String(localized: "Too many attempts. Wait a minute and try again.")
+            }
         case .server(_, let code, let message):
             Self.message(forCode: code) ?? message
         case .invalidResponse:
@@ -168,7 +173,8 @@ struct APIClient: Sendable {
         case 401 where token != nil:
             throw APIError.unauthorized
         case 429:
-            throw APIError.rateLimited
+            let failure = try? Self.decoder.decode(ServerError.self, from: data)
+            throw APIError.rateLimited(retryAfter: failure?.retryAfter)
         default:
             let failure = try? Self.decoder.decode(ServerError.self, from: data)
             throw APIError.server(
@@ -182,6 +188,7 @@ struct APIClient: Sendable {
     private struct ServerError: Decodable {
         let error: String
         let code: String
+        let retryAfter: Int?
     }
 
     // MARK: JSON

@@ -1791,6 +1791,16 @@
         }
       }
     },
+    "Too many failed attempts. Try again in %lld minutes.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trop de tentatives échouées. Réessayez dans %lld minutes."
+          }
+        }
+      }
+    },
     "Trailer": {
       "localizations": {
         "fr": {
