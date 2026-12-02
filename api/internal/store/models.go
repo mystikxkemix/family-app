@@ -46,6 +46,20 @@ type Session struct {
 	ExpiresAt time.Time `bson:"expiresAt"`
 }
 
+// LoginFailures counts the failed logins of one account or one client IP, so
+// password guessing gets slower (see the api package, loginguard.go).
+type LoginFailures struct {
+	// Key is "account:<username>" or "ip:<address>".
+	Key string `bson:"_id"`
+	// Failures counts the failures since the counter last started again.
+	Failures    int       `bson:"failures"`
+	LastFailure time.Time `bson:"lastFailure"`
+	// LockedUntil is set while logins are refused for this key.
+	LockedUntil *time.Time `bson:"lockedUntil,omitempty"`
+	// ExpiresAt has a TTL index: MongoDB deletes the counter after this date.
+	ExpiresAt time.Time `bson:"expiresAt"`
+}
+
 // Invite is a one-time code that lets a new user join a household.
 type Invite struct {
 	ID          bson.ObjectID `bson:"_id"`

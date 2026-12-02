@@ -159,6 +159,11 @@ func (s *Server) register(w http.ResponseWriter, r *http.Request) error {
 	if !s.loginLimiter.Allow(s.clientIP(r)) {
 		return errRateLimited
 	}
+	// A banned IP cannot sign up either; checked before the costly password hash.
+	guard := s.loginGuard(r, "")
+	if err := guard.check(r.Context()); err != nil {
+		return err
+	}
 	var request registerRequest
 	if err := decodeJSON(r, &request); err != nil {
 		return err
@@ -184,6 +189,10 @@ func (s *Server) register(w http.ResponseWriter, r *http.Request) error {
 		return badRequest("an invite code is required")
 	}
 	if err := s.registerWithInvite(r.Context(), user, request.InviteCode); err != nil {
+		if errors.Is(err, errInvalidCode) {
+			// A wrong invite code counts against the IP, like a wrong password.
+			return firstError(guard.failed(r.Context()), err)
+		}
 		return err
 	}
 	return s.startSession(w, r, user, http.StatusCreated)
@@ -226,6 +235,9 @@ func (s *Server) createAdmin(ctx context.Context, admin AdminAccount) error {
 	return nil
 }
 
+// errInvalidCode answers a signup with a wrong, used or expired invite code.
+var errInvalidCode = &apiError{Status: http.StatusForbidden, Code: "invalid_code", Message: "invalid or expired code"}
+
 // registerWithInvite adds a member to the household of the invite.
 func (s *Server) registerWithInvite(ctx context.Context, user *store.User, inviteCode string) error {
 	// Check the username first, so a taken name does not burn the invite.
@@ -236,7 +248,7 @@ func (s *Server) registerWithInvite(ctx context.Context, user *store.User, invit
 	}
 	invite, err := s.store.ConsumeInvite(ctx, auth.HashToken(auth.NormalizeCode(inviteCode)))
 	if errors.Is(err, store.ErrNotFound) {
-		return &apiError{Status: http.StatusForbidden, Code: "invalid_code", Message: "invalid or expired code"}
+		return errInvalidCode
 	}
 	if err != nil {
 		return err
@@ -272,11 +284,17 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) error {
 	if !s.accountLimiter.Allow(username) {
 		return errRateLimited
 	}
+	// Unknown usernames are counted and locked like real ones, so the answers
+	// never tell which usernames exist.
+	guard := s.loginGuard(r, username)
+	if err := guard.check(r.Context()); err != nil {
+		return err
+	}
 
 	user, err := s.store.UserByUsername(r.Context(), username)
 	if errors.Is(err, store.ErrNotFound) {
 		auth.BurnPasswordCheck(request.Password)
-		return invalid
+		return firstError(guard.failed(r.Context()), invalid)
 	}
 	if err != nil {
 		return err
@@ -286,7 +304,10 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	if !ok {
-		return invalid
+		return firstError(guard.failed(r.Context()), invalid)
+	}
+	if err := guard.succeeded(r.Context()); err != nil {
+		return err
 	}
 	return s.startSession(w, r, user, http.StatusOK)
 }
@@ -382,12 +403,21 @@ func (s *Server) changePassword(w http.ResponseWriter, r *http.Request, caller p
 	if !s.accountLimiter.Allow(caller.User.Username) {
 		return errRateLimited
 	}
+	// A wrong current password counts like a failed login, but not against the
+	// IP: the IP ban only covers login and signup.
+	guard := loginGuard{server: s, account: accountKey(caller.User.Username)}
+	if err := guard.check(r.Context()); err != nil {
+		return err
+	}
 	ok, err := auth.CheckPassword(request.CurrentPassword, caller.User.PasswordHash)
 	if err != nil {
 		return err
 	}
 	if !ok {
-		return &apiError{Status: http.StatusForbidden, Code: "invalid_credentials", Message: "the current password is wrong"}
+		return firstError(guard.failed(r.Context()), &apiError{Status: http.StatusForbidden, Code: "invalid_credentials", Message: "the current password is wrong"})
+	}
+	if err := guard.succeeded(r.Context()); err != nil {
+		return err
 	}
 	if err := checkPassword(request.NewPassword); err != nil {
 		return err
