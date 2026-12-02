@@ -25,6 +25,10 @@ export function useErrorText() {
   return useCallback(
     (error: unknown) => {
       if (error instanceof ApiError) {
+        // Login protection: say how long to wait. Without a delay, the generic text below applies.
+        if (error.code === 'rate_limited' && error.retryAfter !== undefined) {
+          return t('err.rate_limited_wait', { minutes: Math.max(1, Math.ceil(error.retryAfter / 60)) });
+        }
         const key = `err.${error.code}`;
         if (key in en) return t(key as MessageKey);
         if (error.message) return error.message;
