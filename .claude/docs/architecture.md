@@ -23,7 +23,7 @@ ios/                      SwiftUI app, XcodeGen (project.yml), iOS 18+, Swift 6
 Everything shared belongs to a **household** and every query filters on
 `householdId` (`scoped()` helper). Collections: `households`, `users`,
 `sessions`, `invites`, `devices`, `lists`, `list_items`, `media`, `places`,
-`events`. IDs are Mongo ObjectIDs (hex strings in JSON). Indexes are created at
+`events`, `login_failures`. IDs are Mongo ObjectIDs (hex strings in JSON). Indexes are created at
 start in `store.ensureIndexes`; TTL indexes expire sessions and invites.
 
 User flags: `mustChangePassword` (blocks everything except profile, password,
@@ -41,6 +41,13 @@ logout, push devices) and `isAdmin` (admin section of the website).
 - Auth: iPhone = `Authorization: Bearer <token>`. Website = HttpOnly cookie
   `family_session` **plus** header `X-Requested-With: family-web` (CSRF guard).
   Only SHA-256 hashes of tokens are stored.
+- Login protection (`loginguard.go`, issue #15): counters in `login_failures`
+  (`_id` = `account:<username>` or `ip:<address>`, TTL on `expiresAt`).
+  `loginGuard.check` runs before the Argon2 check; `failed` counts and locks;
+  `succeeded` clears the account. A locked answer is 429 `rate_limited` with
+  `retryAfter` (seconds) in the body and a `Retry-After` header. Private IPs
+  get no key (never banned). `Server.now` is the lock clock (tests move it).
+  Tests that need a public IP set `ClientIPHeader` and send it per client.
 - First account: `ADMIN_USERNAME` / `ADMIN_PASSWORD` when the DB is empty;
   admin, must change password. Next accounts: invite codes only.
 - Settings (`settings.json`): APNs keys + *arr URLs/keys. Loaded at start,
