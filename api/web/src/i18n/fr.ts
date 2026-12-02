@@ -35,7 +35,7 @@ export const fr: Record<MessageKey, string> = {
   'err.not_found': 'Cet élément n’existe plus.',
   'err.same_password': 'Le nouveau mot de passe doit être différent de l’actuel.',
   'err.rate_limited': 'Trop de tentatives. Attendez une minute et réessayez.',
-  'err.rate_limited_wait': 'Trop de tentatives échouées. Réessayez dans {minutes} minutes.',
+  'err.rate_limited_wait': 'Trop de tentatives échouées. Réessayez dans {minutes} min.',
   'err.not_configured': 'Cet outil n’est pas configuré sur le serveur.',
   'err.last_admin': 'Il doit toujours rester au moins un admin.',
   'err.self': 'Vous ne pouvez pas faire cela sur votre propre compte.',

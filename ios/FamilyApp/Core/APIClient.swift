@@ -23,7 +23,7 @@ enum APIError: LocalizedError, Equatable {
             String(localized: "Your session has expired. Please log in again.")
         case .rateLimited(let retryAfter):
             if let retryAfter {
-                String(localized: "Too many failed attempts. Try again in \(max(1, (retryAfter + 59) / 60)) minutes.")
+                String(localized: "Too many failed attempts. Try again in \(max(1, (retryAfter + 59) / 60)) min.")
             } else {
                 String(localized: "Too many attempts. Wait a minute and try again.")
             }

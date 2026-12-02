@@ -1791,12 +1791,12 @@
         }
       }
     },
-    "Too many failed attempts. Try again in %lld minutes.": {
+    "Too many failed attempts. Try again in %lld min.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trop de tentatives échouées. Réessayez dans %lld minutes."
+            "value": "Trop de tentatives échouées. Réessayez dans %lld min."
           }
         }
       }

@@ -34,7 +34,7 @@ export const en = {
   'err.not_found': 'This item no longer exists.',
   'err.same_password': 'The new password must be different from the current one.',
   'err.rate_limited': 'Too many attempts. Wait a minute and try again.',
-  'err.rate_limited_wait': 'Too many failed attempts. Try again in {minutes} minutes.',
+  'err.rate_limited_wait': 'Too many failed attempts. Try again in {minutes} min.',
   'err.not_configured': 'This tool is not set up on the server.',
   'err.last_admin': 'There must always be at least one admin.',
   'err.self': 'You cannot do this to your own account.',
