@@ -54,6 +54,8 @@ struct RootView: View {
 }
 
 struct MainTabView: View {
+    @Environment(AppSession.self) private var session
+
     var body: some View {
         // A tab bar on iPhone; a sidebar (that can turn into a tab bar) on iPad.
         // In a narrow Split View, the iPad gets the iPhone tab bar.
@@ -62,6 +64,10 @@ struct MainTabView: View {
             Tab("Watchlist", systemImage: "popcorn") { WatchlistView() }
             Tab("Places", systemImage: "fork.knife") { PlacesView() }
             Tab("Events", systemImage: "calendar") { EventsView() }
+            // Salaries are private: only the accounts allowed by an admin see the budget.
+            if session.me?.user.canSeeBudget == true {
+                Tab("Budget", systemImage: "eurosign.circle") { BudgetView() }
+            }
             Tab("Settings", systemImage: "gearshape") { SettingsView().readableContentWidth() }
         }
         .tabViewStyle(.sidebarAdaptable)

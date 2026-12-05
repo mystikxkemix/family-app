@@ -23,11 +23,12 @@ ios/                      SwiftUI app, XcodeGen (project.yml), iOS 18+, Swift 6
 Everything shared belongs to a **household** and every query filters on
 `householdId` (`scoped()` helper). Collections: `households`, `users`,
 `sessions`, `invites`, `devices`, `lists`, `list_items`, `media`, `places`,
-`events`, `login_failures`. IDs are Mongo ObjectIDs (hex strings in JSON). Indexes are created at
+`events`, `login_failures`, `budget_months`. IDs are Mongo ObjectIDs (hex strings in JSON). Indexes are created at
 start in `store.ensureIndexes`; TTL indexes expire sessions and invites.
 
 User flags: `mustChangePassword` (blocks everything except profile, password,
-logout, push devices) and `isAdmin` (admin section of the website).
+logout, push devices), `isAdmin` (admin section of the website) and
+`canSeeBudget` (set by an admin; only those users see the budget).
 
 ## HTTP API (internal/api)
 
@@ -144,6 +145,25 @@ logout, push devices) and `isAdmin` (admin section of the website).
   badge in `WatchlistView`. Both refresh the title when the detail opens.
   Unknown states decode to "unknown" on iOS, so a new state never breaks the list.
 
+## Budget (internal/api/budget.go)
+
+One `budget_months` document per household and month (`"2026-03"`, unique
+index). It holds `members` (userId, percent, salary, extra), `lines` (name,
+amount, every, split, payment) and a note. Amounts are integer cents.
+
+- Only users with `canSeeBudget` can call `/api/v1/budget/*` (403 `forbidden`
+  otherwise). Salaries are private: never add the budget to push or logs.
+- The server computes `results` on every read, so all clients show the same
+  numbers: monthly part of a line = amount ÷ every (rounded to the cent);
+  `ratio` lines split by percent, `equal` lines 50/50; leftover cents go to
+  the first members; transfer = share rounded UP to the next €10 + extra;
+  left = salary − transfer. Totals by payment: card, transfer, savings.
+- `POST /budget/months` copies the newest month (or `copyFrom`), extras back
+  to 0. The first month starts with the budget users and equal percents.
+- `PUT` replaces members, lines and note. The body carries the `updatedAt` it
+  was based on: a stale one gives 409 (two people editing at once).
+- A member who left the household stays in old months (`former: true`).
+
 ## iPhone app (ios/)
 
 - `Core/`: `APIClient` (value type, `JSONBody`/`JSONValue` for PATCH bodies),
@@ -151,7 +171,13 @@ logout, push devices) and `isAdmin` (admin section of the website).
   `run { api in ... }` helper that handles 401 and password_change_required),
   `PushManager`, `Models.swift` (mirrors the Go models), `PasswordField.swift`.
 - `Features/<Area>/`: one folder per tab (Lists, Watchlist, Places, Events,
-  Settings) + Auth (login, join, forced password change).
+  Budget, Settings) + Auth (login, join, forced password change).
+- Budget tab: shown only when `me.user.canSeeBudget`. Edits stay in a local
+  draft until Save (whole month via `api.put(_:encoding:)`, a typed body
+  because `JSONBody` has no arrays). The summary shows the server `results`
+  of the saved month. `updatedAt` is kept as the raw JSON string and sent back
+  as is (a re-encoded `Date` could lose the milliseconds and give a false
+  409). 409 on save: message, then reload.
 - Screens reload on `.familyDataChanged` (push received, app reopened).
 - Strings: SwiftUI literals are keys of `Resources/Localizable.xcstrings`
   (EN source + FR). Non-literal text: `LocalizedStringKey(...)` or
@@ -170,9 +196,12 @@ logout, push devices) and `isAdmin` (admin section of the website).
   login state, `me`, the forced password change. `src/lib/hooks.ts`: tiny
   router (`navigate`, `usePath`) and polling (on focus + every 30 s).
   `src/lib/ics.ts`: "Add to my calendar" files.
-- Pages: `src/features/{auth,lists,watchlist,places,events,settings,admin}/`.
+- Pages: `src/features/{auth,lists,watchlist,places,events,budget,settings,admin}/`.
   Routes: `/lists`, `/lists/<id>`, `/watchlist`, `/places`, `/events`,
-  `/settings`, `/admin` (admins only). The API answers index.html for them.
+  `/budget` (users with `canSeeBudget`), `/settings`, `/admin` (admins only).
+  The budget page edits a local draft and previews the numbers with
+  `features/budget/compute.ts` (a copy of `computeBudget` in Go: change both
+  together); after a save it shows the server numbers. The API answers index.html for them.
 - Strings: `src/i18n/en.ts` and `fr.ts` (same keys), `t('key', {name})`;
   language from the browser, switch in Settings (localStorage).
 - To look at it: run the binary with a throwaway MongoDB and drive Chrome with

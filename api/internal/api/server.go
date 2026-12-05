@@ -244,6 +244,12 @@ func (s *Server) Handler() http.Handler {
 
 	// Admin section of the website.
 	mux.HandleFunc("GET /api/v1/admin/status", s.adminOnly(s.adminStatus))
+	mux.HandleFunc("GET /api/v1/budget/months", s.budgetOnly(s.listBudgetMonths))
+	mux.HandleFunc("POST /api/v1/budget/months", s.budgetOnly(s.createBudgetMonth))
+	mux.HandleFunc("GET /api/v1/budget/months/{month}", s.budgetOnly(s.getBudgetMonth))
+	mux.HandleFunc("PUT /api/v1/budget/months/{month}", s.budgetOnly(s.updateBudgetMonth))
+	mux.HandleFunc("DELETE /api/v1/budget/months/{month}", s.budgetOnly(s.deleteBudgetMonth))
+
 	mux.HandleFunc("GET /api/v1/admin/users", s.adminOnly(s.adminUsers))
 	mux.HandleFunc("PATCH /api/v1/admin/users/{userId}", s.adminOnly(s.adminUpdateUser))
 	mux.HandleFunc("POST /api/v1/admin/users/{userId}/reset-password", s.adminOnly(s.adminResetPassword))

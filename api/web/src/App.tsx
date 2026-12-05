@@ -12,6 +12,7 @@ import { WatchlistPage } from './features/watchlist/WatchlistPage';
 import { MediaDetailPage } from './features/watchlist/MediaDetailPage';
 import { PlacesPage } from './features/places/PlacesPage';
 import { EventsPage } from './features/events/EventsPage';
+import { BudgetPage } from './features/budget/BudgetPage';
 import { SettingsPage } from './features/settings/SettingsPage';
 import { AdminPage } from './features/admin/AdminPage';
 
@@ -20,6 +21,8 @@ interface Tab {
   label: MessageKey;
   icon: IconName;
   adminOnly?: boolean;
+  /** Only for users who can see the household budget. */
+  budgetOnly?: boolean;
 }
 
 const tabs: Tab[] = [
@@ -27,6 +30,7 @@ const tabs: Tab[] = [
   { path: '/watchlist', label: 'nav.watchlist', icon: 'watchlist' },
   { path: '/places', label: 'nav.places', icon: 'places' },
   { path: '/events', label: 'nav.events', icon: 'events' },
+  { path: '/budget', label: 'nav.budget', icon: 'budget', budgetOnly: true },
   { path: '/settings', label: 'nav.settings', icon: 'settings' },
   { path: '/admin', label: 'nav.admin', icon: 'admin', adminOnly: true },
 ];
@@ -37,15 +41,16 @@ export function App() {
   if (me === undefined) return <Loading />;
   if (me === null) return <LoginPage />;
   if (passwordChangeRequired) return <ChoosePasswordPage />;
-  return <Shell isAdmin={me.user.isAdmin} />;
+  return <Shell isAdmin={me.user.isAdmin} canSeeBudget={me.user.canSeeBudget} />;
 }
 
-function Shell({ isAdmin }: { isAdmin: boolean }) {
+function Shell({ isAdmin, canSeeBudget }: { isAdmin: boolean; canSeeBudget: boolean }) {
   const { t } = useI18n();
   const path = usePath();
-  const visibleTabs = tabs.filter((tab) => !tab.adminOnly || isAdmin);
+  const visibleTabs = tabs.filter((tab) => (!tab.adminOnly || isAdmin) && (!tab.budgetOnly || canSeeBudget));
 
-  // Unknown paths (and "/") go to the lists; non-admins leave /admin.
+  // Unknown paths (and "/") go to the lists; non-admins leave /admin, and
+  // users without the budget right leave /budget.
   const known = visibleTabs.some((tab) => path === tab.path || path.startsWith(`${tab.path}/`));
   useEffect(() => {
     if (!known) navigate('/lists');
@@ -95,6 +100,8 @@ function Route({ path }: { path: string }) {
       return <PlacesPage />;
     case '/events':
       return <EventsPage />;
+    case '/budget':
+      return <BudgetPage />;
     case '/settings':
       return <SettingsPage />;
     case '/admin':

@@ -38,6 +38,8 @@ type Store struct {
 	mediaDetails *mongo.Collection
 	// loginFailures counts failed logins per account and per IP (not per household).
 	loginFailures *mongo.Collection
+	// budgetMonths holds one household budget per month.
+	budgetMonths *mongo.Collection
 }
 
 // Open connects to MongoDB, checks the connection and creates the indexes.
@@ -66,6 +68,7 @@ func Open(ctx context.Context, uri, database string) (*Store, error) {
 		mediaDetails:  db.Collection("media_details"),
 		events:        db.Collection("events"),
 		loginFailures: db.Collection("login_failures"),
+		budgetMonths:  db.Collection("budget_months"),
 	}
 	if err := s.ensureIndexes(ctx); err != nil {
 		_ = client.Disconnect(context.Background())
@@ -134,6 +137,9 @@ func (s *Store) ensureIndexes(ctx context.Context) error {
 		},
 		s.loginFailures: {
 			{Keys: bson.D{{Key: "expiresAt", Value: 1}}, Options: expiring()},
+		},
+		s.budgetMonths: {
+			{Keys: bson.D{{Key: "householdId", Value: 1}, {Key: "month", Value: -1}}, Options: unique()},
 		},
 	}
 	for collection, models := range indexes {

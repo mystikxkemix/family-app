@@ -11,6 +11,9 @@ struct User: Codable, Identifiable, Hashable, Sendable {
     /// Admins manage the server from the website. Optional: older servers
     /// do not send it.
     var isAdmin: Bool?
+    /// Opens the household budget (salaries are private). Optional: older
+    /// servers do not send it.
+    var canSeeBudget: Bool?
     let createdAt: Date
 }
 
@@ -429,4 +432,149 @@ struct FamilyEvent: Codable, Identifiable, Hashable, Sendable {
     let createdBy: String
     let createdAt: Date
     var updatedAt: Date
+}
+
+// MARK: - Budget
+
+/// How a budget line is split between the members.
+enum BudgetSplit: String, Codable, CaseIterable, Identifiable, Sendable {
+    /// By each member's percent.
+    case ratio
+    /// In equal parts.
+    case equal
+
+    var id: String { rawValue }
+
+    var title: LocalizedStringResource {
+        switch self {
+        case .ratio: "By ratio"
+        case .equal: "50/50"
+        }
+    }
+}
+
+/// How a budget line is paid.
+enum BudgetPayment: String, Codable, CaseIterable, Identifiable, Sendable {
+    /// By card from the joint account.
+    case card
+    /// Direct debit or wire transfer.
+    case transfer
+    /// Paid every few months: the monthly part goes to savings until then.
+    case savings
+
+    var id: String { rawValue }
+
+    var title: LocalizedStringResource {
+        switch self {
+        case .card: "Card"
+        case .transfer: "Transfer"
+        case .savings: "Savings"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .card: "creditcard"
+        case .transfer: "arrow.left.arrow.right"
+        case .savings: "banknote"
+        }
+    }
+}
+
+/// One row of GET budget/months (newest first).
+struct BudgetMonthSummary: Codable, Identifiable, Hashable, Sendable {
+    let month: String
+    let total: Int64
+    let members: [BudgetSummaryMember]
+
+    var id: String { month }
+}
+
+struct BudgetSummaryMember: Codable, Hashable, Sendable {
+    let userId: String
+    let displayName: String
+    let transfer: Int64
+}
+
+/// A member of a month's budget. Amounts are in cents.
+struct BudgetMember: Codable, Identifiable, Hashable, Sendable {
+    let userId: String
+    /// Part of the "ratio" lines; all members add up to 100.
+    var percent: Int
+    var salary: Int64
+    /// Added to the member's transfer this month.
+    var extra: Int64
+    var displayName: String
+    /// True when the user is no longer in the household.
+    var former: Bool?
+
+    var id: String { userId }
+}
+
+/// One type of shared expense. `amount` (cents) is paid every `every` months.
+struct BudgetLine: Codable, Identifiable, Hashable, Sendable {
+    var id: String
+    var name: String
+    var amount: Int64
+    var every: Int
+    var split: BudgetSplit
+    var payment: BudgetPayment
+}
+
+/// What one member pays and keeps (computed by the server).
+struct BudgetMemberResult: Codable, Hashable, Sendable {
+    let userId: String
+    let share: Int64
+    /// Share rounded up to the next 10 euros, plus the extra.
+    let transfer: Int64
+    /// Salary minus transfer.
+    let left: Int64
+    /// The member's part of each line, by line id.
+    let lines: [String: Int64]
+}
+
+/// The numbers of a month, computed by the server on every read.
+struct BudgetResults: Codable, Hashable, Sendable {
+    let members: [BudgetMemberResult]
+    /// Monthly part of each line, by line id.
+    let monthly: [String: Int64]
+    let total: Int64
+    let card: Int64
+    let transfer: Int64
+    let savings: Int64
+}
+
+/// A full month (GET budget/months/{month}).
+struct BudgetMonth: Codable, Hashable, Sendable {
+    let month: String
+    var members: [BudgetMember]
+    var lines: [BudgetLine]
+    var note: String
+    let results: BudgetResults
+    /// Kept as the server wrote it: it is sent back as is on save (the
+    /// server refuses a save based on an older version).
+    let updatedAt: String
+    let updatedBy: String
+}
+
+/// Body of PUT budget/months/{month}.
+struct BudgetMonthUpdate: Encodable, Sendable {
+    struct Member: Encodable, Sendable {
+        let userId: String
+        let percent: Int
+        let salary: Int64
+        let extra: Int64
+    }
+
+    let members: [Member]
+    let lines: [BudgetLine]
+    let note: String
+    let updatedAt: String
+
+    init(_ month: BudgetMonth) {
+        members = month.members.map { Member(userId: $0.userId, percent: $0.percent, salary: $0.salary, extra: $0.extra) }
+        lines = month.lines
+        note = month.note
+        updatedAt = month.updatedAt
+    }
 }

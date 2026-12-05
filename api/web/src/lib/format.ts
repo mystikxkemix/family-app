@@ -55,6 +55,40 @@ export function formatRelative(date: Date, locale: string): string {
   return format.format(Math.round(seconds), 'second');
 }
 
+/** Cents as euros in the page language: "1 234,50 €" / "€1,234.50" (no ",00" for whole euros). */
+export function formatEuros(cents: number, locale: string): string {
+  const whole = cents % 100 === 0;
+  return new Intl.NumberFormat(locale, {
+    style: 'currency',
+    currency: 'EUR',
+    minimumFractionDigits: whole ? 0 : 2,
+    maximumFractionDigits: 2,
+  }).format(cents / 100);
+}
+
+/** Cents as the text of an euro input: "1234,5" in French, "1234.5" in English. */
+export function centsToInput(cents: number, locale: string): string {
+  const text = String(cents / 100);
+  return locale.startsWith('fr') ? text.replace('.', ',') : text;
+}
+
+/**
+ * Parses an euro input ("1 234,50", "1234.5", "12") into cents.
+ * Returns undefined when the text is not a positive amount.
+ */
+export function parseEuros(text: string): number | undefined {
+  const clean = text.replace(/[\s\u00a0\u202f€]/g, '').replace(',', '.');
+  if (clean === '') return 0;
+  if (!/^\d+(\.\d{0,2})?$/.test(clean)) return undefined;
+  return Math.round(Number(clean) * 100);
+}
+
+/** "March 2026" / "mars 2026" for a "YYYY-MM" month. */
+export function formatMonth(month: string, locale: string): string {
+  const [year, number] = month.split('-').map(Number);
+  return new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(new Date(year, number - 1, 1));
+}
+
 export function formatBytes(bytes: number, locale: string): string {
   const units = ['B', 'KB', 'MB', 'GB', 'TB'];
   let value = bytes;
