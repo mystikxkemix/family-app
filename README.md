@@ -18,6 +18,7 @@ sends a push notification to the other members.
 | Media tools | With Radarr/Sonarr: search a title to fill its poster, and send it to download. With Prowlarr: interactive search and manual grab. All optional. |
 | Places | Restaurants, bars, activities to try. Who wants to go, "tried" with a 1-5 rating, open in Maps. |
 | Events | Upcoming events grouped by day, with time, place and notes. "Add to my calendar" puts one in the iPhone calendar. |
+| Budget | One page per month: salaries, split ratio, and a budget for each type of shared expense (monthly, quarterly, yearly...). The app computes each person's monthly transfer (rounded up to the next €10) and what they keep, with totals for card, transfers and savings. A new month copies the previous one. Only accounts allowed by an admin see it. |
 | Household | Invite a person with a one-time code. Rename the household. |
 | Push | A notification when someone else adds a list, an item, a title or an event. Ten groceries added in a row give one notification, not ten. |
 
@@ -145,6 +146,8 @@ The API is made to be reachable from the internet.
     server": behind a reverse proxy, if it shows the proxy's IP, set
     `CLIENT_IP_HEADER` (`X-Real-IP` for Nginx Proxy Manager).
 - Every query is scoped to the caller's household.
+- The budget (salaries) is only visible to accounts an admin allows
+  ("Can see budget" in Admin > Users). It is never sent in push notifications.
 - Small request bodies only (64 KB), strict JSON, no CORS (the app is native),
   security headers on every answer.
 - The image is distroless and runs as a non-root user.

@@ -30,8 +30,11 @@ type User struct {
 	// password. Set on the admin account created from environment variables.
 	MustChangePassword bool `bson:"mustChangePassword" json:"mustChangePassword"`
 	// IsAdmin opens the admin section of the website (users, settings).
-	IsAdmin   bool      `bson:"isAdmin" json:"isAdmin"`
-	CreatedAt time.Time `bson:"createdAt" json:"createdAt"`
+	IsAdmin bool `bson:"isAdmin" json:"isAdmin"`
+	// CanSeeBudget opens the household budget (salaries are private). Set by
+	// an admin; false for kid accounts.
+	CanSeeBudget bool      `bson:"canSeeBudget" json:"canSeeBudget"`
+	CreatedAt    time.Time `bson:"createdAt" json:"createdAt"`
 }
 
 // Session is a login. Only the SHA-256 hash of the bearer token is stored.
@@ -261,4 +264,58 @@ type Place struct {
 	TriedAt           *time.Time      `bson:"triedAt,omitempty" json:"triedAt,omitempty"`
 	CreatedAt         time.Time       `bson:"createdAt" json:"createdAt"`
 	UpdatedAt         time.Time       `bson:"updatedAt" json:"updatedAt"`
+}
+
+// Payment types of a budget line (BudgetLine.Payment).
+const (
+	// PaymentCard is paid by card from the joint account.
+	PaymentCard = "card"
+	// PaymentTransfer is a direct debit or a wire transfer.
+	PaymentTransfer = "transfer"
+	// PaymentSavings is a bill paid every few months: the monthly part goes
+	// to the savings account until then.
+	PaymentSavings = "savings"
+)
+
+// Splits of a budget line between the members (BudgetLine.Split).
+const (
+	// SplitRatio splits by each member's percent.
+	SplitRatio = "ratio"
+	// SplitEqual splits in equal parts.
+	SplitEqual = "equal"
+)
+
+// BudgetMonth is the household budget of one month. Amounts are in cents.
+type BudgetMonth struct {
+	ID          bson.ObjectID `bson:"_id" json:"-"`
+	HouseholdID bson.ObjectID `bson:"householdId" json:"-"`
+	// Month is "YYYY-MM".
+	Month     string         `bson:"month" json:"month"`
+	Members   []BudgetMember `bson:"members" json:"members"`
+	Lines     []BudgetLine   `bson:"lines" json:"lines"`
+	Note      string         `bson:"note" json:"note"`
+	CreatedAt time.Time      `bson:"createdAt" json:"createdAt"`
+	UpdatedAt time.Time      `bson:"updatedAt" json:"updatedAt"`
+	UpdatedBy bson.ObjectID  `bson:"updatedBy" json:"updatedBy"`
+}
+
+// BudgetMember is one person who shares the budget.
+type BudgetMember struct {
+	UserID bson.ObjectID `bson:"userId" json:"userId"`
+	// Percent is the member's part of the "ratio" lines (all members add up to 100).
+	Percent int   `bson:"percent" json:"percent"`
+	Salary  int64 `bson:"salary" json:"salary"`
+	// Extra is added to the member's transfer this month.
+	Extra int64 `bson:"extra" json:"extra"`
+}
+
+// BudgetLine is the budget of one type of shared expense.
+type BudgetLine struct {
+	ID   string `bson:"id" json:"id"`
+	Name string `bson:"name" json:"name"`
+	// Amount is one payment; it is paid every Every months.
+	Amount  int64  `bson:"amount" json:"amount"`
+	Every   int    `bson:"every" json:"every"`
+	Split   string `bson:"split" json:"split"`
+	Payment string `bson:"payment" json:"payment"`
 }

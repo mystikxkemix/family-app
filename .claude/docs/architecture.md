@@ -23,11 +23,12 @@ ios/                      SwiftUI app, XcodeGen (project.yml), iOS 18+, Swift 6
 Everything shared belongs to a **household** and every query filters on
 `householdId` (`scoped()` helper). Collections: `households`, `users`,
 `sessions`, `invites`, `devices`, `lists`, `list_items`, `media`, `places`,
-`events`, `login_failures`. IDs are Mongo ObjectIDs (hex strings in JSON). Indexes are created at
+`events`, `login_failures`, `budget_months`. IDs are Mongo ObjectIDs (hex strings in JSON). Indexes are created at
 start in `store.ensureIndexes`; TTL indexes expire sessions and invites.
 
 User flags: `mustChangePassword` (blocks everything except profile, password,
-logout, push devices) and `isAdmin` (admin section of the website).
+logout, push devices), `isAdmin` (admin section of the website) and
+`canSeeBudget` (set by an admin; only those users see the budget).
 
 ## HTTP API (internal/api)
 
@@ -105,6 +106,25 @@ logout, push devices) and `isAdmin` (admin section of the website).
 - A Go binary built on this Mac may get "no route to host" to LAN addresses
   (macOS Local Network privacy), while curl works: check the real Jellyfin
   with curl, not with `go run`.
+
+## Budget (internal/api/budget.go)
+
+One `budget_months` document per household and month (`"2026-03"`, unique
+index). It holds `members` (userId, percent, salary, extra), `lines` (name,
+amount, every, split, payment) and a note. Amounts are integer cents.
+
+- Only users with `canSeeBudget` can call `/api/v1/budget/*` (403 `forbidden`
+  otherwise). Salaries are private: never add the budget to push or logs.
+- The server computes `results` on every read, so all clients show the same
+  numbers: monthly part of a line = amount ÷ every (rounded to the cent);
+  `ratio` lines split by percent, `equal` lines 50/50; leftover cents go to
+  the first members; transfer = share rounded UP to the next €10 + extra;
+  left = salary − transfer. Totals by payment: card, transfer, savings.
+- `POST /budget/months` copies the newest month (or `copyFrom`), extras back
+  to 0. The first month starts with the budget users and equal percents.
+- `PUT` replaces members, lines and note. The body carries the `updatedAt` it
+  was based on: a stale one gives 409 (two people editing at once).
+- A member who left the household stays in old months (`former: true`).
 
 ## iPhone app (ios/)
 

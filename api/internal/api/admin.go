@@ -120,6 +120,8 @@ func (s *Server) adminUsers(w http.ResponseWriter, r *http.Request, caller princ
 
 type adminUpdateUserRequest struct {
 	IsAdmin *bool `json:"isAdmin"`
+	// CanSeeBudget lets the account see the household budget (salaries).
+	CanSeeBudget *bool `json:"canSeeBudget"`
 }
 
 var errLastAdmin = &apiError{Status: http.StatusConflict, Code: "last_admin", Message: "the server needs at least one admin"}
@@ -133,19 +135,26 @@ func (s *Server) adminUpdateUser(w http.ResponseWriter, r *http.Request, caller 
 	if err := decodeJSON(r, &request); err != nil {
 		return err
 	}
-	if request.IsAdmin == nil {
+	set := bson.M{}
+	if request.IsAdmin != nil {
+		if target.IsAdmin && !*request.IsAdmin {
+			if err := s.keepOneAdmin(r.Context()); err != nil {
+				return err
+			}
+		}
+		set["isAdmin"] = *request.IsAdmin
+	}
+	if request.CanSeeBudget != nil {
+		set["canSeeBudget"] = *request.CanSeeBudget
+	}
+	if len(set) == 0 {
 		return badRequest("nothing to update")
 	}
-	if target.IsAdmin && !*request.IsAdmin {
-		if err := s.keepOneAdmin(r.Context()); err != nil {
-			return err
-		}
-	}
-	updated, err := s.store.UpdateUser(r.Context(), target.ID, bson.M{"isAdmin": *request.IsAdmin})
+	updated, err := s.store.UpdateUser(r.Context(), target.ID, set)
 	if err != nil {
 		return err
 	}
-	s.log.Info("admin role changed", "by", caller.User.Username, "user", updated.Username, "isAdmin", updated.IsAdmin)
+	s.log.Info("user rights changed", "by", caller.User.Username, "user", updated.Username, "isAdmin", updated.IsAdmin, "canSeeBudget", updated.CanSeeBudget)
 	writeJSON(w, http.StatusOK, updated)
 	return nil
 }
