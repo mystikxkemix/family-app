@@ -10,7 +10,7 @@ interface Toast {
 }
 
 interface Feedback {
-  /** Shows an error message (translated when the API code is known). */
+  /** Shows an error message (translated when the API code is known, or a translated string). */
   showError: (error: unknown) => void;
   showInfo: (text: string) => void;
   /** Runs an action and shows its error, if any. Returns false on failure. */
@@ -19,11 +19,15 @@ interface Feedback {
 
 const FeedbackContext = createContext<Feedback | null>(null);
 
-/** Translated text for an error: the API code when known, else its message. */
+/**
+ * Translated text for an error: the API code when known, else its message.
+ * A string is shown as it is (a text the page already translated).
+ */
 export function useErrorText() {
   const { t } = useI18n();
   return useCallback(
     (error: unknown) => {
+      if (typeof error === 'string') return error;
       if (error instanceof ApiError) {
         // Login protection: say how long to wait. Without a delay, the generic text below applies.
         if (error.code === 'rate_limited' && error.retryAfter !== undefined) {

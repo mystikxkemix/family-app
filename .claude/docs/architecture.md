@@ -158,9 +158,12 @@ amount, every, split, payment) and a note. Amounts are integer cents.
   login state, `me`, the forced password change. `src/lib/hooks.ts`: tiny
   router (`navigate`, `usePath`) and polling (on focus + every 30 s).
   `src/lib/ics.ts`: "Add to my calendar" files.
-- Pages: `src/features/{auth,lists,watchlist,places,events,settings,admin}/`.
+- Pages: `src/features/{auth,lists,watchlist,places,events,budget,settings,admin}/`.
   Routes: `/lists`, `/lists/<id>`, `/watchlist`, `/places`, `/events`,
-  `/settings`, `/admin` (admins only). The API answers index.html for them.
+  `/budget` (users with `canSeeBudget`), `/settings`, `/admin` (admins only).
+  The budget page edits a local draft and previews the numbers with
+  `features/budget/compute.ts` (a copy of `computeBudget` in Go: change both
+  together); after a save it shows the server numbers. The API answers index.html for them.
 - Strings: `src/i18n/en.ts` and `fr.ts` (same keys), `t('key', {name})`;
   language from the browser, switch in Settings (localStorage).
 - To look at it: run the binary with a throwaway MongoDB and drive Chrome with

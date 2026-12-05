@@ -6,6 +6,8 @@ export interface User {
   displayName: string;
   mustChangePassword: boolean;
   isAdmin: boolean;
+  /** Can open the household budget (salaries are private). Set by an admin. */
+  canSeeBudget: boolean;
   createdAt: string;
 }
 
@@ -232,6 +234,7 @@ export interface AdminUser {
   displayName: string;
   isAdmin: boolean;
   mustChangePassword: boolean;
+  canSeeBudget: boolean;
   createdAt: string;
   householdName: string;
 }
@@ -354,4 +357,80 @@ export interface SecurityInfo {
   clientIpHeader: string;
   accounts: SecurityEntry[];
   ips: SecurityEntry[];
+}
+
+// --- Budget (api/internal/api/budget.go). All amounts are integer cents. ---
+
+export const budgetSplits = ['ratio', 'equal'] as const;
+export type BudgetSplit = (typeof budgetSplits)[number];
+export const budgetPayments = ['card', 'transfer', 'savings'] as const;
+export type BudgetPayment = (typeof budgetPayments)[number];
+
+/** One person who shares the budget. */
+export interface BudgetMember {
+  userId: string;
+  /** Part of the "ratio" lines; all members add up to 100. */
+  percent: number;
+  salary: number;
+  /** Added to the member's transfer this month. */
+  extra: number;
+}
+
+export interface BudgetMemberView extends BudgetMember {
+  displayName: string;
+  /** The user left the household (kept in old months). */
+  former?: boolean;
+}
+
+/** One type of shared expense: `amount` is paid every `every` months. */
+export interface BudgetLine {
+  /** Empty for a new line: the server sets it. */
+  id: string;
+  name: string;
+  amount: number;
+  every: number;
+  split: BudgetSplit;
+  payment: BudgetPayment;
+}
+
+export interface BudgetMemberResult {
+  userId: string;
+  share: number;
+  /** Share rounded up to the next €10, plus the extra. */
+  transfer: number;
+  /** Salary minus transfer. */
+  left: number;
+  /** The member's part of each line, by line id. */
+  lines: Record<string, number>;
+}
+
+/** Numbers computed by the server on every read. */
+export interface BudgetResults {
+  members: BudgetMemberResult[];
+  /** Monthly part of each line, by line id. */
+  monthly: Record<string, number>;
+  total: number;
+  card: number;
+  transfer: number;
+  savings: number;
+}
+
+/** GET/PUT budget/months/{month}. */
+export interface BudgetMonth {
+  /** "YYYY-MM". */
+  month: string;
+  members: BudgetMemberView[];
+  lines: BudgetLine[];
+  note: string;
+  results: BudgetResults;
+  createdAt: string;
+  updatedAt: string;
+  updatedBy: string;
+}
+
+/** One row of GET budget/months (newest first). */
+export interface BudgetSummary {
+  month: string;
+  total: number;
+  members: { userId: string; displayName: string; transfer: number }[];
 }
