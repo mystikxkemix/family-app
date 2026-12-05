@@ -9,7 +9,7 @@ import { useFeedback } from '../../components/Feedback';
 import { Loading, Modal } from '../../components/ui';
 import { Icon } from '../../components/Icon';
 
-/** Every account: promote/demote admin, reset password, delete. */
+/** Every account: promote/demote admin, budget access, reset password, delete. */
 export function UsersSection() {
   const { t, locale } = useI18n();
   const me = useMe();
@@ -25,6 +25,14 @@ export function UsersSection() {
       const updated = await api.patch<AdminUser>(`admin/users/${user.id}`, { isAdmin });
       users.setData((current) => current?.map((other) => (other.id === updated.id ? updated : other)));
       // Removing your own admin role hides this page.
+      if (user.id === me.user.id) await refreshMe();
+    });
+
+  const setCanSeeBudget = (user: AdminUser, canSeeBudget: boolean) =>
+    void run(async () => {
+      const updated = await api.patch<AdminUser>(`admin/users/${user.id}`, { canSeeBudget });
+      users.setData((current) => current?.map((other) => (other.id === updated.id ? updated : other)));
+      // Your own right shows or hides the Budget page.
       if (user.id === me.user.id) await refreshMe();
     });
 
@@ -65,10 +73,15 @@ export function UsersSection() {
                 </span>
                 <span className="badges">
                   <span className={`badge${user.isAdmin ? ' accent' : ''}`}>{user.isAdmin ? t('admin.roleAdmin') : t('admin.roleMember')}</span>
+                  {user.canSeeBudget && <span className="badge">{t('admin.budgetBadge')}</span>}
                   {user.mustChangePassword && <span className="badge warning">{t('admin.mustChange')}</span>}
                 </span>
               </div>
               <div className="user-actions">
+                <label className="toggle">
+                  <input type="checkbox" checked={user.canSeeBudget} onChange={(event) => setCanSeeBudget(user, event.target.checked)} />
+                  {t('admin.canSeeBudget')}
+                </label>
                 <button
                   type="button"
                   className="button"
