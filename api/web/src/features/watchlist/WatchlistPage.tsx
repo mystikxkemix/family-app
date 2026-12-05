@@ -9,7 +9,11 @@ import { EmptyState, IconButton, Loading, Modal, PageHeader, Segmented } from '.
 import { Icon } from '../../components/Icon';
 import { InterestLine } from '../../components/InterestLine';
 import { MediaEditor } from './MediaEditor';
+import { hasLibraryBadge, isDownloading, LibraryBadge } from './Library';
 import { Poster } from './Poster';
+
+/** The status tabs, plus "Downloading" (any status, download running or stuck). */
+type WatchlistFilter = MediaStatus | 'downloading';
 
 /** Movies and shows to watch together. */
 export function WatchlistPage() {
@@ -17,11 +21,16 @@ export function WatchlistPage() {
   const me = useMe();
   const { run } = useFeedback();
   const items = useLoader(() => api.get<Media[]>('watchlist'));
-  const [status, setStatus] = useState<MediaStatus>('toWatch');
+  const [filter, setFilter] = useState<WatchlistFilter>('toWatch');
   const [adding, setAdding] = useState(false);
   const [pick, setPick] = useState<Media>();
 
-  const visible = (items.data ?? []).filter((media) => media.status === status);
+  const visible = (items.data ?? []).filter((media) => (filter === 'downloading' ? isDownloading(media) : media.status === filter));
+  // The "Downloading" tab only makes sense with Radarr or Sonarr (or when a title downloads).
+  const showDownloading =
+    me.integrations.radarr || me.integrations.sonarr || filter === 'downloading' || (items.data ?? []).some(isDownloading);
+  const filters: { value: WatchlistFilter; label: string }[] = mediaStatuses.map((value) => ({ value, label: t(`status.${value}`) }));
+  if (showDownloading) filters.push({ value: 'downloading', label: t('library.filter') });
 
   const update = (media: Media, body: Record<string, unknown>) =>
     void run(async () => {
@@ -61,12 +70,18 @@ export function WatchlistPage() {
       />
       <Segmented
         label={t('wl.title')}
-        value={status}
-        onChange={setStatus}
-        options={mediaStatuses.map((value) => ({ value, label: t(`status.${value}`) }))}
+        value={filter}
+        onChange={setFilter}
+        options={filters}
       />
       {items.loading && <Loading />}
-      {items.data && visible.length === 0 && <EmptyState icon="watchlist" title={t('wl.emptyTitle')} body={t('wl.emptyBody')} />}
+      {items.data && visible.length === 0 && (
+        <EmptyState
+          icon="watchlist"
+          title={t('wl.emptyTitle')}
+          body={filter === 'downloading' ? t('library.filterEmpty') : t('wl.emptyBody')}
+        />
+      )}
       <ul className="cards">
         {visible.map((media) => {
           const interested = media.interestedUserIds.includes(me.user.id);
@@ -80,14 +95,11 @@ export function WatchlistPage() {
                   </strong>
                   {media.note && <span className="muted small clamp">{media.note}</span>}
                   <InterestLine userIds={media.interestedUserIds} />
-                  {(media.downloadRequestedAt || media.jellyfin?.available) && (
+                  {(hasLibraryBadge(media) || (!media.library && media.downloadRequestedAt)) && (
                     <span className="badges">
-                      {media.jellyfin?.available && (
-                        <span className="badge accent">
-                          <Icon name="play" size={12} /> {t('wl.onJellyfin')}
-                        </span>
-                      )}
-                      {media.downloadRequestedAt && (
+                      <LibraryBadge media={media} />
+                      {/* Before the first library sync, the request is all we know. */}
+                      {!media.library && media.downloadRequestedAt && (
                         <span className="badge success">
                           <Icon name="download" size={14} /> {t('wl.downloadRequested')}
                         </span>
