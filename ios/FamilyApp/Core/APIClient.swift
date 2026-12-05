@@ -127,12 +127,24 @@ struct APIClient: Sendable {
         try await send("PUT", path, body: body)
     }
 
+    /// PUT with a typed body, for bodies `JSONBody` cannot express (arrays of objects).
+    func put<Body: Encodable & Sendable, Response: Decodable & Sendable>(_ path: String, encoding body: Body) async throws -> Response {
+        try await send("PUT", path, data: try Self.encoder.encode(body))
+    }
+
     func delete(_ path: String) async throws {
         let _: NoContent = try await send("DELETE", path, body: nil)
     }
 
     private func send<Response: Decodable & Sendable>(
         _ method: String, _ path: String, query: [URLQueryItem] = [], body: JSONBody?
+    ) async throws -> Response {
+        let data: Data? = try body.map { try Self.encoder.encode($0) }
+        return try await send(method, path, query: query, data: data)
+    }
+
+    private func send<Response: Decodable & Sendable>(
+        _ method: String, _ path: String, query: [URLQueryItem] = [], data body: Data?
     ) async throws -> Response {
         var url = baseURL.appending(path: "api/v1/" + path)
         if !query.isEmpty { url.append(queryItems: query) }
@@ -145,7 +157,7 @@ struct APIClient: Sendable {
         }
         if let body {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-            request.httpBody = try Self.encoder.encode(body)
+            request.httpBody = body
         }
 
         let data: Data

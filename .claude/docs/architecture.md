@@ -133,7 +133,13 @@ amount, every, split, payment) and a note. Amounts are integer cents.
   `run { api in ... }` helper that handles 401 and password_change_required),
   `PushManager`, `Models.swift` (mirrors the Go models), `PasswordField.swift`.
 - `Features/<Area>/`: one folder per tab (Lists, Watchlist, Places, Events,
-  Settings) + Auth (login, join, forced password change).
+  Budget, Settings) + Auth (login, join, forced password change).
+- Budget tab: shown only when `me.user.canSeeBudget`. Edits stay in a local
+  draft until Save (whole month via `api.put(_:encoding:)`, a typed body
+  because `JSONBody` has no arrays). The summary shows the server `results`
+  of the saved month. `updatedAt` is kept as the raw JSON string and sent back
+  as is (a re-encoded `Date` could lose the milliseconds and give a false
+  409). 409 on save: message, then reload.
 - Screens reload on `.familyDataChanged` (push received, app reopened).
 - Strings: SwiftUI literals are keys of `Resources/Localizable.xcstrings`
   (EN source + FR). Non-literal text: `LocalizedStringKey(...)` or
