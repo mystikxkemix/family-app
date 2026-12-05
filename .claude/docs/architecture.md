@@ -85,10 +85,9 @@ logout, push devices) and `isAdmin` (admin section of the website).
   downloads). A partly played show has `PlayedPercentage > 0`.
 - One Jellyfin account per household: `households.jellyfinUserId`, set with
   `PUT /admin/jellyfin/household` (the admin's own household).
-- `internal/api/jellyfin.go`: a goroutine syncs at start, every 15 minutes,
-  and when the settings or the household link change; `POST /admin/jellyfin/sync`
-  runs one now (`409 sync_running` if one runs). The last result is kept in
-  memory (`GET /admin/jellyfin`).
+- `internal/api/jellyfin.go`: the Jellyfin part of the library sync (below).
+  `POST /admin/jellyfin/sync` still runs the Jellyfin part alone (`409
+  sync_running` if one runs); its last result is kept in memory (`GET /admin/jellyfin`).
 - Match: TMDB id, then TVDB id, then normalized title + year ±1 (never when
   both have a different TMDB id). Matched titles get `media.jellyfin`
   (`itemId`, `available`, `playedAt`, `state`) and the missing TMDB/TVDB ids.
@@ -100,11 +99,45 @@ logout, push devices) and `isAdmin` (admin section of the website).
   comes from TMDB after the sync (`fillImportedPosters`, sets `matchCheckedAt`).
   Deleting a title linked to Jellyfin adds its item to
   `households.jellyfinIgnoredItems`: it is never imported again.
-- Tests turn the goroutine off (`jellyfinAutoSync = false`) and call the sync
-  route; the UI tests use a fake Jellyfin in nginx (`ios/Scripts/fake-jellyfin.conf`).
+- Tests turn the loop off (`libraryAutoSync = false`) and call the sync
+  routes; the UI tests use a fake Jellyfin in nginx (`ios/Scripts/fake-jellyfin.conf`).
+- Match code is shared with the library sync: `titleIndex[T]` (generic) in
+  `jellyfin.go`, built by `newJellyfinIndex` and `newArrIndex`.
 - A Go binary built on this Mac may get "no route to host" to LAN addresses
   (macOS Local Network privacy), while curl works: check the real Jellyfin
   with curl, not with `go run`.
+
+## Library sync (Radarr, Sonarr, Jellyfin)
+
+- `internal/api/library.go`, issue #17. One loop (`startLibrarySync`):
+  - full sync at start, every 15 min (`librarySyncInterval`) and on
+    `triggerLibrary()` (settings saved, household linked, download requested,
+    download finished): Radarr `GET /api/v3/movie` + Sonarr `GET /api/v3/series`
+    and both `GET /api/v3/queue`, then import, then the Jellyfin sync, then the
+    state of every movie and show (`updateLibraryStates`);
+  - every 5 min (`libraryQueueInterval`) while a queue is not empty: only the
+    queues. A title that leaves a queue triggers a full sync.
+- Radarr/Sonarr data is cached in memory (`libraryCache`, per tool). A tool that
+  fails keeps its last data; a tool that never answered leaves the stored states
+  alone. Changing the Radarr/Sonarr settings resets the cache.
+- `media.library`: `state` (`inJellyfin` > `downloading` / `downloadIssue` >
+  `downloaded` > `wanted` / `notMonitored` > `none`), `tool`, `monitored`,
+  `episodes` (shows), `download` (all queue items of the title added up),
+  `checkedAt`, hidden `arrId` and `readyNotifiedAt`. `downloadIssue` = tracked
+  status warning/error or status failed/warning. A show is `downloaded` only when
+  every monitored aired episode has a file.
+- Import: Radarr/Sonarr titles not in the watchlist go to the households linked
+  to Jellyfin, as To watch, `source: "radarr"`/`"sonarr"`. Deleting any title
+  with a TMDB (movie) / TVDB (show) id adds `movie:tmdb:<id>` / `show:tvdb:<id>`
+  to `households.arrIgnoredItems`. Posters come from Radarr/Sonarr, else TMDB.
+- Push `push.library.ready.*` once per title, when it becomes `inJellyfin` after
+  being in another state, only if it was sent to download from the app
+  (`downloadRequestedAt`).
+- Routes: `POST /watchlist/{id}/library/refresh` (live read of that tool, 1 per
+  5 s per user, then the stored title), `POST /watchlist/{id}/search` (Radarr
+  `MoviesSearch` / Sonarr `SeriesSearch`, 202; 409 `not_in_library`),
+  `GET /admin/library`, `POST /admin/library/sync`.
+- Radarr/Sonarr are only read, except the search command the user asks for.
 
 ## iPhone app (ios/)
 
