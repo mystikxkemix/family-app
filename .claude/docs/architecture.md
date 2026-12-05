@@ -138,6 +138,11 @@ logout, push devices) and `isAdmin` (admin section of the website).
   `MoviesSearch` / Sonarr `SeriesSearch`, 202; 409 `not_in_library`),
   `GET /admin/library`, `POST /admin/library/sync`.
 - Radarr/Sonarr are only read, except the search command the user asks for.
+- UI: web `features/watchlist/Library.tsx` (list badge + detail block) and
+  `features/admin/LibrarySyncSection.tsx` (was the Jellyfin section, test ids
+  `library-sync-<tool>`); iOS `MediaDetailView` "Library" section and the
+  badge in `WatchlistView`. Both refresh the title when the detail opens.
+  Unknown states decode to "unknown" on iOS, so a new state never breaks the list.
 
 ## iPhone app (ios/)
 
