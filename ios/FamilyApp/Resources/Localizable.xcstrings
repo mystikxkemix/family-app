@@ -141,6 +141,46 @@
         }
       }
     },
+    "/3 months": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "/3 mois"
+          }
+        }
+      }
+    },
+    "/month": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "/mois"
+          }
+        }
+      }
+    },
+    "/year": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "/an"
+          }
+        }
+      }
+    },
+    "50/50": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "50/50"
+          }
+        }
+      }
+    },
     "About": {
       "localizations": {
         "fr": {
@@ -207,6 +247,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ajoutez un restaurant, un bar ou une activité à tester ensemble."
+          }
+        }
+      }
+    },
+    "Add an expense": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter une dépense"
           }
         }
       }
@@ -301,6 +351,16 @@
         }
       }
     },
+    "Amount": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Montant"
+          }
+        }
+      }
+    },
     "Ask a member of the household to create an invite in Settings.": {
       "localizations": {
         "fr": {
@@ -351,6 +411,26 @@
         }
       }
     },
+    "Budget": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Budget"
+          }
+        }
+      }
+    },
+    "By ratio": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Au prorata"
+          }
+        }
+      }
+    },
     "Café": {
       "localizations": {
         "fr": {
@@ -377,6 +457,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Impossible de joindre le serveur : %@"
+          }
+        }
+      }
+    },
+    "Card": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CB"
+          }
+        }
+      }
+    },
+    "Card spending": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dépense CB"
           }
         }
       }
@@ -511,12 +611,42 @@
         }
       }
     },
+    "Delete month": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer le mois"
+          }
+        }
+      }
+    },
+    "Delete this month?": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer ce mois ?"
+          }
+        }
+      }
+    },
     "Directed by %@": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Réalisé par %@"
+          }
+        }
+      }
+    },
+    "Discard changes": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annuler les modifications"
           }
         }
       }
@@ -611,6 +741,16 @@
         }
       }
     },
+    "Edit expense": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifier la dépense"
+          }
+        }
+      }
+    },
     "Edit item": {
       "localizations": {
         "fr": {
@@ -697,6 +837,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tout le monde en a envie"
+          }
+        }
+      }
+    },
+    "Expenses": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dépenses"
+          }
+        }
+      }
+    },
+    "Extra this month": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extra ce mois-ci"
           }
         }
       }
@@ -831,6 +991,16 @@
         }
       }
     },
+    "Its salaries, expenses and note are deleted for everyone.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ses salaires, dépenses et sa note sont supprimés pour tout le monde."
+          }
+        }
+      }
+    },
     "Jellyfin": {
       "localizations": {
         "fr": {
@@ -857,6 +1027,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rejoins notre foyer dans l’app Famille.\nServeur : %1$@\nCode d’invitation : %2$@"
+          }
+        }
+      }
+    },
+    "Left": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reste"
           }
         }
       }
@@ -931,6 +1111,46 @@
         }
       }
     },
+    "Month": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mois"
+          }
+        }
+      }
+    },
+    "Monthly part: %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Part mensuelle : %@"
+          }
+        }
+      }
+    },
+    "Monthly transfer": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Virement mensuel"
+          }
+        }
+      }
+    },
+    "Months": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mois"
+          }
+        }
+      }
+    },
     "More": {
       "localizations": {
         "fr": {
@@ -971,12 +1191,32 @@
         }
       }
     },
+    "New expense": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouvelle dépense"
+          }
+        }
+      }
+    },
     "New list": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Nouvelle liste"
+          }
+        }
+      }
+    },
+    "New month": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouveau mois"
           }
         }
       }
@@ -997,6 +1237,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nouveau lieu"
+          }
+        }
+      }
+    },
+    "No budget yet": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore de budget"
           }
         }
       }
@@ -1027,6 +1277,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "N’est plus dans Jellyfin"
+          }
+        }
+      }
+    },
+    "No longer in the household": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ne fait plus partie du foyer"
           }
         }
       }
@@ -1067,6 +1327,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Non configuré"
+          }
+        }
+      }
+    },
+    "Note": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Note"
           }
         }
       }
@@ -1241,12 +1511,32 @@
         }
       }
     },
+    "Paid": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Payé"
+          }
+        }
+      }
+    },
     "Password": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Mot de passe"
+          }
+        }
+      }
+    },
+    "Payment": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paiement"
           }
         }
       }
@@ -1341,6 +1631,16 @@
         }
       }
     },
+    "Ratio": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ratio"
+          }
+        }
+      }
+    },
     "Refresh": {
       "localizations": {
         "fr": {
@@ -1391,6 +1691,16 @@
         }
       }
     },
+    "Salary": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salaire"
+          }
+        }
+      }
+    },
     "Save": {
       "localizations": {
         "fr": {
@@ -1407,6 +1717,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Enregistrer mon mot de passe"
+          }
+        }
+      }
+    },
+    "Save to update the numbers.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrez pour mettre à jour les montants."
+          }
+        }
+      }
+    },
+    "Savings": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Épargne"
           }
         }
       }
@@ -1481,6 +1811,16 @@
         }
       }
     },
+    "Share": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Part"
+          }
+        }
+      }
+    },
     "Share the invite": {
       "localizations": {
         "fr": {
@@ -1511,6 +1851,16 @@
         }
       }
     },
+    "Someone else saved this month in the meantime. Their version is loaded: make your changes again.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quelqu’un d’autre a enregistré ce mois entre-temps. Sa version est chargée : refaites vos modifications."
+          }
+        }
+      }
+    },
     "Something went wrong": {
       "localizations": {
         "fr": {
@@ -1531,6 +1881,26 @@
         }
       }
     },
+    "Split": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Répartition"
+          }
+        }
+      }
+    },
+    "Start with this month: the members, their salaries and the shared expenses.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commencez par ce mois : les membres, leurs salaires et les dépenses communes."
+          }
+        }
+      }
+    },
     "Starts": {
       "localizations": {
         "fr": {
@@ -1547,6 +1917,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Statut"
+          }
+        }
+      }
+    },
+    "Summary": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Résumé"
           }
         }
       }
@@ -1621,6 +2001,16 @@
         }
       }
     },
+    "The percents must add up to 100 %% (now %lld %%).": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La somme des pourcentages doit faire 100 %% (actuellement %lld %%)."
+          }
+        }
+      }
+    },
     "The server address is not valid.": {
       "localizations": {
         "fr": {
@@ -1687,6 +2077,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cet élément n’existe plus."
+          }
+        }
+      }
+    },
+    "This month already exists.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce mois existe déjà."
           }
         }
       }
@@ -1801,12 +2201,42 @@
         }
       }
     },
+    "Total": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total"
+          }
+        }
+      }
+    },
     "Trailer": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Bande-annonce"
+          }
+        }
+      }
+    },
+    "Transfer": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Virement"
+          }
+        }
+      }
+    },
+    "Transfers": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Virements"
           }
         }
       }
@@ -1837,6 +2267,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Type"
+          }
+        }
+      }
+    },
+    "Used for the expenses split by ratio.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utilisé pour les dépenses réparties au prorata."
           }
         }
       }
@@ -1997,6 +2437,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Votre session a expiré. Reconnectez-vous."
+          }
+        }
+      }
+    },
+    "every %lld months": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tous les %lld mois"
           }
         }
       }
