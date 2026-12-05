@@ -70,10 +70,17 @@ type Server struct {
 	matchStop    chan struct{}
 	matchDone    chan struct{}
 
-	// Jellyfin sync (jellyfin.go). jellyfinRunning is true while a sync runs.
-	jellyfinTrigger  chan struct{}
-	jellyfinStop     chan struct{}
-	jellyfinDone     chan struct{}
+	// Library sync loop (library.go): Jellyfin, Radarr and Sonarr.
+	libraryTrigger  chan struct{}
+	libraryStop     chan struct{}
+	libraryDone     chan struct{}
+	libraryRunning  atomic.Bool
+	lastLibrarySync atomic.Pointer[librarySyncResult]
+	library         libraryCache
+	// refreshLimiter limits the live library refresh per user.
+	refreshLimiter *auth.Limiter
+
+	// jellyfinRunning is true while a Jellyfin sync runs (jellyfin.go).
 	jellyfinRunning  atomic.Bool
 	lastJellyfinSync atomic.Pointer[jellyfinSyncResult]
 
@@ -99,6 +106,7 @@ func New(ctx context.Context, st *store.Store, notifier *push.Notifier, log *slo
 		requestLimiter: auth.NewLimiter(600, 120),
 		loginLimiter:   auth.NewLimiter(10, 10),
 		accountLimiter: auth.NewLimiter(6, 10),
+		refreshLimiter: auth.NewLimiter(12, 1),
 		now:            store.Now,
 	}
 	sender, err := newSender(options.Settings.APNs)
@@ -122,7 +130,7 @@ func New(ctx context.Context, st *store.Store, notifier *push.Notifier, log *slo
 		return nil, err
 	}
 	s.startMatcher()
-	s.startJellyfinSync()
+	s.startLibrarySync()
 	return s, nil
 }
 
@@ -130,7 +138,8 @@ func New(ctx context.Context, st *store.Store, notifier *push.Notifier, log *slo
 // APNs client. The caller holds settingsMu.
 func (s *Server) applySettingsLocked(settings config.Settings, sender push.Sender) {
 	keyChanged := settings.TMDB.APIKey != s.settings.TMDB.APIKey
-	jellyfinChanged := settings.Jellyfin != s.settings.Jellyfin
+	arrChanged := settings.Radarr != s.settings.Radarr || settings.Sonarr != s.settings.Sonarr
+	libraryChanged := arrChanged || settings.Jellyfin != s.settings.Jellyfin
 	s.settings = settings
 	s.arr.Store(arr.New(settings.Radarr, settings.Sonarr, settings.Prowlarr))
 	s.notifier.SetSender(sender)
@@ -139,8 +148,12 @@ func (s *Server) applySettingsLocked(settings config.Settings, sender push.Sende
 	} else {
 		s.jellyfin.Store(nil)
 	}
-	if jellyfinChanged {
-		s.triggerJellyfin()
+	if arrChanged {
+		// Data read from the old Radarr/Sonarr is not valid any more.
+		s.library.reset()
+	}
+	if libraryChanged {
+		s.triggerLibrary()
 	}
 	if !settings.TMDB.Enabled() {
 		s.tmdb.Store(nil)
@@ -209,6 +222,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/v1/watchlist/{mediaId}/download", s.authed(s.downloadMedia))
 	mux.HandleFunc("GET /api/v1/watchlist/{mediaId}/details", s.authed(s.mediaDetails))
 	mux.HandleFunc("POST /api/v1/watchlist/{mediaId}/match", s.authed(s.matchMedia))
+	mux.HandleFunc("POST /api/v1/watchlist/{mediaId}/library/refresh", s.authed(s.refreshLibrary))
+	mux.HandleFunc("POST /api/v1/watchlist/{mediaId}/search", s.authed(s.searchAgain))
 
 	// Media tools (Radarr, Sonarr, Prowlarr), when configured.
 	mux.HandleFunc("GET /api/v1/search/media", s.authed(s.searchMedia))
@@ -245,6 +260,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/v1/admin/connections", s.adminOnly(s.adminConnections))
 	mux.HandleFunc("GET /api/v1/admin/security", s.adminOnly(s.adminSecurity))
 	mux.HandleFunc("DELETE /api/v1/admin/security/{kind}/{key}", s.adminOnly(s.adminClearSecurity))
+	mux.HandleFunc("GET /api/v1/admin/library", s.adminOnly(s.adminLibrary))
+	mux.HandleFunc("POST /api/v1/admin/library/sync", s.adminOnly(s.adminSyncLibrary))
 	mux.HandleFunc("GET /api/v1/admin/jellyfin", s.adminOnly(s.adminJellyfin))
 	mux.HandleFunc("GET /api/v1/admin/jellyfin/users", s.adminOnly(s.adminJellyfinUsers))
 	mux.HandleFunc("PUT /api/v1/admin/jellyfin/household", s.adminOnly(s.adminSetJellyfinUser))

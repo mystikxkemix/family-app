@@ -17,6 +17,10 @@ type Household struct {
 	// JellyfinIgnoredItems are Jellyfin items whose watchlist title was
 	// deleted: the sync never imports them again.
 	JellyfinIgnoredItems []string `bson:"jellyfinIgnoredItems,omitempty" json:"-"`
+	// ArrIgnoredItems are Radarr/Sonarr titles ("movie:tmdb:<id>",
+	// "show:tvdb:<id>") whose watchlist title was deleted: the library sync
+	// never imports them again.
+	ArrIgnoredItems []string `bson:"arrIgnoredItems,omitempty" json:"-"`
 }
 
 // User is an account. Every user belongs to exactly one household.
@@ -177,9 +181,12 @@ type Media struct {
 	// set by a user is kept until Jellyfin's played state changes.
 	StatusSetBy string `bson:"statusSetBy,omitempty" json:"-"`
 	// Jellyfin is the matching Jellyfin item, when there is one.
-	Jellyfin  *MediaJellyfin `bson:"jellyfin,omitempty" json:"jellyfin,omitempty"`
-	CreatedAt time.Time      `bson:"createdAt" json:"createdAt"`
-	UpdatedAt time.Time      `bson:"updatedAt" json:"updatedAt"`
+	Jellyfin *MediaJellyfin `bson:"jellyfin,omitempty" json:"jellyfin,omitempty"`
+	// Library is where the title is: in Jellyfin, downloading, wanted by
+	// Radarr/Sonarr... Set by the library sync.
+	Library   *MediaLibrary `bson:"library,omitempty" json:"library,omitempty"`
+	CreatedAt time.Time     `bson:"createdAt" json:"createdAt"`
+	UpdatedAt time.Time     `bson:"updatedAt" json:"updatedAt"`
 }
 
 // Who changed a watchlist status last (Media.StatusSetBy).
@@ -188,6 +195,9 @@ const (
 	StatusSetByJellyfin = "jellyfin"
 	// SourceJellyfin marks the titles the Jellyfin sync added.
 	SourceJellyfin = "jellyfin"
+	// SourceRadarr and SourceSonarr mark the titles the library sync added.
+	SourceRadarr = "radarr"
+	SourceSonarr = "sonarr"
 )
 
 // Played states of a Jellyfin item (MediaJellyfin.State).
@@ -208,6 +218,62 @@ type MediaJellyfin struct {
 	// change of state is what lets the sync move a status set by a user.
 	State    string    `bson:"state" json:"-"`
 	SyncedAt time.Time `bson:"syncedAt" json:"-"`
+}
+
+// Library states of a title (MediaLibrary.State), from the most useful to
+// the least.
+const (
+	// LibraryInJellyfin: the title can be watched in Jellyfin.
+	LibraryInJellyfin = "inJellyfin"
+	// LibraryDownloading: Radarr/Sonarr is downloading it.
+	LibraryDownloading = "downloading"
+	// LibraryDownloadIssue: the download is stuck or failed.
+	LibraryDownloadIssue = "downloadIssue"
+	// LibraryDownloaded: the file is on disk, Jellyfin has not seen it yet.
+	LibraryDownloaded = "downloaded"
+	// LibraryWanted: monitored, no file yet (no release found so far).
+	LibraryWanted = "wanted"
+	// LibraryNotMonitored: in Radarr/Sonarr, but not monitored and no file.
+	LibraryNotMonitored = "notMonitored"
+	// LibraryNone: not in Jellyfin, not in Radarr/Sonarr.
+	LibraryNone = "none"
+)
+
+// MediaLibrary is the library state of a title.
+type MediaLibrary struct {
+	State string `bson:"state" json:"state"`
+	// Tool is "radarr" or "sonarr" when the title is in it, "" otherwise.
+	Tool      string `bson:"tool,omitempty" json:"tool,omitempty"`
+	Monitored bool   `bson:"monitored" json:"monitored"`
+	// Episodes counts the episodes on disk (shows only).
+	Episodes *LibraryEpisodes `bson:"episodes,omitempty" json:"episodes,omitempty"`
+	// Download is the current download, when there is one.
+	Download  *LibraryDownload `bson:"download,omitempty" json:"download,omitempty"`
+	CheckedAt time.Time        `bson:"checkedAt" json:"checkedAt"`
+	// ArrID is the title's id in Radarr/Sonarr (for the search command).
+	ArrID int `bson:"arrId,omitempty" json:"-"`
+	// ReadyNotifiedAt is when the "ready in Jellyfin" push was sent.
+	ReadyNotifiedAt *time.Time `bson:"readyNotifiedAt,omitempty" json:"-"`
+}
+
+// LibraryEpisodes counts the episodes of a show.
+type LibraryEpisodes struct {
+	Downloaded int `bson:"downloaded" json:"downloaded"`
+	Total      int `bson:"total" json:"total"`
+}
+
+// LibraryDownload is a download in progress (all episodes added up for a show).
+type LibraryDownload struct {
+	// Progress goes from 0 to 1.
+	Progress float64 `bson:"progress" json:"progress"`
+	// TimeLeft is in seconds, 0 when unknown.
+	TimeLeft int64  `bson:"timeLeft,omitempty" json:"timeLeft,omitempty"`
+	Size     int64  `bson:"size" json:"size"`
+	Quality  string `bson:"quality,omitempty" json:"quality,omitempty"`
+	Status   string `bson:"status,omitempty" json:"status,omitempty"`
+	Message  string `bson:"message,omitempty" json:"message,omitempty"`
+	// Items is how many downloads there are (episodes of a show).
+	Items int `bson:"items" json:"items"`
 }
 
 // Event is a shared calendar entry.

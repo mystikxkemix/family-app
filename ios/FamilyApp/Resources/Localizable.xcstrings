@@ -1,6 +1,46 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ did not answer. Try again later.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ n’a pas répondu. Réessayez plus tard."
+          }
+        }
+      }
+    },
+    "%@ is not set up on the server.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ n’est pas configuré sur le serveur."
+          }
+        }
+      }
+    },
+    "%@ is searching for this title now.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ cherche ce titre maintenant."
+          }
+        }
+      }
+    },
+    "%@ left": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encore %@"
+          }
+        }
+      }
+    },
     "%@ · %lld ms": {
       "localizations": {
         "fr": {
@@ -137,6 +177,22 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "%lld/%lld episodes": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld/%2$lld épisodes"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld/%2$lld episodes"
           }
         }
       }
@@ -297,6 +353,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ajouté par %@"
+          }
+        }
+      }
+    },
+    "Added from %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouté depuis %@"
           }
         }
       }
@@ -521,6 +587,16 @@
         }
       }
     },
+    "Checked %@ ago": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vérifié il y a %@"
+          }
+        }
+      }
+    },
     "Choose your password": {
       "localizations": {
         "fr": {
@@ -671,12 +747,12 @@
         }
       }
     },
-    "Download already requested.": {
+    "Download problem": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Téléchargement déjà demandé."
+            "value": "Problème de téléchargement"
           }
         }
       }
@@ -687,6 +763,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Téléchargement demandé"
+          }
+        }
+      }
+    },
+    "Download requested on %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Téléchargement demandé le %@"
           }
         }
       }
@@ -717,6 +803,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Télécharger avec Sonarr"
+          }
+        }
+      }
+    },
+    "Downloaded": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Téléchargé"
+          }
+        }
+      }
+    },
+    "Downloaded, waiting for Jellyfin": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Téléchargé, en attente de Jellyfin"
+          }
+        }
+      }
+    },
+    "Downloading": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En téléchargement"
+          }
+        }
+      }
+    },
+    "Downloading %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Téléchargement %@"
           }
         }
       }
@@ -1051,6 +1177,16 @@
         }
       }
     },
+    "Library": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Médiathèque"
+          }
+        }
+      }
+    },
     "Lists": {
       "localizations": {
         "fr": {
@@ -1317,6 +1453,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pas pour moi"
+          }
+        }
+      }
+    },
+    "Not in %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas dans %@"
+          }
+        }
+      }
+    },
+    "Not in Jellyfin yet": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore dans Jellyfin"
+          }
+        }
+      }
+    },
+    "Not monitored": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non surveillé"
           }
         }
       }
@@ -1761,6 +1927,16 @@
         }
       }
     },
+    "Search again": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chercher à nouveau"
+          }
+        }
+      }
+    },
     "Search releases (Prowlarr)": {
       "localizations": {
         "fr": {
@@ -2111,6 +2287,16 @@
         }
       }
     },
+    "This title is not in %@.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce titre n’est pas dans %@."
+          }
+        }
+      }
+    },
     "This title is not linked to TMDB yet.": {
       "localizations": {
         "fr": {
@@ -2307,6 +2493,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Version"
+          }
+        }
+      }
+    },
+    "Wanted, not downloaded yet": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demandé, pas encore téléchargé"
           }
         }
       }
@@ -2519,6 +2715,42 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ a ajouté « %2$@ »"
+          }
+        }
+      }
+    },
+    "push.library.ready.body": {
+      "comment": "Push notification text, chosen by the API (loc-key).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is now in Jellyfin."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ est maintenant dans Jellyfin."
+          }
+        }
+      }
+    },
+    "push.library.ready.title": {
+      "comment": "Push notification text, chosen by the API (loc-key).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready to watch"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prêt à regarder"
           }
         }
       }

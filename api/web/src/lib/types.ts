@@ -102,10 +102,12 @@ export interface Media {
   addedBy: string;
   watchedAt?: string;
   downloadRequestedAt?: string;
-  /** "jellyfin" for a title the Jellyfin sync added. */
+  /** "jellyfin", "radarr" or "sonarr" for a title the library sync added. */
   source?: string;
   /** Set when the title is in Jellyfin (or was). */
   jellyfin?: MediaJellyfin;
+  /** Where the title is (Jellyfin, Radarr/Sonarr). Absent until the first library sync. */
+  library?: MediaLibrary;
   createdAt: string;
   updatedAt: string;
 }
@@ -115,6 +117,38 @@ export interface MediaJellyfin {
   available: boolean;
   /** Last time it was played in Jellyfin. */
   playedAt?: string;
+}
+
+/** Library state of a title, from the most useful to the least. */
+export type LibraryState = 'inJellyfin' | 'downloading' | 'downloadIssue' | 'downloaded' | 'wanted' | 'notMonitored' | 'none';
+
+/** Where a title is across Jellyfin, Radarr and Sonarr (set by the library sync). */
+export interface MediaLibrary {
+  state: LibraryState;
+  /** Set when the title is in Radarr (movie) or Sonarr (show). */
+  tool?: LibraryTool;
+  monitored: boolean;
+  /** Episodes on disk (shows only). */
+  episodes?: { downloaded: number; total: number };
+  /** The current download, when there is one. */
+  download?: LibraryDownload;
+  checkedAt: string;
+}
+
+/** A download in progress (all episodes added up for a show). */
+export interface LibraryDownload {
+  /** 0 to 1. */
+  progress: number;
+  /** Seconds, absent when unknown. */
+  timeLeft?: number;
+  /** Bytes. */
+  size: number;
+  quality?: string;
+  status?: string;
+  /** First status message of a stuck download. */
+  message?: string;
+  /** How many downloads (episodes of a show). */
+  items: number;
 }
 
 export interface MediaSearchResult {
@@ -323,6 +357,54 @@ export interface JellyfinState {
   jellyfinUserId: string;
   running: boolean;
   lastSync: JellyfinSyncResult | null;
+}
+
+export type LibraryTool = 'radarr' | 'sonarr';
+
+/** The Radarr or Sonarr part of a library sync. */
+export interface ToolSyncResult {
+  ok: boolean;
+  message?: string;
+  titles: number;
+  downloads: number;
+}
+
+/** The result of one library sync (Jellyfin, Radarr and Sonarr). */
+export interface LibrarySyncResult {
+  at: string;
+  ok: boolean;
+  radarr?: ToolSyncResult;
+  sonarr?: ToolSyncResult;
+  jellyfin?: JellyfinSyncResult;
+  /** Radarr/Sonarr titles added to the watchlist. */
+  imported: number;
+  /** Watchlist titles found in Radarr/Sonarr. */
+  titles: number;
+  downloading: number;
+  message?: string;
+  durationMs: number;
+}
+
+/** What the server knows of Radarr or Sonarr right now. */
+export interface LibraryToolState {
+  tool: LibraryTool;
+  configured: boolean;
+  titles: number;
+  downloads: number;
+  /** Last read of the whole library. */
+  titlesAt?: string;
+  /** Last read of the download queue. */
+  queueAt?: string;
+  error?: string;
+  errorAt?: string;
+}
+
+/** Admin > Library sync (GET admin/library, POST admin/library/sync). */
+export interface LibraryAdminState {
+  running: boolean;
+  lastSync: LibrarySyncResult | null;
+  tools: LibraryToolState[];
+  jellyfin: JellyfinState;
 }
 
 export interface TestResult {

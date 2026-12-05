@@ -159,6 +159,14 @@ enum MediaKind: String, Codable, CaseIterable, Identifiable, Sendable {
         case .show: "tv"
         }
     }
+
+    /// The download tool of this kind (a product name, not translated).
+    var libraryToolName: String {
+        switch self {
+        case .movie: "Radarr"
+        case .show: "Sonarr"
+        }
+    }
 }
 
 enum MediaStatus: String, Codable, CaseIterable, Identifiable, Sendable {
@@ -183,6 +191,73 @@ struct MediaJellyfin: Codable, Hashable, Sendable {
     var playedAt: Date?
 }
 
+/// Where a title is across Jellyfin and Radarr/Sonarr (set by the library sync).
+enum LibraryState: String, Codable, Hashable, Sendable {
+    case inJellyfin, downloading, downloadIssue, downloaded, wanted, notMonitored, none
+    /// A state added by a newer server: shown as nothing.
+    case unknown
+
+    /// An unknown state never fails the decoding of the watchlist.
+    init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        self = LibraryState(rawValue: raw) ?? .unknown
+    }
+
+    /// True for the titles of the "Downloading" filter.
+    var isDownloading: Bool { self == .downloading || self == .downloadIssue }
+
+    /// "Search again" makes sense when the tool has no file and no good download.
+    var canSearchAgain: Bool { self == .wanted || self == .downloadIssue }
+}
+
+/// Episodes of a show on disk.
+struct LibraryEpisodes: Codable, Hashable, Sendable {
+    var downloaded: Int
+    var total: Int
+}
+
+/// A download in progress (all episodes added up for a show).
+struct LibraryDownload: Codable, Hashable, Sendable {
+    /// From 0 to 1.
+    var progress: Double
+    /// Seconds, nil when unknown.
+    var timeLeft: Int?
+    var size: Int64
+    var quality: String?
+    var status: String?
+    var message: String?
+    /// How many downloads (episodes of a show).
+    var items: Int
+}
+
+/// The library state of a title (GET watchlist, POST watchlist/{id}/library/refresh).
+struct MediaLibrary: Codable, Hashable, Sendable {
+    var state: LibraryState
+    /// "radarr" or "sonarr" when the title is in it.
+    var tool: String?
+    var monitored: Bool
+    var episodes: LibraryEpisodes?
+    var download: LibraryDownload?
+    var checkedAt: Date?
+
+    /// Every field but the state is optional, so a change on the server side
+    /// never fails the whole watchlist.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        state = (try? container.decode(LibraryState.self, forKey: .state)) ?? .unknown
+        tool = try? container.decodeIfPresent(String.self, forKey: .tool)
+        monitored = (try? container.decodeIfPresent(Bool.self, forKey: .monitored)) ?? false
+        episodes = try? container.decodeIfPresent(LibraryEpisodes.self, forKey: .episodes)
+        download = try? container.decodeIfPresent(LibraryDownload.self, forKey: .download)
+        checkedAt = try? container.decodeIfPresent(Date.self, forKey: .checkedAt)
+    }
+}
+
+/// Answer of POST watchlist/{id}/search.
+struct SearchAgainResponse: Codable, Sendable {
+    let searching: Bool
+}
+
 struct ExternalIDs: Codable, Hashable, Sendable {
     var tmdb: Int?
     var tvdb: Int?
@@ -204,12 +279,17 @@ struct Media: Codable, Identifiable, Hashable, Sendable {
     var watchedAt: Date?
     /// When someone sent it to Radarr or Sonarr.
     var downloadRequestedAt: Date?
-    /// "jellyfin" for a title the Jellyfin sync added.
+    /// "jellyfin", "radarr" or "sonarr" for a title a sync added.
     var source: String?
     /// Set when the title is in Jellyfin (or was).
     var jellyfin: MediaJellyfin?
+    /// Where the title is: in Jellyfin, downloading... (library sync).
+    var library: MediaLibrary?
     let createdAt: Date
     var updatedAt: Date
+
+    /// True for the titles of the "Downloading" filter.
+    var isDownloading: Bool { library?.state.isDownloading ?? false }
 }
 
 /// A movie or a show found by Radarr or Sonarr.

@@ -51,6 +51,13 @@ func (s *Store) IgnoreJellyfinItem(ctx context.Context, householdID bson.ObjectI
 	return err
 }
 
+// IgnoreArrItem remembers that a household deleted a title that is in
+// Radarr/Sonarr, so the library sync does not import it again.
+func (s *Store) IgnoreArrItem(ctx context.Context, householdID bson.ObjectID, key string) error {
+	_, err := s.households.UpdateOne(ctx, bson.M{"_id": householdID}, bson.M{"$addToSet": bson.M{"arrIgnoredItems": key}})
+	return err
+}
+
 // --- Users --------------------------------------------------------------------
 
 // CountUsers returns how many accounts exist.
