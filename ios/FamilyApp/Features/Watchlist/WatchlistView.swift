@@ -9,8 +9,17 @@ struct WatchlistView: View {
     @State private var hasLoaded = false
     @State private var editing: MediaEditor.Target?
     @State private var pick: Media?
+    /// "Downloading" filter: the titles being downloaded, whatever their status.
+    @State private var downloadingOnly = false
 
-    private var visibleItems: [Media] { items.filter { $0.status == status } }
+    private var visibleItems: [Media] {
+        downloadingOnly ? items.filter(\.isDownloading) : items.filter { $0.status == status }
+    }
+
+    /// The filter shows up once something downloads, and stays while it is on.
+    private var showsDownloadingFilter: Bool {
+        downloadingOnly || items.contains(where: \.isDownloading)
+    }
 
     var body: some View {
         NavigationStack {
@@ -69,14 +78,27 @@ struct WatchlistView: View {
         }
     }
 
+    /// The status picker, and the "Downloading" filter next to it.
     private var statusPicker: some View {
-        Picker("Status", selection: $status) {
-            ForEach(MediaStatus.allCases) { status in
-                Text(status.title).tag(status)
+        HStack(spacing: 8) {
+            Picker("Status", selection: $status) {
+                ForEach(MediaStatus.allCases) { status in
+                    Text(status.title).tag(status)
+                }
+            }
+            .pickerStyle(.segmented)
+            .disabled(downloadingOnly)
+            .accessibilityIdentifier("status.picker")
+            if showsDownloadingFilter {
+                Toggle(isOn: $downloadingOnly.animation()) {
+                    Label("Downloading", systemImage: "arrow.down.circle")
+                        .labelStyle(.iconOnly)
+                }
+                .toggleStyle(.button)
+                .accessibilityLabel("Downloading")
+                .accessibilityIdentifier("watchlist.downloadingFilter")
             }
         }
-        .pickerStyle(.segmented)
-        .accessibilityIdentifier("status.picker")
     }
 
     /// iPhone (compact width): one row per title, with swipe actions.
@@ -245,9 +267,7 @@ private struct MediaGridCell: View {
                     .foregroundStyle(.secondary)
             }
             InterestLine(userIds: media.interestedUserIds)
-            if media.jellyfin?.available == true {
-                JellyfinBadge()
-            }
+            LibraryBadge(media: media)
         }
         .contentShape(Rectangle())
     }
@@ -273,24 +293,56 @@ private struct MediaRow: View {
                         .lineLimit(2)
                 }
                 InterestLine(userIds: media.interestedUserIds)
-                if media.jellyfin?.available == true {
-                    JellyfinBadge()
-                }
-                if media.downloadRequestedAt != nil {
-                    Label("Download requested", systemImage: "arrow.down.circle")
-                        .font(.caption)
-                        .foregroundStyle(.green)
-                }
+                LibraryBadge(media: media)
             }
         }
         .padding(.vertical, 2)
     }
 }
 
+/// The library state of a title in the watchlist: "⬇︎ 42%" while it
+/// downloads, "⚠︎" on a download problem, "✓" once it is downloaded or in
+/// Jellyfin. Nothing when the title is in no tool.
+struct LibraryBadge: View {
+    let media: Media
+
+    var body: some View {
+        switch media.library?.state {
+        case .inJellyfin:
+            JellyfinBadge()
+        case .downloading:
+            let progress = media.library?.download?.progress ?? 0
+            Label(progress.formatted(.percent.precision(.fractionLength(0))), systemImage: "arrow.down.circle.fill")
+                .font(.caption.weight(.semibold).monospacedDigit())
+                .foregroundStyle(.blue)
+                .accessibilityIdentifier("media.downloading")
+        case .downloadIssue:
+            Label("Download problem", systemImage: "exclamationmark.triangle.fill")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.orange)
+                .accessibilityIdentifier("media.downloadIssue")
+        case .downloaded:
+            Label("Downloaded", systemImage: "checkmark.circle.fill")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.green)
+                .accessibilityIdentifier("media.downloaded")
+        default:
+            // No library state (older server, no sync yet): what we knew before.
+            if media.jellyfin?.available == true {
+                JellyfinBadge()
+            } else if media.downloadRequestedAt != nil && media.library == nil {
+                Label("Download requested", systemImage: "arrow.down.circle")
+                    .font(.caption)
+                    .foregroundStyle(.green)
+            }
+        }
+    }
+}
+
 /// "On Jellyfin": the title is in the Jellyfin library (the server syncs it).
 struct JellyfinBadge: View {
     var body: some View {
-        Label("On Jellyfin", systemImage: "play.tv.fill")
+        Label("On Jellyfin", systemImage: "checkmark.circle.fill")
             .font(.caption.weight(.semibold))
             .foregroundStyle(.purple)
             .accessibilityIdentifier("media.onJellyfin")

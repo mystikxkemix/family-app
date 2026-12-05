@@ -12,6 +12,7 @@ struct MediaDetailView: View {
     @State private var showingEditor = false
     @State private var showingMatch = false
     @State private var downloadMessage: String?
+    @State private var isSearchingAgain = false
 
     init(media: Media, onChange: @escaping () async -> Void) {
         _media = State(initialValue: media)
@@ -61,7 +62,7 @@ struct MediaDetailView: View {
             }
 
             ourListSection
-            toolsSection
+            librarySection
 
             if hasDetails {
                 Section {
@@ -95,9 +96,16 @@ struct MediaDetailView: View {
         )
         .refreshable {
             await reloadMedia()
+            await refreshLibrary()
             await loadDetails()
         }
-        .task { await loadDetails() }
+        .task {
+            // The library state is refreshed live on open, so the download
+            // progress is fresh without waiting for the background sync.
+            async let library: Void = refreshLibrary()
+            await loadDetails()
+            await library
+        }
     }
 
     // MARK: TMDB sections
@@ -266,28 +274,26 @@ struct MediaDetailView: View {
         }
     }
 
-    /// What the Jellyfin sync knows about this title.
+    /// What the syncs know about this title: played in Jellyfin, added by a sync.
     @ViewBuilder
     private var jellyfinRows: some View {
-        if let jellyfin = media.jellyfin {
-            if jellyfin.available {
-                JellyfinBadge()
-            } else {
-                Label("No longer in Jellyfin", systemImage: "play.slash")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-            if let playedAt = jellyfin.playedAt {
-                Label("Watched in Jellyfin on \(playedAt.formatted(date: .long, time: .omitted))", systemImage: "checkmark.circle")
-                    .font(.subheadline)
-                    .foregroundStyle(.green)
-                    .accessibilityIdentifier("details.jellyfinWatched")
-            }
+        if let playedAt = media.jellyfin?.playedAt {
+            Label("Watched in Jellyfin on \(playedAt.formatted(date: .long, time: .omitted))", systemImage: "checkmark.circle")
+                .font(.subheadline)
+                .foregroundStyle(.green)
+                .accessibilityIdentifier("details.jellyfinWatched")
         }
-        if media.source == "jellyfin" {
+        switch media.source {
+        case "jellyfin":
             Label("Added from Jellyfin", systemImage: "square.and.arrow.down")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
+        case "radarr", "sonarr":
+            Label("Added from \(media.kind.libraryToolName)", systemImage: "square.and.arrow.down")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        default:
+            EmptyView()
         }
     }
 
@@ -302,15 +308,32 @@ struct MediaDetailView: View {
         .tint(.pink)
     }
 
+    // MARK: Library
+
+    /// Radarr for a movie, Sonarr for a show, when the server has it.
+    private var hasLibraryTool: Bool { integrations?.library(for: media.kind) ?? false }
+
+    /// Where the title is (Jellyfin, Radarr/Sonarr) and the download actions.
     @ViewBuilder
-    private var toolsSection: some View {
-        let library = integrations?.library(for: media.kind) ?? false
+    private var librarySection: some View {
+        let showsJellyfin = (integrations?.jellyfin ?? false) || media.jellyfin != nil
         let prowlarr = integrations?.prowlarr ?? false
-        if library || prowlarr {
+        if showsJellyfin || hasLibraryTool || prowlarr || media.library != nil {
             Section {
-                if library {
+                if showsJellyfin {
+                    jellyfinRow
+                }
+                if hasLibraryTool || media.library?.tool != nil {
+                    toolRow
+                }
+                if hasLibraryTool && canDownload {
                     Button(media.kind == .movie ? LocalizedStringKey("Download with Radarr") : LocalizedStringKey("Download with Sonarr"),
                            systemImage: "arrow.down.circle", action: download)
+                }
+                if hasLibraryTool && media.library?.state.canSearchAgain == true {
+                    Button("Search again", systemImage: "arrow.clockwise", action: searchAgain)
+                        .disabled(isSearchingAgain)
+                        .accessibilityIdentifier("details.searchAgain")
                 }
                 if prowlarr {
                     NavigationLink {
@@ -319,9 +342,147 @@ struct MediaDetailView: View {
                         Label("Search releases (Prowlarr)", systemImage: "magnifyingglass")
                     }
                 }
+            } header: {
+                Text("Library")
             } footer: {
-                if media.downloadRequestedAt != nil {
-                    Text("Download already requested.")
+                libraryFooter
+            }
+        }
+    }
+
+    /// "Download with Radarr/Sonarr" while the tool does not have the title.
+    private var canDownload: Bool {
+        guard let library = media.library else { return true }
+        return library.tool == nil || library.state == .none
+    }
+
+    /// Jellyfin: in it, no longer in it, or not yet.
+    @ViewBuilder
+    private var jellyfinRow: some View {
+        if media.jellyfin?.available == true {
+            LabeledContent("Jellyfin") {
+                JellyfinBadge()
+            }
+        } else if media.jellyfin != nil {
+            LabeledContent("Jellyfin") {
+                Label("No longer in Jellyfin", systemImage: "play.slash")
+                    .font(.subheadline)
+            }
+        } else {
+            LabeledContent("Jellyfin") {
+                Text("Not in Jellyfin yet")
+                    .font(.subheadline)
+            }
+        }
+    }
+
+    /// Radarr/Sonarr: the state in words, the download progress, the episodes.
+    @ViewBuilder
+    private var toolRow: some View {
+        let library = media.library
+        let tool = media.kind.libraryToolName
+        VStack(alignment: .leading, spacing: 6) {
+            LabeledContent(tool) {
+                toolStateText(library)
+                    .font(.subheadline)
+                    .multilineTextAlignment(.trailing)
+            }
+            if let download = library?.download {
+                if library?.state == .downloadIssue {
+                    if let message = download.message, !message.isEmpty {
+                        Text(message)
+                            .font(.caption)
+                            .foregroundStyle(.orange)
+                            .accessibilityIdentifier("details.downloadIssue")
+                    }
+                } else {
+                    ProgressView(value: min(max(download.progress, 0), 1))
+                        .tint(.blue)
+                    Text(downloadFacts(download))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("details.downloadFacts")
+                }
+            }
+            if media.kind == .show, let episodes = library?.episodes, episodes.total > 0 {
+                Text("\(episodes.downloaded)/\(episodes.total) episodes")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("details.episodes")
+            }
+        }
+        .padding(.vertical, 2)
+    }
+
+    /// The tool's state in a few words.
+    @ViewBuilder
+    private func toolStateText(_ library: MediaLibrary?) -> some View {
+        let tool = media.kind.libraryToolName
+        let download = library?.download
+        if let download, library?.state != .downloadIssue {
+            // A show can be in Jellyfin and still download new episodes.
+            Text("Downloading \(download.progress.formatted(.percent.precision(.fractionLength(0))))")
+                .foregroundStyle(.blue)
+                .accessibilityIdentifier("details.downloading")
+        } else {
+            switch library?.state {
+            case .downloadIssue:
+                Label("Download problem", systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.orange)
+            case .downloaded:
+                Text("Downloaded, waiting for Jellyfin")
+                    .foregroundStyle(.green)
+            case .inJellyfin where library?.tool != nil:
+                Text("Downloaded")
+                    .foregroundStyle(.green)
+            case .wanted:
+                Text("Wanted, not downloaded yet")
+                    .foregroundStyle(.secondary)
+            case .notMonitored:
+                Text("Not monitored")
+                    .foregroundStyle(.secondary)
+            case .unknown:
+                EmptyView()
+            default:
+                Text("Not in \(tool)")
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    /// "12 min left · Bluray-1080p · 4.2 GB · 3 episodes".
+    private func downloadFacts(_ download: LibraryDownload) -> String {
+        var parts: [String] = []
+        if let timeLeft = download.timeLeft, timeLeft > 0 {
+            let left: String = Duration.seconds(max(timeLeft, 60))
+                .formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
+            parts.append(String(localized: "\(left) left"))
+        }
+        if let quality = download.quality, !quality.isEmpty {
+            parts.append(quality)
+        }
+        if download.size > 0 {
+            parts.append(download.size.formatted(.byteCount(style: .file)))
+        }
+        if media.kind == .show && download.items > 1 {
+            parts.append(String(localized: "\(download.items) episodes"))
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    /// "Requested on 2 Dec" and "Checked 3 min ago".
+    @ViewBuilder
+    private var libraryFooter: some View {
+        let requestedAt = media.downloadRequestedAt
+        let checkedAt = media.library?.checkedAt
+        if requestedAt != nil || checkedAt != nil {
+            VStack(alignment: .leading, spacing: 2) {
+                if let requestedAt {
+                    Text("Download requested on \(requestedAt.formatted(date: .abbreviated, time: .omitted))")
+                }
+                if let checkedAt {
+                    Text("Checked \(Text(checkedAt, style: .relative)) ago")
+                        .accessibilityIdentifier("details.libraryCheckedAt")
                 }
             }
         }
@@ -389,6 +550,44 @@ struct MediaDetailView: View {
                     : String(localized: "Sent. The download will start soon.")
             }
             await onChange()
+        }
+    }
+
+    /// Reads the title's library state again (live calls to Radarr/Sonarr on
+    /// the server). Failures are silent: the stored state is still shown.
+    private func refreshLibrary() async {
+        guard hasLibraryTool, let api = session.api else { return }
+        do {
+            let fresh: Media = try await api.post("watchlist/\(media.id)/library/refresh")
+            let changed = fresh.library != media.library
+            media = fresh
+            if changed { await onChange() }
+        } catch APIError.unauthorized {
+            // Let the session log out, as for any other call.
+            await session.run { _ in throw APIError.unauthorized }
+        } catch {
+            return
+        }
+    }
+
+    /// Asks Radarr/Sonarr to look for a release now.
+    private func searchAgain() {
+        let tool = media.kind.libraryToolName
+        isSearchingAgain = true
+        Task {
+            await session.run { api in
+                do {
+                    let _: SearchAgainResponse = try await api.post("watchlist/\(media.id)/search")
+                    downloadMessage = String(localized: "\(tool) is searching for this title now.")
+                } catch APIError.server(_, "not_in_library", _) {
+                    downloadMessage = String(localized: "This title is not in \(tool).")
+                } catch APIError.server(_, "not_configured", _) {
+                    downloadMessage = String(localized: "\(tool) is not set up on the server.")
+                } catch APIError.server(_, "upstream", _) {
+                    downloadMessage = String(localized: "\(tool) did not answer. Try again later.")
+                }
+            }
+            isSearchingAgain = false
         }
     }
 }
