@@ -212,6 +212,12 @@ func (s *Server) deleteMedia(w http.ResponseWriter, r *http.Request, caller prin
 			return err
 		}
 	}
+	if key := arrKey(media.Kind, media.ExternalIDs); key != "" {
+		// Same for the library sync, when the title is in Radarr/Sonarr.
+		if err := s.store.IgnoreArrItem(r.Context(), caller.HouseholdID, key); err != nil {
+			return err
+		}
+	}
 	noContent(w)
 	return nil
 }

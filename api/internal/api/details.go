@@ -187,9 +187,9 @@ func (s *Server) Close() {
 		close(s.matchStop)
 		<-s.matchDone
 	}
-	if s.jellyfinStop != nil {
-		close(s.jellyfinStop)
-		<-s.jellyfinDone
+	if s.libraryStop != nil {
+		close(s.libraryStop)
+		<-s.libraryDone
 	}
 }
 

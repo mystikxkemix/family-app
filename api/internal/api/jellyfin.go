@@ -26,13 +26,6 @@ import (
 // - Fully played movies and shows that are not in the watchlist are added as
 //   Watched, unless the household deleted them before.
 
-// jellyfinSyncInterval is the time between two automatic syncs.
-var jellyfinSyncInterval = 15 * time.Minute
-
-// jellyfinAutoSync turns the background sync on. Tests turn it off and call
-// the sync themselves.
-var jellyfinAutoSync = true
-
 // jellyfinSyncTimeout limits one sync (every household).
 const jellyfinSyncTimeout = 3 * time.Minute
 
@@ -69,50 +62,7 @@ func jellyfinError(err error) error {
 	return err
 }
 
-// --- Background sync -------------------------------------------------------------
-
-// startJellyfinSync syncs at start, every jellyfinSyncInterval, and when asked
-// (settings saved, household linked). It also fills the posters of the titles
-// it imported, from TMDB.
-func (s *Server) startJellyfinSync() {
-	if !jellyfinAutoSync {
-		return
-	}
-	s.jellyfinTrigger = make(chan struct{}, 1)
-	s.jellyfinStop = make(chan struct{})
-	s.jellyfinDone = make(chan struct{})
-	go func() {
-		defer close(s.jellyfinDone)
-		ticker := time.NewTicker(jellyfinSyncInterval)
-		defer ticker.Stop()
-		for {
-			select {
-			case <-s.jellyfinStop:
-				return
-			case <-ticker.C:
-			case <-s.jellyfinTrigger:
-			}
-			if s.jellyfinClient() != nil {
-				ctx, cancel := context.WithTimeout(context.Background(), jellyfinSyncTimeout)
-				s.syncJellyfin(ctx)
-				cancel()
-			}
-			s.fillImportedPosters()
-		}
-	}()
-	s.triggerJellyfin()
-}
-
-// triggerJellyfin asks for a sync (it never blocks).
-func (s *Server) triggerJellyfin() {
-	if s.jellyfinTrigger == nil {
-		return
-	}
-	select {
-	case s.jellyfinTrigger <- struct{}{}:
-	default: // a run is already pending
-	}
-}
+// --- Sync ---------------------------------------------------------------------
 
 // syncJellyfin syncs every linked household. It returns false when another
 // sync is running.
@@ -326,27 +276,37 @@ func (s *Server) fillImportedPosters() {
 	if client == nil {
 		return
 	}
-	for {
-		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-		pending, err := s.store.ImportedWithoutDetails(ctx, store.SourceJellyfin, 50)
-		cancel()
-		if err != nil {
-			s.log.Warn("Jellyfin posters: load titles", "error", err)
+	for _, source := range []string{store.SourceJellyfin, store.SourceRadarr, store.SourceSonarr} {
+		if !s.fillSourcePosters(client, source) {
 			return
 		}
+	}
+}
+
+// fillSourcePosters fills the titles of one source. It returns false when it
+// had to stop (TMDB error, server closing).
+func (s *Server) fillSourcePosters(client *tmdb.Client, source string) bool {
+	for {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+		pending, err := s.store.ImportedWithoutDetails(ctx, source, 50)
+		cancel()
+		if err != nil {
+			s.log.Warn("posters: load titles", "source", source, "error", err)
+			return false
+		}
 		if len(pending) == 0 {
-			return
+			return true
 		}
 		for _, media := range pending {
 			select {
-			case <-s.jellyfinStop:
-				return
+			case <-s.libraryStop:
+				return false
 			default:
 			}
 			if err := s.fillPoster(client, media); err != nil {
 				// TMDB down or key wrong: try again at the next sync.
-				s.log.Warn("Jellyfin posters stopped", "error", err)
-				return
+				s.log.Warn("posters stopped", "error", err)
+				return false
 			}
 			time.Sleep(matchDelay)
 		}
@@ -376,29 +336,49 @@ func (s *Server) fillPoster(client *tmdb.Client, media store.Media) error {
 
 // --- Matching ------------------------------------------------------------------
 
-// jellyfinIndex finds the Jellyfin item of a watchlist title.
-type jellyfinIndex struct {
-	byTMDB  map[string]*jellyfin.Item
-	byTVDB  map[string]*jellyfin.Item
-	byTitle map[string][]*jellyfin.Item
+// newJellyfinIndex indexes Jellyfin items to find the item of a watchlist title.
+func newJellyfinIndex(items []jellyfin.Item) titleIndex[jellyfin.Item] {
+	return newTitleIndex(items, func(item *jellyfin.Item) indexKeys {
+		return indexKeys{Kind: item.Kind, Title: item.Title, Year: item.Year, TMDB: item.TMDB, TVDB: item.TVDB}
+	})
 }
 
-func newJellyfinIndex(items []jellyfin.Item) jellyfinIndex {
-	index := jellyfinIndex{
-		byTMDB:  make(map[string]*jellyfin.Item, len(items)),
-		byTVDB:  make(map[string]*jellyfin.Item, len(items)),
-		byTitle: make(map[string][]*jellyfin.Item, len(items)),
+// indexKeys are what a title is matched on.
+type indexKeys struct {
+	Kind  string
+	Title string
+	Year  int
+	TMDB  int
+	TVDB  int
+}
+
+// titleIndex finds the entry (Jellyfin item, Radarr/Sonarr title) of a
+// watchlist title.
+type titleIndex[T any] struct {
+	keys    func(*T) indexKeys
+	byTMDB  map[string]*T
+	byTVDB  map[string]*T
+	byTitle map[string][]*T
+}
+
+func newTitleIndex[T any](items []T, keys func(*T) indexKeys) titleIndex[T] {
+	index := titleIndex[T]{
+		keys:    keys,
+		byTMDB:  make(map[string]*T, len(items)),
+		byTVDB:  make(map[string]*T, len(items)),
+		byTitle: make(map[string][]*T, len(items)),
 	}
 	for i := range items {
 		item := &items[i]
-		if item.TMDB > 0 {
-			index.byTMDB[idKey(item.Kind, item.TMDB)] = item
+		key := keys(item)
+		if key.TMDB > 0 {
+			index.byTMDB[idKey(key.Kind, key.TMDB)] = item
 		}
-		if item.TVDB > 0 {
-			index.byTVDB[idKey(item.Kind, item.TVDB)] = item
+		if key.TVDB > 0 {
+			index.byTVDB[idKey(key.Kind, key.TVDB)] = item
 		}
-		key := item.Kind + ":" + tmdb.Normalize(item.Title)
-		index.byTitle[key] = append(index.byTitle[key], item)
+		titleKey := key.Kind + ":" + tmdb.Normalize(key.Title)
+		index.byTitle[titleKey] = append(index.byTitle[titleKey], item)
 	}
 	return index
 }
@@ -407,10 +387,10 @@ func idKey(kind string, id int) string {
 	return kind + ":" + strconv.Itoa(id)
 }
 
-// find returns the item of a title: by TMDB id, then TVDB id, then same
+// find returns the entry of a title: by TMDB id, then TVDB id, then same
 // normalized title with a year at most one year apart. A title match is
 // refused when both have a different TMDB id (a remake).
-func (index jellyfinIndex) find(title store.Media) *jellyfin.Item {
+func (index titleIndex[T]) find(title store.Media) *T {
 	if title.ExternalIDs.TMDB > 0 {
 		if item := index.byTMDB[idKey(title.Kind, title.ExternalIDs.TMDB)]; item != nil {
 			return item
@@ -426,10 +406,11 @@ func (index jellyfinIndex) find(title store.Media) *jellyfin.Item {
 		return nil
 	}
 	for _, item := range index.byTitle[title.Kind+":"+normalized] {
-		if title.ExternalIDs.TMDB > 0 && item.TMDB > 0 && title.ExternalIDs.TMDB != item.TMDB {
+		key := index.keys(item)
+		if title.ExternalIDs.TMDB > 0 && key.TMDB > 0 && title.ExternalIDs.TMDB != key.TMDB {
 			continue
 		}
-		if title.Year == 0 || item.Year == 0 || abs(title.Year-item.Year) <= 1 {
+		if title.Year == 0 || key.Year == 0 || abs(title.Year-key.Year) <= 1 {
 			return item
 		}
 	}
@@ -531,7 +512,7 @@ func (s *Server) adminSetJellyfinUser(w http.ResponseWriter, r *http.Request, ca
 	}
 	s.log.Info("household Jellyfin user changed", "by", caller.User.Username, "linked", userID != "")
 	if userID != "" {
-		s.triggerJellyfin()
+		s.triggerLibrary()
 	}
 	state, err := s.jellyfinState(r.Context(), caller.HouseholdID)
 	if err != nil {
@@ -554,7 +535,7 @@ func (s *Server) adminSyncJellyfin(w http.ResponseWriter, r *http.Request, calle
 	}
 	if result.Imported > 0 {
 		// The posters of the new titles come from TMDB, in the background.
-		s.triggerJellyfin()
+		s.triggerLibrary()
 	}
 	writeJSON(w, http.StatusOK, result)
 	return nil

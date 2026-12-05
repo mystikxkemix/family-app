@@ -16,7 +16,7 @@ import (
 
 func init() {
 	// Tests run the sync themselves (POST /admin/jellyfin/sync).
-	jellyfinAutoSync = false
+	libraryAutoSync = false
 }
 
 // fakeJellyfin is a Jellyfin server whose library a test can change.

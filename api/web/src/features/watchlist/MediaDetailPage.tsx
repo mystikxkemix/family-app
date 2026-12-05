@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useI18n } from '../../i18n';
 import { ApiError, api } from '../../lib/api';
 import { formatDate } from '../../lib/format';
@@ -11,6 +11,7 @@ import { Icon } from '../../components/Icon';
 import { InterestLine } from '../../components/InterestLine';
 import { MediaEditor } from './MediaEditor';
 import { MediaSearch } from './MediaSearch';
+import { LibraryBlock } from './Library';
 import { Poster } from './Poster';
 import { ReleasesDialog } from './ReleasesDialog';
 
@@ -38,6 +39,8 @@ export function MediaDetailPage({ mediaId }: { mediaId: string }) {
   const [editing, setEditing] = useState(false);
   const [matching, setMatching] = useState(false);
   const [showReleases, setShowReleases] = useState(false);
+  const [refreshError, setRefreshError] = useState<unknown>();
+  const refreshedId = useRef<string | undefined>(undefined);
 
   const loadDetails = useCallback(async () => {
     setDetails({ kind: 'loading' });
@@ -54,6 +57,24 @@ export function MediaDetailPage({ mediaId }: { mediaId: string }) {
   useEffect(() => {
     void loadDetails();
   }, [loadDetails]);
+
+  const replaceMedia = useCallback(
+    (updated: Media) => items.setData((current) => current?.map((other) => (other.id === updated.id ? updated : other))),
+    [items.setData],
+  );
+
+  // Opening a title reads its Radarr/Sonarr state again, so the download
+  // progress is fresh without waiting for the background sync. Once per title.
+  const loaded = Boolean(items.data);
+  useEffect(() => {
+    if (!loaded || refreshedId.current === mediaId) return;
+    refreshedId.current = mediaId;
+    setRefreshError(undefined);
+    api
+      .post<Media>(`watchlist/${mediaId}/library/refresh`)
+      .then(replaceMedia)
+      .catch((error: unknown) => setRefreshError(error));
+  }, [loaded, mediaId, replaceMedia]);
 
   const update = (body: Record<string, unknown>) =>
     void run(async () => {
@@ -72,6 +93,21 @@ export function MediaDetailPage({ mediaId }: { mediaId: string }) {
       await loadDetails();
     }
   };
+
+  const searchAgain = () =>
+    void run(async () => {
+      try {
+        await api.post<{ searching: boolean }>(`watchlist/${mediaId}/search`);
+        showInfo(t('library.searchSent'));
+      } catch (error) {
+        // The generic "upstream" text is about TMDB: say it is Radarr/Sonarr here.
+        if (error instanceof ApiError && error.code === 'upstream') {
+          const tool = media?.kind === 'show' ? 'Sonarr' : 'Radarr';
+          throw new ApiError(error.status, 'tool_upstream', t('library.toolUnreachable', { tool }));
+        }
+        throw error;
+      }
+    });
 
   const download = () =>
     void run(async () => {
@@ -94,6 +130,11 @@ export function MediaDetailPage({ mediaId }: { mediaId: string }) {
 
   const integrations = me.integrations;
   const hasLibrary = media.kind === 'movie' ? integrations.radarr : integrations.sonarr;
+  const library = media.library;
+  const canSearchAgain = hasLibrary && (library?.state === 'wanted' || library?.state === 'downloadIssue');
+  // "Download" adds the title to Radarr/Sonarr: only when it is not there yet.
+  const canDownload = hasLibrary && (!library || library.state === 'none');
+  const showLibrary = hasLibrary || integrations.jellyfin || integrations.prowlarr || Boolean(library || media.jellyfin);
   const interested = media.interestedUserIds.includes(me.user.id);
   const info = details.kind === 'ready' ? details.details : undefined;
   const releaseQuery = media.kind === 'movie' && media.year ? `${media.title} ${media.year}` : media.title;
@@ -209,39 +250,52 @@ export function MediaDetailPage({ mediaId }: { mediaId: string }) {
           <InterestLine userIds={media.interestedUserIds} />
         </div>
         {media.note && <p className="detail-note">{media.note}</p>}
-        {(media.jellyfin || media.source === 'jellyfin') && (
+        {(media.jellyfin?.playedAt || media.source) && (
           <span className="badges" data-testid="jellyfin-info">
-            {media.jellyfin?.available ? (
-              <span className="badge accent">
-                <Icon name="play" size={12} /> {t('wl.onJellyfin')}
-              </span>
-            ) : (
-              media.jellyfin && <span className="badge">{t('details.notInJellyfin')}</span>
-            )}
             {media.jellyfin?.playedAt && (
               <span className="badge success">
                 {t('details.watchedInJellyfin', { date: formatDate(new Date(media.jellyfin.playedAt), locale) })}
               </span>
             )}
             {media.source === 'jellyfin' && <span className="badge">{t('wl.fromJellyfin')}</span>}
+            {media.source === 'radarr' && <span className="badge">{t('library.fromTool', { tool: 'Radarr' })}</span>}
+            {media.source === 'sonarr' && <span className="badge">{t('library.fromTool', { tool: 'Sonarr' })}</span>}
           </span>
         )}
-        {(hasLibrary || integrations.prowlarr) && (
-          <div className="tool-buttons">
-            {hasLibrary && (
-              <button type="button" className="button" onClick={download}>
-                <Icon name="download" size={18} /> {media.kind === 'movie' ? t('wl.downloadRadarr') : t('wl.downloadSonarr')}
-              </button>
-            )}
-            {integrations.prowlarr && (
-              <button type="button" className="button" onClick={() => setShowReleases(true)}>
-                <Icon name="search" size={18} /> {t('wl.releases')}
-              </button>
-            )}
-            {media.downloadRequestedAt && <span className="badge success">{t('wl.downloadRequested')}</span>}
-          </div>
-        )}
       </div>
+
+      {showLibrary && (
+        <>
+          <h2 className="section-title">{t('library.title')}</h2>
+          <div className="card form-card">
+            <LibraryBlock media={media} hasTool={hasLibrary} hasJellyfin={integrations.jellyfin} />
+            {refreshError !== undefined && (
+              <p className="muted small" data-testid="library-refresh-error">
+                {errorText(refreshError)}
+              </p>
+            )}
+            {(canDownload || canSearchAgain || integrations.prowlarr) && (
+              <div className="tool-buttons">
+                {canDownload && (
+                  <button type="button" className="button" onClick={download}>
+                    <Icon name="download" size={18} /> {media.kind === 'movie' ? t('wl.downloadRadarr') : t('wl.downloadSonarr')}
+                  </button>
+                )}
+                {canSearchAgain && (
+                  <button type="button" className="button" onClick={searchAgain} data-testid="library-search-again">
+                    <Icon name="search" size={18} /> {t('library.searchAgain')}
+                  </button>
+                )}
+                {integrations.prowlarr && (
+                  <button type="button" className="button" onClick={() => setShowReleases(true)}>
+                    <Icon name="search" size={18} /> {t('wl.releases')}
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        </>
+      )}
 
       {info && (
         <p className="center">

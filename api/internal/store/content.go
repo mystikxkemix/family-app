@@ -265,6 +265,18 @@ func (s *Store) MarkJellyfinGone(ctx context.Context, householdID bson.ObjectID,
 	return result.ModifiedCount, nil
 }
 
+// LibraryMedia returns the movies and shows of every household, for the
+// library sync.
+func (s *Store) LibraryMedia(ctx context.Context) ([]Media, error) {
+	return findAll[Media](ctx, s.media, bson.M{"kind": bson.M{"$in": []string{MediaKindMovie, MediaKindShow}}})
+}
+
+// SetMediaLibrary stores the library state of a title.
+func (s *Store) SetMediaLibrary(ctx context.Context, id bson.ObjectID, library MediaLibrary) error {
+	_, err := s.media.UpdateOne(ctx, bson.M{"_id": id}, bson.M{"$set": bson.M{"library": library}})
+	return err
+}
+
 // ImportedWithoutDetails returns titles added by a sync (source) that have a
 // TMDB id but were never looked up at TMDB (no poster yet).
 func (s *Store) ImportedWithoutDetails(ctx context.Context, source string, limit int64) ([]Media, error) {

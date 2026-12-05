@@ -16,6 +16,7 @@ sends a push notification to the other members.
 | Details | Each title has a details page from TMDB: synopsis, genres, length, TMDB rating, director and cast, trailer. Titles typed by hand are linked to TMDB automatically when the match is safe; "Change match" fixes a wrong one. |
 | Jellyfin | The server reads the household's Jellyfin account every 15 minutes: titles we have get an "On Jellyfin" badge, titles we played move to Watched (never back; your own status change wins), and the movies and shows we watched in Jellyfin are added to the watchlist as Watched. It only reads Jellyfin. |
 | Media tools | With Radarr/Sonarr: search a title to fill its poster, and send it to download. With Prowlarr: interactive search and manual grab. All optional. |
+| Library sync | Each movie and show shows where it is: in Jellyfin, downloading (with progress), stuck, downloaded, or wanted by Radarr/Sonarr. Titles in Radarr/Sonarr are added to the watchlist as To watch. When a title you sent to download arrives in Jellyfin, everyone gets a push. The queue is checked every 5 minutes while something downloads. Radarr and Sonarr are only read (except "Search again"). |
 | Places | Restaurants, bars, activities to try. Who wants to go, "tried" with a 1-5 rating, open in Maps. |
 | Events | Upcoming events grouped by day, with time, place and notes. "Add to my calendar" puts one in the iPhone calendar. |
 | Household | Invite a person with a one-time code. Rename the household. |
@@ -81,7 +82,7 @@ Every part is optional: without the file, push and media tools are off.
 | `sonarr` | Same as Radarr, for shows (Sonarr v4). |
 | `prowlarr` | `url`, `apiKey`, for the interactive search. |
 | `tmdb` | `apiKey`: a TMDB API key or read access token (free, themoviedb.org > Settings > API). Search and details pages. |
-| `jellyfin` | `url` (from the container, for example `http://host.docker.internal:8096`) and `apiKey` (Jellyfin dashboard > API Keys). The household's Jellyfin account is chosen in Admin > Jellyfin. |
+| `jellyfin` | `url` (from the container, for example `http://host.docker.internal:8096`) and `apiKey` (Jellyfin dashboard > API Keys). The household's Jellyfin account is chosen in Admin > Library sync. |
 
 The container runs as user `65532`, and the file holds secrets:
 

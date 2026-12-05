@@ -4,7 +4,7 @@ import { StatusSection } from './StatusSection';
 import { ConnectionsSection } from './ConnectionsSection';
 import { UsersSection } from './UsersSection';
 import { SecuritySection } from './SecuritySection';
-import { JellyfinSection } from './JellyfinSection';
+import { LibrarySyncSection } from './LibrarySyncSection';
 import { MediaToolsSection, PushSection, useAdminSettings } from './SettingsSections';
 
 /** Server administration, for admins only (the API checks it too). */
@@ -19,7 +19,7 @@ export function AdminPage() {
       <UsersSection />
       <SecuritySection />
       <MediaToolsSection settings={settings} />
-      <JellyfinSection settings={settings} />
+      <LibrarySyncSection settings={settings} />
       <PushSection settings={settings} />
     </section>
   );

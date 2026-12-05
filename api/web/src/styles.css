@@ -823,6 +823,58 @@ textarea {
   gap: 8px;
 }
 
+/* Library state of a title (detail page) and the admin sync list. */
+.library {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.library-line,
+.sync-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.library-line strong,
+.sync-list strong {
+  min-width: 72px;
+}
+
+.library-ok {
+  color: var(--success);
+}
+
+.library-warn {
+  color: var(--warning);
+}
+
+.progress {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent), var(--accent-deep));
+  transition: width 0.3s ease;
+}
+
+.sync-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 /* ---- Empty states, modal, toasts, login ------------------------------------ */
 
 .empty {
