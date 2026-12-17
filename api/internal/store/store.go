@@ -47,6 +47,9 @@ type Store struct {
 	// recipes is the recipe book; meals the planned meals (one per date and slot).
 	recipes *mongo.Collection
 	meals   *mongo.Collection
+	// projects and tasks hold the household projects and their tasks.
+	projects *mongo.Collection
+	tasks    *mongo.Collection
 }
 
 // Open connects to MongoDB, checks the connection and creates the indexes.
@@ -80,6 +83,8 @@ func Open(ctx context.Context, uri, database string) (*Store, error) {
 		gifts:          db.Collection("gifts"),
 		recipes:        db.Collection("recipes"),
 		meals:          db.Collection("meals"),
+		projects:       db.Collection("projects"),
+		tasks:          db.Collection("tasks"),
 	}
 	if err := s.ensureIndexes(ctx); err != nil {
 		_ = client.Disconnect(context.Background())
@@ -164,6 +169,14 @@ func (s *Store) ensureIndexes(ctx context.Context) error {
 		s.meals: {
 			{Keys: bson.D{{Key: "householdId", Value: 1}, {Key: "date", Value: 1}, {Key: "slot", Value: 1}}, Options: unique()},
 			{Keys: bson.D{{Key: "householdId", Value: 1}, {Key: "recipeId", Value: 1}}},
+		},
+		s.projects: {
+			{Keys: bson.D{{Key: "householdId", Value: 1}, {Key: "updatedAt", Value: -1}}},
+		},
+		s.tasks: {
+			{Keys: bson.D{{Key: "householdId", Value: 1}, {Key: "projectId", Value: 1}, {Key: "createdAt", Value: 1}}},
+			// DeleteUser pulls a removed member from every task.
+			{Keys: bson.D{{Key: "assigneeIds", Value: 1}}},
 		},
 	}
 	for collection, models := range indexes {

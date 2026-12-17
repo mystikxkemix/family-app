@@ -129,7 +129,11 @@ func (s *Store) DeleteUser(ctx context.Context, id bson.ObjectID) error {
 	if _, err := s.gifts.DeleteMany(ctx, bson.M{"forUserId": id}); err != nil {
 		return err
 	}
-	_, err := s.devices.DeleteMany(ctx, bson.M{"userId": id})
+	if _, err := s.devices.DeleteMany(ctx, bson.M{"userId": id}); err != nil {
+		return err
+	}
+	// No task stays assigned to someone who is gone.
+	_, err := s.tasks.UpdateMany(ctx, bson.M{"assigneeIds": id}, bson.M{"$pull": bson.M{"assigneeIds": id}})
 	return err
 }
 

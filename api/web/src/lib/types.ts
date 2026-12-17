@@ -75,6 +75,40 @@ export interface ListItem {
   updatedAt: string;
 }
 
+// --- Projects -----------------------------------------------------------------
+
+export type TaskStatus = 'todo' | 'blocked' | 'done';
+export const taskStatuses: TaskStatus[] = ['todo', 'blocked', 'done'];
+
+export interface Project {
+  id: string;
+  name: string;
+  emoji: string;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+  todoCount: number;
+  blockedCount: number;
+  doneCount: number;
+}
+
+export interface ProjectTask {
+  id: string;
+  projectId: string;
+  title: string;
+  note: string;
+  assigneeIds: string[];
+  /** A status this website does not know yet is shown as "to do". */
+  status: TaskStatus;
+  /** Only set while the task is blocked. */
+  blockedReason: string;
+  statusChangedBy?: string;
+  statusChangedAt?: string;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 // --- Watchlist ----------------------------------------------------------------
 
 export type MediaKind = 'movie' | 'show';

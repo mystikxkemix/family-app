@@ -133,6 +133,46 @@ type ListItem struct {
 	UpdatedAt   time.Time      `bson:"updatedAt" json:"updatedAt"`
 }
 
+// Task statuses.
+const (
+	TaskStatusTodo    = "todo"
+	TaskStatusBlocked = "blocked"
+	TaskStatusDone    = "done"
+)
+
+// Project groups the tasks of a family project (a repair, a trip, a party).
+type Project struct {
+	ID          bson.ObjectID `bson:"_id" json:"id"`
+	HouseholdID bson.ObjectID `bson:"householdId" json:"-"`
+	Name        string        `bson:"name" json:"name"`
+	Emoji       string        `bson:"emoji" json:"emoji"`
+	CreatedBy   bson.ObjectID `bson:"createdBy" json:"createdBy"`
+	CreatedAt   time.Time     `bson:"createdAt" json:"createdAt"`
+	UpdatedAt   time.Time     `bson:"updatedAt" json:"updatedAt"`
+	// Counts per status are computed when listing, never stored.
+	TodoCount    int64 `bson:"-" json:"todoCount"`
+	BlockedCount int64 `bson:"-" json:"blockedCount"`
+	DoneCount    int64 `bson:"-" json:"doneCount"`
+}
+
+// ProjectTask is one task of a project: who does it and where it stands.
+type ProjectTask struct {
+	ID          bson.ObjectID   `bson:"_id" json:"id"`
+	HouseholdID bson.ObjectID   `bson:"householdId" json:"-"`
+	ProjectID   bson.ObjectID   `bson:"projectId" json:"projectId"`
+	Title       string          `bson:"title" json:"title"`
+	Note        string          `bson:"note" json:"note"`
+	AssigneeIDs []bson.ObjectID `bson:"assigneeIds" json:"assigneeIds"`
+	Status      string          `bson:"status" json:"status"`
+	// BlockedReason is set only while the status is "blocked".
+	BlockedReason   string         `bson:"blockedReason" json:"blockedReason"`
+	StatusChangedBy *bson.ObjectID `bson:"statusChangedBy,omitempty" json:"statusChangedBy,omitempty"`
+	StatusChangedAt *time.Time     `bson:"statusChangedAt,omitempty" json:"statusChangedAt,omitempty"`
+	CreatedBy       bson.ObjectID  `bson:"createdBy" json:"createdBy"`
+	CreatedAt       time.Time      `bson:"createdAt" json:"createdAt"`
+	UpdatedAt       time.Time      `bson:"updatedAt" json:"updatedAt"`
+}
+
 // Media kinds.
 const (
 	MediaKindMovie = "movie"
