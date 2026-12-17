@@ -27,4 +27,12 @@ Read CLAUDE.md ("Project management") and `.claude/docs/architecture.md`.
    paths if any.
 8. Watch CI (`gh run watch <id> --exit-status` in the background) and fix
    failures.
-9. Move the item to **In review** and report the PR link. Never merge.
+9. Move the item to **In review**.
+10. Merge it yourself, no human review (Mike decided 2026-12-17):
+    - `git fetch origin && git rebase origin/master`, resolve conflicts keeping
+      both sides, run `family-verify` again, push with `--force-with-lease`.
+    - Wait for green CI on the new head (`gh pr checks <n> --watch`).
+    - `gh pr ready <n>` then `gh pr merge <n> --merge`. Always a merge commit,
+      never squash: the image version counts the merges into master.
+    - Merging publishes a new image; the store picks it up within the hour.
+    - Check the issue is closed and the item is **Done**. Report the PR link.

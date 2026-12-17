@@ -44,7 +44,7 @@ issue (template "Feature idea"), with labels for the area (`api`, `ios`, `web`,
 | To validate | Mike | Mike reads the design, answers the questions, asks for changes (back to Design) or approves. |
 | Approved | Mike | Ready to build. Only approved items are implemented. |
 | In progress | Claude | Branch `feat/<issue>-<slug>`, implementation, tests. |
-| In review | Mike | Pull request open with "Closes #<issue>", CI green. Mike tests and merges. |
+| In review | Claude | Pull request open with "Closes #<issue>". When CI is green, Claude rebases on master, marks it ready and merges it (merge commit). No human review. |
 | Done | - | Set when the PR is merged (issue closed). |
 | Won't do | Mike | Dropped. |
 
@@ -59,4 +59,4 @@ IDs for `gh project item-edit` (personal token:
 When asked to "work on the project": design the items in **Idea** (move them
 to Design while writing, then To validate), and implement the items in
 **Approved** (In progress, then In review with the PR). Never implement an item
-that is not Approved, and never merge: Mike merges.
+that is not Approved. Merge each PR yourself as soon as its CI is green (see `family-implement`).
