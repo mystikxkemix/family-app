@@ -42,13 +42,16 @@ struct Integrations: Codable, Hashable, Sendable {
     var tmdb: Bool
     /// Jellyfin: what we have and what we watched (the server syncs it).
     var jellyfin: Bool
+    /// The address to open a title in Jellyfin. Nil when not set up.
+    var jellyfinUrl: String?
 
-    init(radarr: Bool, sonarr: Bool, prowlarr: Bool, tmdb: Bool, jellyfin: Bool = false) {
+    init(radarr: Bool, sonarr: Bool, prowlarr: Bool, tmdb: Bool, jellyfin: Bool = false, jellyfinUrl: String? = nil) {
         self.radarr = radarr
         self.sonarr = sonarr
         self.prowlarr = prowlarr
         self.tmdb = tmdb
         self.jellyfin = jellyfin
+        self.jellyfinUrl = jellyfinUrl
     }
 
     /// Every flag is optional in the JSON, so an older server (without
@@ -60,6 +63,15 @@ struct Integrations: Codable, Hashable, Sendable {
         prowlarr = try container.decodeIfPresent(Bool.self, forKey: .prowlarr) ?? false
         tmdb = try container.decodeIfPresent(Bool.self, forKey: .tmdb) ?? false
         jellyfin = try container.decodeIfPresent(Bool.self, forKey: .jellyfin) ?? false
+        jellyfinUrl = try container.decodeIfPresent(String.self, forKey: .jellyfinUrl)
+    }
+
+    /// The Jellyfin web page of an item, when Jellyfin has an address.
+    func jellyfinURL(itemId: String) -> URL? {
+        guard var base = jellyfinUrl, !base.isEmpty else { return nil }
+        while base.hasSuffix("/") { base.removeLast() }
+        let id = itemId.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? itemId
+        return URL(string: "\(base)/web/#/details?id=\(id)")
     }
 
     /// Radarr for movies, Sonarr for shows.
@@ -338,6 +350,24 @@ struct ExternalIDs: Codable, Hashable, Sendable {
     var tmdb: Int?
     var tvdb: Int?
     var imdb: String?
+
+    /// The ids for a request body (only the ones we have).
+    var jsonValue: JSONValue {
+        var ids: [String: JSONValue] = [:]
+        if let tmdb { ids["tmdb"] = .int(tmdb) }
+        if let tvdb { ids["tvdb"] = .int(tvdb) }
+        if let imdb { ids["imdb"] = .string(imdb) }
+        return .object(ids)
+    }
+}
+
+/// One person who watched a title in Jellyfin (history sync).
+struct SeenBy: Codable, Hashable, Sendable {
+    let userId: String
+    let playCount: Int
+    var lastPlayedAt: Date?
+    /// False for a show with only some episodes watched.
+    let played: Bool
 }
 
 struct Media: Codable, Identifiable, Hashable, Sendable {
@@ -361,11 +391,20 @@ struct Media: Codable, Identifiable, Hashable, Sendable {
     var jellyfin: MediaJellyfin?
     /// Where the title is: in Jellyfin, downloading... (library sync).
     var library: MediaLibrary?
+    /// Who changed the status last: "user" or "jellyfin".
+    var statusSetBy: String?
+    /// Who watched it in Jellyfin, last played first.
+    var seen: [SeenBy]?
+    /// The Jellyfin item of the title, when it is in our Jellyfin.
+    var jellyfinItemId: String?
     let createdAt: Date
     var updatedAt: Date
 
     /// True for the titles of the "Downloading" filter.
     var isDownloading: Bool { library?.state.isDownloading ?? false }
+
+    /// True when Jellyfin moved it to Watched (everyone interested saw it).
+    var watchedFromJellyfin: Bool { status == .watched && statusSetBy == "jellyfin" }
 }
 
 /// A movie or a show found by Radarr or Sonarr.
@@ -432,6 +471,61 @@ struct Release: Codable, Hashable, Identifiable, Sendable {
     let publishDate: Date
 
     var id: String { "\(indexerId)-\(guid)" }
+}
+
+// MARK: - History and suggestions
+
+/// One person who watched a history entry.
+struct HistoryViewer: Codable, Hashable, Sendable {
+    let userId: String
+    let playCount: Int
+    var lastPlayedAt: Date?
+    /// Shows only.
+    var episodesSeen: Int?
+    let played: Bool
+}
+
+/// A movie or a show of the Jellyfin history (GET history), with everyone
+/// who watched it.
+struct HistoryEntry: Codable, Hashable, Identifiable, Sendable {
+    let kind: MediaKind
+    let jellyfinItemId: String
+    let externalIds: ExternalIDs
+    let title: String
+    var year: Int?
+    var posterUrl: String?
+    /// The last time someone played it. Nil when Jellyfin does not know.
+    var lastPlayedAt: Date?
+    /// Shows: the date of the oldest episode played.
+    var firstPlayedAt: Date?
+    /// Shows: the most episodes one person watched.
+    var episodesSeen: Int?
+    let viewers: [HistoryViewer]
+    /// Two people or more played it on the same day.
+    let together: Bool
+
+    var id: String { jellyfinItemId }
+
+    /// The most times one person played it.
+    var maxPlayCount: Int { viewers.map(\.playCount).max() ?? 0 }
+}
+
+/// A title suggested for the watchlist ("For you", GET suggestions).
+struct Suggestion: Codable, Hashable, Identifiable, Sendable {
+    let kind: MediaKind
+    let tmdbId: Int
+    let title: String
+    var year: Int?
+    var posterUrl: String?
+    /// "because" (like a title someone watched) or "notSeen" (on Jellyfin,
+    /// nobody watched it). A String, so a new reason never fails the decoding.
+    let reason: String
+    /// The watched title behind a "because" suggestion.
+    var basedOn: String?
+    let onJellyfin: Bool
+    var jellyfinItemId: String?
+
+    var id: String { "\(kind.rawValue)-\(tmdbId)" }
 }
 
 // MARK: - Places

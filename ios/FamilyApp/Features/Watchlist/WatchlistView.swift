@@ -11,6 +11,8 @@ struct WatchlistView: View {
     @State private var pick: Media?
     /// "Downloading" filter: the titles being downloaded, whatever their status.
     @State private var downloadingOnly = false
+    /// "For you" (Jellyfin history). Empty when the call fails: no alert.
+    @State private var suggestions: [Suggestion] = []
 
     private var visibleItems: [Media] {
         downloadingOnly ? items.filter(\.isDownloading) : items.filter { $0.status == status }
@@ -104,6 +106,14 @@ struct WatchlistView: View {
     /// iPhone (compact width): one row per title, with swipe actions.
     private var rowList: some View {
         List {
+            if !suggestions.isEmpty {
+                Section("For you") {
+                    suggestionsRow
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets())
+                }
+            }
+
             Section {
                 statusPicker
                     .listRowBackground(Color.clear)
@@ -128,6 +138,15 @@ struct WatchlistView: View {
     private var posterGrid: some View {
         ScrollView {
             VStack(spacing: 20) {
+                if !suggestions.isEmpty {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("For you")
+                            .font(.title3.weight(.semibold))
+                        // The cards scroll to the screen edges.
+                        suggestionsRow
+                            .padding(.horizontal, -20)
+                    }
+                }
                 statusPicker
                     .frame(maxWidth: 480)
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 210), spacing: 20)], spacing: 24) {
@@ -172,10 +191,60 @@ struct WatchlistView: View {
         .tint(.pink)
     }
 
+    private var suggestionsRow: some View {
+        SuggestionsRow(suggestions: suggestions, onAdd: add, onDismiss: dismiss)
+    }
+
     private func load() async {
+        async let suggested: Void = loadSuggestions()
         await session.run { api in
             items = try await api.get("watchlist")
             hasLoaded = true
+        }
+        await suggested
+    }
+
+    /// The suggestions are a bonus: an error hides them, without an alert.
+    private func loadSuggestions() async {
+        guard let api = session.api else { return }
+        do {
+            suggestions = try await api.get("suggestions")
+        } catch is CancellationError {
+            // Pull to refresh released: keep what we have.
+        } catch {
+            suggestions = []
+        }
+    }
+
+    /// Adds a suggestion to the watchlist, like a search result in the editor.
+    private func add(_ suggestion: Suggestion) {
+        let body: JSONBody = [
+            "kind": .string(suggestion.kind.rawValue),
+            "title": .string(suggestion.title),
+            "year": .int(suggestion.year ?? 0),
+            "posterUrl": .string(suggestion.posterUrl ?? ""),
+            "externalIds": ExternalIDs(tmdb: suggestion.tmdbId).jsonValue,
+        ]
+        Task {
+            let added = await session.run { api in
+                let _: Media = try await api.post("watchlist", body)
+            }
+            if added {
+                withAnimation { suggestions.removeAll { $0.id == suggestion.id } }
+                await load()
+            }
+        }
+    }
+
+    /// "Not interested": the server never suggests it again to this person.
+    private func dismiss(_ suggestion: Suggestion) {
+        Task {
+            let dismissed = await session.run { api in
+                let _: NoContent = try await api.post("suggestions/\(suggestion.kind.rawValue)/\(suggestion.tmdbId)/dismiss")
+            }
+            if dismissed {
+                withAnimation { suggestions.removeAll { $0.id == suggestion.id } }
+            }
         }
     }
 
@@ -267,6 +336,7 @@ private struct MediaGridCell: View {
                     .foregroundStyle(.secondary)
             }
             InterestLine(userIds: media.interestedUserIds)
+            SeenByLine(seen: media.seen)
             LibraryBadge(media: media)
         }
         .contentShape(Rectangle())
@@ -293,6 +363,10 @@ private struct MediaRow: View {
                         .lineLimit(2)
                 }
                 InterestLine(userIds: media.interestedUserIds)
+                SeenByLine(seen: media.seen)
+                if media.watchedFromJellyfin {
+                    FromJellyfinMark()
+                }
                 LibraryBadge(media: media)
             }
         }
@@ -307,6 +381,17 @@ struct LibraryBadge: View {
     let media: Media
 
     var body: some View {
+        // The history sync also knows the titles of our Jellyfin
+        // (jellyfinItemId): one badge either way.
+        if media.library?.state == .inJellyfin || media.jellyfinItemId != nil {
+            JellyfinBadge()
+        } else {
+            stateBadge
+        }
+    }
+
+    @ViewBuilder
+    private var stateBadge: some View {
         switch media.library?.state {
         case .inJellyfin:
             JellyfinBadge()
@@ -498,17 +583,13 @@ struct MediaEditor: View {
 
     private func save() {
         isSaving = true
-        var ids: [String: JSONValue] = [:]
-        if let tmdb = externalIds.tmdb { ids["tmdb"] = .int(tmdb) }
-        if let tvdb = externalIds.tvdb { ids["tvdb"] = .int(tvdb) }
-        if let imdb = externalIds.imdb { ids["imdb"] = .string(imdb) }
         var body: JSONBody = [
             "title": .string(title),
             "year": .int(Int(year) ?? 0),
             "note": .string(note),
             "posterUrl": .string(posterUrl ?? ""),
             "overview": .string(overview ?? ""),
-            "externalIds": .object(ids),
+            "externalIds": externalIds.jsonValue,
         ]
         if isNew { body["kind"] = .string(kind.rawValue) }
         Task {

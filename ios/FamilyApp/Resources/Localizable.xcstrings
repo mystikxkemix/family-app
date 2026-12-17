@@ -747,6 +747,16 @@
         }
       }
     },
+    "All": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tous"
+          }
+        }
+      }
+    },
     "All day": {
       "localizations": {
         "fr": {
@@ -793,6 +803,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Montant"
+          }
+        }
+      }
+    },
+    "An admin links each person to their Jellyfin account on the website.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un admin relie chaque personne à son compte Jellyfin sur le site web."
           }
         }
       }
@@ -863,6 +883,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bar"
+          }
+        }
+      }
+    },
+    "Because you watched %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parce que vous avez regardé %@"
           }
         }
       }
@@ -1153,6 +1183,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Date"
+          }
+        }
+      }
+    },
+    "Date unknown": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Date inconnue"
           }
         }
       }
@@ -1557,6 +1597,16 @@
         }
       }
     },
+    "Everyone": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tout le monde"
+          }
+        }
+      }
+    },
     "Everyone wants it": {
       "localizations": {
         "fr": {
@@ -1637,12 +1687,32 @@
         }
       }
     },
+    "For you": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour vous"
+          }
+        }
+      }
+    },
     "Former member": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Ancien membre"
+          }
+        }
+      }
+    },
+    "From Jellyfin": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "depuis Jellyfin"
           }
         }
       }
@@ -1673,6 +1743,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Courses"
+          }
+        }
+      }
+    },
+    "History": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Historique"
           }
         }
       }
@@ -2057,6 +2137,16 @@
         }
       }
     },
+    "Movies": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Films"
+          }
+        }
+      }
+    },
     "Name": {
       "localizations": {
         "fr": {
@@ -2347,6 +2437,16 @@
         }
       }
     },
+    "Not interested": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas intéressé"
+          }
+        }
+      }
+    },
     "Not monitored": {
       "localizations": {
         "fr": {
@@ -2437,6 +2537,16 @@
         }
       }
     },
+    "Nothing watched yet": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien de regardé pour l’instant"
+          }
+        }
+      }
+    },
     "Notifications": {
       "localizations": {
         "fr": {
@@ -2497,6 +2607,16 @@
         }
       }
     },
+    "On Jellyfin, not seen yet": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sur Jellyfin, pas encore vu"
+          }
+        }
+      }
+    },
     "One ingredient per line": {
       "localizations": {
         "fr": {
@@ -2513,6 +2633,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ouvrir les réglages de l’iPhone"
+          }
+        }
+      }
+    },
+    "Open in Jellyfin": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir dans Jellyfin"
           }
         }
       }
@@ -2977,6 +3107,16 @@
         }
       }
     },
+    "Seen by %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vu par %@"
+          }
+        }
+      }
+    },
     "Select a list": {
       "localizations": {
         "fr": {
@@ -3073,6 +3213,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Afficher le déjeuner"
+          }
+        }
+      }
+    },
+    "Shows": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Séries"
           }
         }
       }
@@ -3527,6 +3677,16 @@
         }
       }
     },
+    "Together": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ensemble"
+          }
+        }
+      }
+    },
     "Tonight's pick": {
       "localizations": {
         "fr": {
@@ -3753,6 +3913,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bienvenue"
+          }
+        }
+      }
+    },
+    "Who": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qui"
           }
         }
       }
