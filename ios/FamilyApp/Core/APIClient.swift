@@ -123,6 +123,16 @@ struct APIClient: Sendable {
         try await send("PATCH", path, body: body)
     }
 
+    /// POST with a typed body, for bodies `JSONBody` cannot express (arrays).
+    func post<Body: Encodable & Sendable, Response: Decodable & Sendable>(_ path: String, encoding body: Body) async throws -> Response {
+        try await send("POST", path, data: try Self.encoder.encode(body))
+    }
+
+    /// PATCH with a typed body, for bodies `JSONBody` cannot express (arrays).
+    func patch<Body: Encodable & Sendable, Response: Decodable & Sendable>(_ path: String, encoding body: Body) async throws -> Response {
+        try await send("PATCH", path, data: try Self.encoder.encode(body))
+    }
+
     func put<Response: Decodable & Sendable>(_ path: String, _ body: JSONBody) async throws -> Response {
         try await send("PUT", path, body: body)
     }

@@ -181,6 +181,86 @@
         }
       }
     },
+    "%lld ingredients": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld ingredient"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld ingredients"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld ingrédient"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld ingrédients"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld items added": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld item added"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld items added"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld article ajouté"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld articles ajoutés"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld left": {
       "localizations": {
         "en": {
@@ -347,6 +427,46 @@
         }
       }
     },
+    "Add %lld items": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Add %lld item"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Add %lld items"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Ajouter %lld article"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Ajouter %lld articles"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Add a TMDB key in the Admin page of the website to see details.": {
       "localizations": {
         "fr": {
@@ -423,6 +543,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ajouter une dépense"
+          }
+        }
+      }
+    },
+    "Add to groceries": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter aux courses"
           }
         }
       }
@@ -513,6 +643,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Déjà dans la bibliothèque"
+          }
+        }
+      }
+    },
+    "Already in the list": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déjà dans la liste"
           }
         }
       }
@@ -767,6 +907,16 @@
         }
       }
     },
+    "Create a list first": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Créez d’abord une liste"
+          }
+        }
+      }
+    },
     "Create a list for groceries, to-dos or anything you share.": {
       "localizations": {
         "fr": {
@@ -873,6 +1023,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Poste supprimé"
+          }
+        }
+      }
+    },
+    "Dinner": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dîner"
           }
         }
       }
@@ -1083,6 +1243,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Modifier le lieu"
+          }
+        }
+      }
+    },
+    "Edit recipe": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifier la recette"
           }
         }
       }
@@ -1337,6 +1507,16 @@
         }
       }
     },
+    "Ingredients": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingrédients"
+          }
+        }
+      }
+    },
     "Invite": {
       "localizations": {
         "fr": {
@@ -1477,6 +1657,16 @@
         }
       }
     },
+    "List": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liste"
+          }
+        }
+      }
+    },
     "Lists": {
       "localizations": {
         "fr": {
@@ -1527,6 +1717,16 @@
         }
       }
     },
+    "Lunch": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déjeuner"
+          }
+        }
+      }
+    },
     "Mark bought": {
       "localizations": {
         "fr": {
@@ -1543,6 +1743,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Offert"
+          }
+        }
+      }
+    },
+    "Meals": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repas"
           }
         }
       }
@@ -1697,6 +1907,26 @@
         }
       }
     },
+    "New recipe": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouvelle recette"
+          }
+        }
+      }
+    },
+    "Next week": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Semaine prochaine"
+          }
+        }
+      }
+    },
     "No budget yet": {
       "localizations": {
         "fr": {
@@ -1783,6 +2013,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aucun lieu"
+          }
+        }
+      }
+    },
+    "No recipe yet": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune recette"
           }
         }
       }
@@ -1987,6 +2227,16 @@
         }
       }
     },
+    "One ingredient per line": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un ingrédient par ligne"
+          }
+        }
+      }
+    },
     "Open iPhone settings": {
       "localizations": {
         "fr": {
@@ -2043,6 +2293,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Facultatif"
+          }
+        }
+      }
+    },
+    "Or a free meal": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ou un repas libre"
           }
         }
       }
@@ -2217,6 +2477,16 @@
         }
       }
     },
+    "Recipes": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recettes"
+          }
+        }
+      }
+    },
     "Refresh": {
       "localizations": {
         "fr": {
@@ -2233,6 +2503,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Versions"
+          }
+        }
+      }
+    },
+    "Remove": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retirer"
           }
         }
       }
@@ -2357,6 +2637,16 @@
         }
       }
     },
+    "Search recipes": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chercher une recette"
+          }
+        }
+      }
+    },
     "Search releases (Prowlarr)": {
       "localizations": {
         "fr": {
@@ -2433,6 +2723,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Boutique"
+          }
+        }
+      }
+    },
+    "Show lunch": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher le déjeuner"
           }
         }
       }
@@ -2617,6 +2917,16 @@
         }
       }
     },
+    "The meals already planned stay, as free text.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les repas déjà prévus restent, en texte libre."
+          }
+        }
+      }
+    },
     "The new password must be different from the current one.": {
       "localizations": {
         "fr": {
@@ -2787,6 +3097,16 @@
         }
       }
     },
+    "This week": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette semaine"
+          }
+        }
+      }
+    },
     "Title": {
       "localizations": {
         "fr": {
@@ -2823,6 +3143,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "À faire"
+          }
+        }
+      }
+    },
+    "Today": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aujourd’hui"
           }
         }
       }
@@ -3037,6 +3367,16 @@
         }
       }
     },
+    "Week": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Semaine"
+          }
+        }
+      }
+    },
     "Welcome": {
       "localizations": {
         "fr": {
@@ -3123,6 +3463,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "ajouté par %@"
+          }
+        }
+      }
+    },
+    "e.g. Leftovers": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ex. Restes"
           }
         }
       }

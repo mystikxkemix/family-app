@@ -649,3 +649,82 @@ struct BudgetMonthUpdate: Encodable, Sendable {
         updatedAt = month.updatedAt
     }
 }
+
+// MARK: - Meals
+
+/// A recipe of the household book. Ingredients are free text lines ("2 onions").
+struct Recipe: Codable, Identifiable, Hashable, Sendable {
+    let id: String
+    var name: String
+    var ingredients: [String]
+    var url: String
+    var note: String
+    let createdBy: String
+    let createdAt: Date
+    var updatedAt: Date
+}
+
+/// Body of POST recipes and PATCH recipes/{id} (a typed body: `JSONBody` has no arrays).
+struct RecipeUpdate: Encodable, Sendable {
+    let name: String
+    let ingredients: [String]
+}
+
+/// The two meals of a day.
+enum MealSlot: String, Codable, Hashable, Identifiable, Sendable {
+    case lunch, dinner
+    /// A slot added by a newer server: not shown.
+    case unknown
+
+    /// The slots shown in the week, in order.
+    static let planned: [MealSlot] = [.lunch, .dinner]
+
+    var id: String { rawValue }
+
+    var title: LocalizedStringResource {
+        switch self {
+        case .lunch: "Lunch"
+        case .dinner: "Dinner"
+        case .unknown: "Other"
+        }
+    }
+
+    /// An unknown slot never fails the decoding of the week.
+    init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        self = MealSlot(rawValue: raw) ?? .unknown
+    }
+}
+
+/// A planned meal: a recipe of the book, or a free text. A meal has no id: it
+/// is found by its day and its slot.
+struct Meal: Codable, Identifiable, Hashable, Sendable {
+    /// A local calendar day, "YYYY-MM-DD".
+    let date: String
+    let slot: MealSlot
+    var recipeId: String?
+    /// The free text, or the recipe name when the meal is a recipe.
+    var title: String
+    var note: String
+    var cookId: String?
+    let updatedBy: String
+    var updatedAt: Date
+    /// The current recipe name (filled by the server when reading).
+    var recipeName: String?
+
+    var id: String { "\(date)/\(slot.rawValue)" }
+
+    /// What to show for the meal.
+    var displayTitle: String { recipeName ?? title }
+}
+
+/// Body of POST lists/{id}/items/bulk.
+struct BulkItemsRequest: Encodable, Sendable {
+    let texts: [String]
+}
+
+/// Answer of POST lists/{id}/items/bulk: the texts already open in the list are skipped.
+struct BulkItemsResult: Codable, Sendable {
+    let added: [ListItem]
+    let skipped: [String]
+}
