@@ -54,6 +54,12 @@ hard way:
 - Gifts, History, Budget and Settings are rows of the **More** tab, not tabs:
   the test opens them with `openMore` then the row (`more.gifts`,
   `more.history`, `more.settings`). Go back to the More list after a screen.
+- The last step (`checkOneBarUnderMore`) gives the admin the budget right,
+  then checks More → Gifts and More → Budget show one navigation bar and one
+  "More" back button (issue #28). Screenshots `40-`, `41-`. Find the back
+  button by identifier `BackButton`: on iPad the top tab bar and the toolbar
+  overflow menu are also buttons labeled "More" in the navigation bar, and
+  Budget's Save can sit in that overflow menu.
 - The app runs with `-uiTesting`: AutoFill hints are removed
   (`UITextContentType.autoFill`), else the simulator's strong-password AutoFill
   swallows keys and "Save password?" sheets cover the app.

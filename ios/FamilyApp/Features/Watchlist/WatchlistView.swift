@@ -24,7 +24,7 @@ struct WatchlistView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        TabNavigationStack {
             Group {
                 if sizeClass == .regular {
                     posterGrid

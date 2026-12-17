@@ -46,6 +46,7 @@ final class FamilyAppUITests: XCTestCase {
         checkIPadLandscape()
         checkProjects()
         checkFrenchTabs()
+        try checkOneBarUnderMore()
     }
 
     // MARK: Steps
@@ -369,6 +370,51 @@ final class FamilyAppUITests: XCTestCase {
         }
     }
 
+    /// A screen opened from More must show one navigation bar, with one
+    /// back button to the More list (issue #28). Checked for Gifts and for
+    /// Budget (the admin gets the budget right first).
+    private func checkOneBarUnderMore() throws {
+        let token = try apiCall("POST", "auth/login", ["username": settings.adminUsername, "password": "password-1"])["token"] as? String
+        let me = try apiCall("GET", "me", nil, token: token)
+        let userId = try XCTUnwrap((me["user"] as? [String: Any])?["id"] as? String, "no user id in /me")
+        _ = try apiCall("PATCH", "admin/users/\(userId)", ["canSeeBudget": true], token: token)
+        _ = try apiCall("POST", "budget/months", [:], token: token)
+
+        // Relaunch in English: the app reads the new right at start.
+        app.terminate()
+        app.launchArguments = ["-uiTesting", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+
+        openMore("more.gifts")
+        XCTAssertTrue(app.navigationBars["Gifts"].waitForExistence(timeout: 10), "gifts screen not opened")
+        snapshot("40-more-gifts")
+        checkOneBarBackToMore()
+
+        openMore("more.budget")
+        // budget.months: on iPad, Save can sit in the toolbar overflow menu.
+        XCTAssertTrue(app.buttons["budget.months"].waitForExistence(timeout: 10), "budget screen not opened")
+        // Wait for the month to load: its title replaces "Budget".
+        let monthLoaded = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "exists == false"), object: app.navigationBars["Budget"]
+        )
+        _ = XCTWaiter.wait(for: [monthLoaded], timeout: 10)
+        snapshot("41-more-budget")
+        checkOneBarBackToMore()
+    }
+
+    /// One navigation bar with one back button, to More; going back shows the
+    /// More list. (On iPad the top tab bar and the toolbar overflow are
+    /// buttons labeled "More" too: the back button is found by identifier.)
+    private func checkOneBarBackToMore() {
+        XCTAssertEqual(app.navigationBars.count, 1, "one navigation bar expected")
+        let backButtons = app.navigationBars.buttons.matching(identifier: "BackButton")
+        XCTAssertEqual(backButtons.count, 1, "one back button expected")
+        XCTAssertEqual(backButtons.firstMatch.label, "More", "the back button must go to More")
+        backButtons.firstMatch.tap()
+        let row = app.descendants(matching: .any).matching(identifier: "more.settings").firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "back did not show the More list")
+    }
+
     /// iPad only: the main screens in landscape, for the screenshots.
     private func checkIPadLandscape() {
         guard isPad else { return }
@@ -470,7 +516,7 @@ final class FamilyAppUITests: XCTestCase {
     /// and returns the JSON object it answers. With allowConflict, a 409
     /// returns an empty object instead of failing.
     private func apiCall(
-        _ method: String, _ path: String, _ body: [String: Any], token: String? = nil, allowConflict: Bool = false
+        _ method: String, _ path: String, _ body: [String: Any]?, token: String? = nil, allowConflict: Bool = false
     ) throws -> [String: Any] {
         let url = try XCTUnwrap(URL(string: "\(settings.serverURL)/api/v1/\(path)"))
         var request = URLRequest(url: url)
@@ -479,7 +525,9 @@ final class FamilyAppUITests: XCTestCase {
         if let token {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }
-        request.httpBody = try JSONSerialization.data(withJSONObject: body)
+        if let body {
+            request.httpBody = try JSONSerialization.data(withJSONObject: body)
+        }
         let answer = APIAnswer()
         let done = DispatchSemaphore(value: 0)
         URLSession.shared.dataTask(with: request) { data, response, _ in

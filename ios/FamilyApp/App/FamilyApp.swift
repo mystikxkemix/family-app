@@ -62,7 +62,9 @@ struct MainTabView: View {
             Tab("Watchlist", systemImage: "popcorn") { WatchlistView() }
             Tab("Places", systemImage: "fork.knife") { PlacesView() }
             Tab("Events", systemImage: "calendar") { EventsView() }
-            // Gifts, History, Budget and Settings: see MoreDestination.
+            // Gifts, History, Budget and Settings: see MoreDestination. Keep 5
+            // tabs at most: with a 6th, iPhone adds the system "More", whose
+            // UIKit navigation bar doubles ours (issue #28). New screens go in More.
             Tab("More", systemImage: "ellipsis.circle") { MoreView() }
         }
         .tabViewStyle(.sidebarAdaptable)

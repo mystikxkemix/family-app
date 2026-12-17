@@ -16,7 +16,7 @@ struct PlacesView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        TabNavigationStack {
             List {
                 Section {
                     Picker("Status", selection: $status) {

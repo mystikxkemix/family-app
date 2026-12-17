@@ -18,7 +18,7 @@ struct EventsView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        TabNavigationStack {
             List {
                 ForEach(days, id: \.day) { day in
                     Section {

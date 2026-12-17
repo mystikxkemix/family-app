@@ -280,7 +280,12 @@ Issue #2. `recipes` (name, `ingredients` = free text lines, url, note) and
 - Tabs (issue #1 decision): Lists, Watchlist, Places, Events, **More**. More
   (`Features/More/MoreView.swift`) lists Gifts, Meals, Budget and Settings; a new
   screen is one more case of `MoreDestination`. More owns the
-  NavigationStack: the screens it opens must not add their own.
+  NavigationStack: the screens it opens must not add their own. A screen
+  root uses `TabNavigationStack` (`App/TabNavigationStack.swift`), never
+  `NavigationStack`: it adds no stack when opened from More (issue #28), so a
+  screen can move between the tab bar and More. Keep 5 tabs at most: a 6th
+  brings the system "More" back, with a second navigation bar. Sheets keep a
+  plain `NavigationStack`.
 - Typed bodies with arrays (recipes, bulk items) use `post/patch/put(_:encoding:)`.
 - Budget: shown only when `me.user.canSeeBudget`. Edits stay in a local
   draft until Save (whole month via `api.put(_:encoding:)`, a typed body
