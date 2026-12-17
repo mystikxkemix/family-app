@@ -83,6 +83,8 @@ type Server struct {
 	// jellyfinRunning is true while a Jellyfin sync runs (jellyfin.go).
 	jellyfinRunning  atomic.Bool
 	lastJellyfinSync atomic.Pointer[jellyfinSyncResult]
+	// recommendations caches TMDB recommendations (suggestions.go).
+	recommendations recommendationCache
 
 	// requestLimiter limits every request per client IP.
 	requestLimiter *auth.Limiter
@@ -241,6 +243,11 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/v1/releases", s.authed(s.searchReleases))
 	mux.HandleFunc("POST /api/v1/releases/grab", s.authed(s.grabRelease))
 
+	// Jellyfin history and suggestions.
+	mux.HandleFunc("GET /api/v1/history", s.authed(s.listHistory))
+	mux.HandleFunc("GET /api/v1/suggestions", s.authed(s.listSuggestions))
+	mux.HandleFunc("POST /api/v1/suggestions/{kind}/{tmdbId}/dismiss", s.authed(s.dismissSuggestion))
+
 	// Places to try.
 	mux.HandleFunc("GET /api/v1/places", s.authed(s.listPlaces))
 	mux.HandleFunc("POST /api/v1/places", s.authed(s.createPlace))
@@ -296,6 +303,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/v1/admin/jellyfin/users", s.adminOnly(s.adminJellyfinUsers))
 	mux.HandleFunc("PUT /api/v1/admin/jellyfin/household", s.adminOnly(s.adminSetJellyfinUser))
 	mux.HandleFunc("POST /api/v1/admin/jellyfin/sync", s.adminOnly(s.adminSyncJellyfin))
+	mux.HandleFunc("GET /api/v1/admin/jellyfin/members", s.adminOnly(s.adminJellyfinMembers))
+	mux.HandleFunc("PUT /api/v1/admin/jellyfin/members", s.adminOnly(s.adminSetJellyfinMembers))
 
 	// Unknown API paths answer JSON; everything else is the website.
 	mux.HandleFunc("/api/", s.handle(func(w http.ResponseWriter, r *http.Request) error { return errNotFound }))

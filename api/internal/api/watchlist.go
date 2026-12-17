@@ -96,6 +96,9 @@ func (s *Server) listMedia(w http.ResponseWriter, r *http.Request, caller princi
 	if err != nil {
 		return err
 	}
+	if err := s.decorateMedia(r.Context(), caller.HouseholdID, items); err != nil {
+		return err
+	}
 	writeJSON(w, http.StatusOK, items)
 	return nil
 }
@@ -190,7 +193,11 @@ func (s *Server) updateMedia(w http.ResponseWriter, r *http.Request, caller prin
 	if err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusOK, media)
+	decorated := []store.Media{*media}
+	if err := s.decorateMedia(r.Context(), caller.HouseholdID, decorated); err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, decorated[0])
 	return nil
 }
 

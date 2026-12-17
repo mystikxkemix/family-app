@@ -50,6 +50,12 @@ type Store struct {
 	// projects and tasks hold the household projects and their tasks.
 	projects *mongo.Collection
 	tasks    *mongo.Collection
+	// viewings is what each person watched in Jellyfin (history sync).
+	viewings *mongo.Collection
+	// library is what the household's Jellyfin has.
+	library *mongo.Collection
+	// dismissedSuggestions are the suggestions hidden with "Not interested".
+	dismissedSuggestions *mongo.Collection
 }
 
 // Open connects to MongoDB, checks the connection and creates the indexes.
@@ -64,27 +70,30 @@ func Open(ctx context.Context, uri, database string) (*Store, error) {
 	}
 	db := client.Database(database)
 	s := &Store{
-		client:         client,
-		db:             db,
-		households:     db.Collection("households"),
-		users:          db.Collection("users"),
-		sessions:       db.Collection("sessions"),
-		invites:        db.Collection("invites"),
-		devices:        db.Collection("devices"),
-		lists:          db.Collection("lists"),
-		listItems:      db.Collection("list_items"),
-		media:          db.Collection("media"),
-		places:         db.Collection("places"),
-		mediaDetails:   db.Collection("media_details"),
-		events:         db.Collection("events"),
-		loginFailures:  db.Collection("login_failures"),
-		budgetMonths:   db.Collection("budget_months"),
-		budgetExpenses: db.Collection("budget_expenses"),
-		gifts:          db.Collection("gifts"),
-		recipes:        db.Collection("recipes"),
-		meals:          db.Collection("meals"),
-		projects:       db.Collection("projects"),
-		tasks:          db.Collection("tasks"),
+		client:               client,
+		db:                   db,
+		households:           db.Collection("households"),
+		users:                db.Collection("users"),
+		sessions:             db.Collection("sessions"),
+		invites:              db.Collection("invites"),
+		devices:              db.Collection("devices"),
+		lists:                db.Collection("lists"),
+		listItems:            db.Collection("list_items"),
+		media:                db.Collection("media"),
+		places:               db.Collection("places"),
+		mediaDetails:         db.Collection("media_details"),
+		events:               db.Collection("events"),
+		loginFailures:        db.Collection("login_failures"),
+		budgetMonths:         db.Collection("budget_months"),
+		budgetExpenses:       db.Collection("budget_expenses"),
+		gifts:                db.Collection("gifts"),
+		recipes:              db.Collection("recipes"),
+		meals:                db.Collection("meals"),
+		viewings:             db.Collection("viewings"),
+		library:              db.Collection("library"),
+		dismissedSuggestions: db.Collection("dismissed_suggestions"),
+		projects:             db.Collection("projects"),
+		tasks:                db.Collection("tasks"),
 	}
 	if err := s.ensureIndexes(ctx); err != nil {
 		_ = client.Disconnect(context.Background())
@@ -177,6 +186,16 @@ func (s *Store) ensureIndexes(ctx context.Context) error {
 			{Keys: bson.D{{Key: "householdId", Value: 1}, {Key: "projectId", Value: 1}, {Key: "createdAt", Value: 1}}},
 			// DeleteUser pulls a removed member from every task.
 			{Keys: bson.D{{Key: "assigneeIds", Value: 1}}},
+		},
+		s.viewings: {
+			{Keys: bson.D{{Key: "householdId", Value: 1}, {Key: "userId", Value: 1}, {Key: "jellyfinItemId", Value: 1}}, Options: unique()},
+			{Keys: bson.D{{Key: "householdId", Value: 1}, {Key: "lastPlayedAt", Value: -1}}},
+		},
+		s.library: {
+			{Keys: bson.D{{Key: "householdId", Value: 1}, {Key: "jellyfinItemId", Value: 1}}, Options: unique()},
+		},
+		s.dismissedSuggestions: {
+			{Keys: bson.D{{Key: "householdId", Value: 1}, {Key: "kind", Value: 1}, {Key: "tmdbId", Value: 1}}, Options: unique()},
 		},
 	}
 	for collection, models := range indexes {

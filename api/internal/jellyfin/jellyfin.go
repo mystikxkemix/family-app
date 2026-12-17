@@ -59,6 +59,8 @@ type Item struct {
 	Year  int
 	TMDB  int
 	TVDB  int
+	// Genres are the Jellyfin genres ("Science Fiction", "Drama"...).
+	Genres []string
 	// Played is true for a watched movie, or a show with every episode watched.
 	Played bool
 	// Partly is true for a show with some episodes watched, not all.
@@ -102,10 +104,12 @@ type rawItem struct {
 	Type           string            `json:"Type"`
 	ProductionYear int               `json:"ProductionYear"`
 	ProviderIDs    map[string]string `json:"ProviderIds"`
+	Genres         []string          `json:"Genres"`
 	SeriesID       string            `json:"SeriesId"`
 	UserData       struct {
 		Played           bool       `json:"Played"`
 		PlayedPercentage float64    `json:"PlayedPercentage"`
+		PlayCount        int        `json:"PlayCount"`
 		LastPlayedDate   *time.Time `json:"LastPlayedDate"`
 	} `json:"UserData"`
 }
@@ -124,7 +128,7 @@ func (c *Client) Library(ctx context.Context, userID string) ([]Item, error) {
 	}
 	raw, err := c.items(ctx, userID, url.Values{
 		"IncludeItemTypes": {"Movie,Series"},
-		"Fields":           {"ProviderIds,ProductionYear"},
+		"Fields":           {"ProviderIds,ProductionYear,Genres"},
 	})
 	if err != nil {
 		return nil, err
@@ -157,6 +161,7 @@ func (c *Client) Library(ctx context.Context, userID string) ([]Item, error) {
 			Year:   entry.ProductionYear,
 			TMDB:   providerID(entry.ProviderIDs, "Tmdb"),
 			TVDB:   providerID(entry.ProviderIDs, "Tvdb"),
+			Genres: genres(entry.Genres),
 			Played: entry.UserData.Played,
 		}
 		if item.TMDB == 0 && item.TVDB == 0 {
@@ -179,6 +184,202 @@ func (c *Client) Library(ctx context.Context, userID string) ([]Item, error) {
 		items = append(items, item)
 	}
 	return items, nil
+}
+
+// Viewing is what one user watched: a movie, or a show (all its episodes
+// added up). Jellyfin keeps, per user and per item, the play count and the
+// last played date, not each viewing date.
+type Viewing struct {
+	ItemID string
+	Kind   string
+	Title  string
+	Year   int
+	// TMDB, TVDB and IMDB are 0 / "" when Jellyfin does not know them (home
+	// videos): such a viewing stays in the history but never matches a title.
+	TMDB   int
+	TVDB   int
+	IMDB   string
+	Genres []string
+	// Played is true for a watched movie, or a show with every episode watched.
+	Played bool
+	// PlayCount is how many times the movie was played; for a show, how many
+	// times its most played episode was played.
+	PlayCount int
+	// LastPlayedAt is the last time it was played (the last episode for a show).
+	LastPlayedAt *time.Time
+	// FirstPlayedAt is the oldest "last played" date of the show's episodes
+	// (shows only; nil for a movie).
+	FirstPlayedAt *time.Time
+	// Episodes counts the played episodes (shows only).
+	Episodes int
+}
+
+// History is the result of one history read.
+type History struct {
+	Viewings []Viewing
+	// Unplayed are items read that the user has not played (or no longer):
+	// their old viewing must be removed. Only filled by an incremental read.
+	Unplayed []string
+}
+
+// History reads what a user played. With since nil it reads everything
+// played; with a date it only reads the items whose user data changed since
+// then (an incremental sync), including those marked unplayed again.
+func (c *Client) History(ctx context.Context, userID string, since *time.Time) (*History, error) {
+	if userID == "" {
+		return nil, fmt.Errorf("%w: no Jellyfin user", ErrUpstream)
+	}
+	changed := url.Values{"Filters": {"IsPlayed"}}
+	if since != nil {
+		changed = url.Values{"MinDateLastSavedForUser": {since.UTC().Format(time.RFC3339)}}
+	}
+	fields := "ProviderIds,ProductionYear,Genres"
+	movies, err := c.items(ctx, userID, merge(changed, url.Values{"IncludeItemTypes": {"Movie"}, "Fields": {fields}}))
+	if err != nil {
+		return nil, err
+	}
+	history := &History{Viewings: []Viewing{}, Unplayed: []string{}}
+	for _, movie := range movies {
+		played := movie.UserData.Played || movie.UserData.PlayCount > 0
+		if !played {
+			history.Unplayed = append(history.Unplayed, movie.ID)
+			continue
+		}
+		viewing := viewingOf(movie, KindMovie)
+		viewing.Played = movie.UserData.Played
+		viewing.PlayCount = max(movie.UserData.PlayCount, 1)
+		viewing.LastPlayedAt = utc(movie.UserData.LastPlayedDate)
+		history.Viewings = append(history.Viewings, viewing)
+	}
+
+	// Shows: the played episodes of every show (full read), or of the shows
+	// with a changed episode (incremental read).
+	episodes, err := c.items(ctx, userID, merge(changed, url.Values{"IncludeItemTypes": {"Episode"}}))
+	if err != nil {
+		return nil, err
+	}
+	seriesIDs := []string{}
+	seen := map[string]bool{}
+	for _, episode := range episodes {
+		if episode.SeriesID != "" && !seen[episode.SeriesID] {
+			seen[episode.SeriesID] = true
+			seriesIDs = append(seriesIDs, episode.SeriesID)
+		}
+	}
+	if since != nil {
+		// Changed episodes are only a hint: read all the played episodes of
+		// those shows to count them again.
+		episodes = episodes[:0]
+		for _, seriesID := range seriesIDs {
+			more, err := c.items(ctx, userID, url.Values{"IncludeItemTypes": {"Episode"}, "Filters": {"IsPlayed"}, "ParentId": {seriesID}})
+			if err != nil {
+				return nil, err
+			}
+			episodes = append(episodes, more...)
+		}
+	}
+	shows, err := c.itemsByID(ctx, userID, seriesIDs, fields)
+	if err != nil {
+		return nil, err
+	}
+	bySeries := make(map[string][]rawItem, len(seriesIDs))
+	for _, episode := range episodes {
+		if episode.SeriesID != "" && (episode.UserData.Played || episode.UserData.PlayCount > 0) {
+			bySeries[episode.SeriesID] = append(bySeries[episode.SeriesID], episode)
+		}
+	}
+	for _, show := range shows {
+		played := bySeries[show.ID]
+		if len(played) == 0 {
+			history.Unplayed = append(history.Unplayed, show.ID)
+			continue
+		}
+		viewing := viewingOf(show, KindShow)
+		viewing.Played = show.UserData.Played
+		viewing.Episodes = len(played)
+		for _, episode := range played {
+			viewing.PlayCount = max(viewing.PlayCount, episode.UserData.PlayCount, 1)
+			date := utc(episode.UserData.LastPlayedDate)
+			if date == nil {
+				continue
+			}
+			if viewing.LastPlayedAt == nil || date.After(*viewing.LastPlayedAt) {
+				viewing.LastPlayedAt = date
+			}
+			if viewing.FirstPlayedAt == nil || date.Before(*viewing.FirstPlayedAt) {
+				viewing.FirstPlayedAt = date
+			}
+		}
+		history.Viewings = append(history.Viewings, viewing)
+	}
+	if since == nil {
+		history.Unplayed = []string{}
+	}
+	return history, nil
+}
+
+// viewingOf copies the item fields of a movie or a show.
+func viewingOf(item rawItem, kind string) Viewing {
+	return Viewing{
+		ItemID: item.ID,
+		Kind:   kind,
+		Title:  strings.TrimSpace(item.Name),
+		Year:   item.ProductionYear,
+		TMDB:   providerID(item.ProviderIDs, "Tmdb"),
+		TVDB:   providerID(item.ProviderIDs, "Tvdb"),
+		IMDB:   imdbID(item.ProviderIDs["Imdb"]),
+		Genres: genres(item.Genres),
+	}
+}
+
+// itemsByID reads items by id, in groups (the ids go in the URL).
+func (c *Client) itemsByID(ctx context.Context, userID string, ids []string, fields string) ([]rawItem, error) {
+	const group = 100
+	all := []rawItem{}
+	for start := 0; start < len(ids); start += group {
+		end := min(start+group, len(ids))
+		items, err := c.items(ctx, userID, url.Values{"Ids": {strings.Join(ids[start:end], ",")}, "Fields": {fields}})
+		if err != nil {
+			return nil, err
+		}
+		all = append(all, items...)
+	}
+	return all, nil
+}
+
+// merge returns a copy of a with the values of b added.
+func merge(a, b url.Values) url.Values {
+	result := url.Values{}
+	for key, values := range a {
+		result[key] = values
+	}
+	for key, values := range b {
+		result[key] = values
+	}
+	return result
+}
+
+// genres cleans the genre names (never nil).
+func genres(names []string) []string {
+	result := make([]string, 0, len(names))
+	for _, name := range names {
+		if name = strings.TrimSpace(name); name != "" {
+			result = append(result, name)
+		}
+	}
+	return result
+}
+
+// imdbID keeps a valid IMDb id ("tt0111161"), "" otherwise.
+func imdbID(value string) string {
+	value = strings.TrimSpace(value)
+	if len(value) < 3 || !strings.HasPrefix(value, "tt") {
+		return ""
+	}
+	if _, err := strconv.Atoi(value[2:]); err != nil {
+		return ""
+	}
+	return value
 }
 
 // items reads every page of /Items for a user.

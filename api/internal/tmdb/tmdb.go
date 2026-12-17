@@ -189,6 +189,51 @@ func (c *Client) Search(ctx context.Context, kind, query, language string) ([]ar
 	return results, nil
 }
 
+// --- Recommendations ---------------------------------------------------------------
+
+// Recommendation is a title TMDB recommends after another one.
+type Recommendation struct {
+	TMDBID    int     `json:"tmdbId"`
+	Kind      string  `json:"kind"`
+	Title     string  `json:"title"`
+	Year      int     `json:"year,omitempty"`
+	PosterURL string  `json:"posterUrl,omitempty"`
+	Rating    float64 `json:"rating"`
+	Votes     int     `json:"votes"`
+}
+
+// Recommendations reads the first page of TMDB recommendations of a movie or
+// a show, in the given language.
+func (c *Client) Recommendations(ctx context.Context, kind string, id int, language string) ([]Recommendation, error) {
+	path := "/movie/" + strconv.Itoa(id) + "/recommendations"
+	if kind == store.MediaKindShow {
+		path = "/tv/" + strconv.Itoa(id) + "/recommendations"
+	}
+	var answer struct {
+		Results []struct {
+			searchHit
+			VoteAverage float64 `json:"vote_average"`
+			VoteCount   int     `json:"vote_count"`
+		} `json:"results"`
+	}
+	if err := c.get(ctx, path, url.Values{"language": {language}, "page": {"1"}}, &answer); err != nil {
+		return nil, err
+	}
+	results := make([]Recommendation, 0, len(answer.Results))
+	for _, hit := range answer.Results {
+		results = append(results, Recommendation{
+			TMDBID:    hit.ID,
+			Kind:      kind,
+			Title:     hit.title(),
+			Year:      hit.year(),
+			PosterURL: image("w500", hit.PosterPath),
+			Rating:    hit.VoteAverage,
+			Votes:     hit.VoteCount,
+		})
+	}
+	return results, nil
+}
+
 // --- Details ----------------------------------------------------------------------
 
 // CastMember is one actor of the details page.

@@ -39,6 +39,12 @@ type User struct {
 	// an admin; false for kid accounts.
 	CanSeeBudget bool      `bson:"canSeeBudget" json:"canSeeBudget"`
 	CreatedAt    time.Time `bson:"createdAt" json:"createdAt"`
+	// JellyfinUserID is this person's own Jellyfin account, set by an admin.
+	// The history sync reads what they watched there. Empty: no history.
+	JellyfinUserID string `bson:"jellyfinUserId,omitempty" json:"-"`
+	// JellyfinHistoryAt is when the history sync last read this person's
+	// account: the next read only asks for what changed since then.
+	JellyfinHistoryAt *time.Time `bson:"jellyfinHistoryAt,omitempty" json:"-"`
 }
 
 // Session is a login. Only the SHA-256 hash of the bearer token is stored.
@@ -218,8 +224,19 @@ type Media struct {
 	// Source is "jellyfin" for a title the Jellyfin sync added, "" otherwise.
 	Source string `bson:"source,omitempty" json:"source,omitempty"`
 	// StatusSetBy is who set the status last: "user" or "jellyfin". A status
-	// set by a user is kept until Jellyfin's played state changes.
-	StatusSetBy string `bson:"statusSetBy,omitempty" json:"-"`
+	// set by a user is kept until Jellyfin's played state changes. The apps
+	// show a small "from Jellyfin" mark on titles Jellyfin moved to Watched.
+	StatusSetBy string `bson:"statusSetBy,omitempty" json:"statusSetBy,omitempty"`
+	// SeenByAllAt is when the history sync saw that every interested person
+	// had watched it in Jellyfin (and moved it to Watched). It moves a title
+	// once: a user who sets it back keeps their choice.
+	SeenByAllAt *time.Time `bson:"seenByAllAt,omitempty" json:"-"`
+	// Seen is who watched it in Jellyfin (history sync). Computed when the
+	// watchlist is read, never stored.
+	Seen []SeenBy `bson:"-" json:"seen,omitempty"`
+	// JellyfinItemID is the Jellyfin item of the title, to open it in
+	// Jellyfin. Computed when the watchlist is read, never stored.
+	JellyfinItemID string `bson:"-" json:"jellyfinItemId,omitempty"`
 	// Jellyfin is the matching Jellyfin item, when there is one.
 	Jellyfin *MediaJellyfin `bson:"jellyfin,omitempty" json:"jellyfin,omitempty"`
 	// Library is where the title is: in Jellyfin, downloading, wanted by
@@ -227,6 +244,15 @@ type Media struct {
 	Library   *MediaLibrary `bson:"library,omitempty" json:"library,omitempty"`
 	CreatedAt time.Time     `bson:"createdAt" json:"createdAt"`
 	UpdatedAt time.Time     `bson:"updatedAt" json:"updatedAt"`
+}
+
+// SeenBy is one person who watched a title in Jellyfin.
+type SeenBy struct {
+	UserID       bson.ObjectID `json:"userId"`
+	PlayCount    int           `json:"playCount"`
+	LastPlayedAt *time.Time    `json:"lastPlayedAt,omitempty"`
+	// Played is false for a show with only some episodes watched.
+	Played bool `json:"played"`
 }
 
 // Who changed a watchlist status last (Media.StatusSetBy).
@@ -314,6 +340,60 @@ type LibraryDownload struct {
 	Message  string `bson:"message,omitempty" json:"message,omitempty"`
 	// Items is how many downloads there are (episodes of a show).
 	Items int `bson:"items" json:"items"`
+}
+
+// Viewing is what one person watched in Jellyfin: a movie or a show (all its
+// episodes added up). One per person and Jellyfin item. Jellyfin keeps the
+// play count and the last played date, not each viewing date.
+type Viewing struct {
+	ID             bson.ObjectID `bson:"_id" json:"-"`
+	HouseholdID    bson.ObjectID `bson:"householdId" json:"-"`
+	UserID         bson.ObjectID `bson:"userId" json:"userId"`
+	Kind           string        `bson:"kind" json:"kind"`
+	JellyfinItemID string        `bson:"jellyfinItemId" json:"jellyfinItemId"`
+	// ExternalIDs are empty for home videos: they are never matched.
+	ExternalIDs ExternalIDs `bson:"externalIds" json:"externalIds"`
+	Title       string      `bson:"title" json:"title"`
+	Year        int         `bson:"year,omitempty" json:"year,omitempty"`
+	Genres      []string    `bson:"genres" json:"genres"`
+	PosterURL   string      `bson:"posterUrl,omitempty" json:"posterUrl,omitempty"`
+	// Played is true for a watched movie, or a show with every episode watched.
+	Played    bool `bson:"played" json:"played"`
+	PlayCount int  `bson:"playCount" json:"playCount"`
+	// LastPlayedAt is the last time it was played (nil if Jellyfin does not know).
+	LastPlayedAt *time.Time `bson:"lastPlayedAt,omitempty" json:"lastPlayedAt,omitempty"`
+	// FirstPlayedAt and EpisodesSeen are for shows only.
+	FirstPlayedAt *time.Time `bson:"firstPlayedAt,omitempty" json:"firstPlayedAt,omitempty"`
+	EpisodesSeen  int        `bson:"episodesSeen,omitempty" json:"episodesSeen,omitempty"`
+	// PosterCheckedAt is when TMDB was asked for the poster (found or not).
+	PosterCheckedAt *time.Time `bson:"posterCheckedAt,omitempty" json:"-"`
+	SyncedAt        time.Time  `bson:"syncedAt" json:"-"`
+}
+
+// LibraryItem is a movie or a show of the household's Jellyfin library. It
+// gives the "On Jellyfin" badge and the "not seen yet" suggestions.
+type LibraryItem struct {
+	ID             bson.ObjectID `bson:"_id" json:"-"`
+	HouseholdID    bson.ObjectID `bson:"householdId" json:"-"`
+	Kind           string        `bson:"kind" json:"kind"`
+	JellyfinItemID string        `bson:"jellyfinItemId" json:"jellyfinItemId"`
+	ExternalIDs    ExternalIDs   `bson:"externalIds" json:"externalIds"`
+	Title          string        `bson:"title" json:"title"`
+	Year           int           `bson:"year,omitempty" json:"year,omitempty"`
+	Genres         []string      `bson:"genres" json:"genres"`
+	// AddedAt is when the sync first saw it.
+	AddedAt  time.Time `bson:"addedAt" json:"addedAt"`
+	SyncedAt time.Time `bson:"syncedAt" json:"-"`
+}
+
+// DismissedSuggestion is a suggestion someone hid with "Not interested".
+type DismissedSuggestion struct {
+	ID          bson.ObjectID `bson:"_id"`
+	HouseholdID bson.ObjectID `bson:"householdId"`
+	Kind        string        `bson:"kind"`
+	TMDBID      int           `bson:"tmdbId"`
+	DismissedBy bson.ObjectID `bson:"dismissedBy"`
+	DismissedAt time.Time     `bson:"dismissedAt"`
 }
 
 // Event is a shared calendar entry.

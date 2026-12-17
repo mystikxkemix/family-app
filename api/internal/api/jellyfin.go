@@ -47,6 +47,8 @@ type jellyfinSyncResult struct {
 	Imported       int   `json:"imported"`
 	Gone           int64 `json:"gone"`
 	DurationMS     int64 `json:"durationMs"`
+	// History is the history part (members linked to their own account).
+	History *historySyncResult `json:"history,omitempty"`
 }
 
 // jellyfinClient returns the Jellyfin client in use, or nil when not set up.
@@ -72,14 +74,19 @@ func (s *Server) syncJellyfin(ctx context.Context) (*jellyfinSyncResult, bool) {
 	}
 	defer s.jellyfinRunning.Store(false)
 	start := time.Now()
-	result := &jellyfinSyncResult{At: store.Now()}
-	if err := s.syncJellyfinHouseholds(ctx, result); err != nil {
+	result := &jellyfinSyncResult{At: store.Now(), History: &historySyncResult{}}
+	libraries := make(map[string][]jellyfin.Item)
+	err := s.syncJellyfinHouseholds(ctx, libraries, result)
+	if err == nil {
+		err = s.syncHistory(ctx, s.jellyfinClient(), libraries, result.History)
+	}
+	if err != nil {
 		result.Message = strings.TrimPrefix(err.Error(), jellyfin.ErrUpstream.Error()+": ")
 		s.log.Warn("Jellyfin sync failed", "error", err)
 	} else {
 		result.OK = true
-		if result.Households == 0 {
-			result.Message = "no household is linked to a Jellyfin user"
+		if result.Households == 0 && result.History.Members == 0 {
+			result.Message = "no household or member is linked to a Jellyfin user"
 		}
 		s.log.Info("Jellyfin sync", "households", result.Households, "matched", result.Matched,
 			"watched", result.MarkedWatched, "imported", result.Imported)
@@ -89,7 +96,10 @@ func (s *Server) syncJellyfin(ctx context.Context) (*jellyfinSyncResult, bool) {
 	return result, true
 }
 
-func (s *Server) syncJellyfinHouseholds(ctx context.Context, result *jellyfinSyncResult) error {
+// syncJellyfinHouseholds syncs the watchlists of the households linked to a
+// Jellyfin account. libraries gets the libraries it read (Jellyfin user →
+// items), for the history sync.
+func (s *Server) syncJellyfinHouseholds(ctx context.Context, libraries map[string][]jellyfin.Item, result *jellyfinSyncResult) error {
 	client := s.jellyfinClient()
 	if client == nil {
 		return errors.New("Jellyfin is not set up")
@@ -99,7 +109,6 @@ func (s *Server) syncJellyfinHouseholds(ctx context.Context, result *jellyfinSyn
 		return err
 	}
 	// Households that share a Jellyfin account read it once.
-	libraries := make(map[string][]jellyfin.Item)
 	for _, household := range households {
 		items, ok := libraries[household.JellyfinUserID]
 		if !ok {
@@ -281,6 +290,7 @@ func (s *Server) fillImportedPosters() {
 			return
 		}
 	}
+	s.fillViewingPosters(client)
 }
 
 // fillSourcePosters fills the titles of one source. It returns false when it

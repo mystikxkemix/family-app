@@ -20,17 +20,23 @@ type integrations struct {
 	TMDB bool `json:"tmdb"`
 	// Jellyfin marks what we have and what we watched.
 	Jellyfin bool `json:"jellyfin"`
+	// JellyfinURL is the address to open a title in Jellyfin ("" when not set up).
+	JellyfinURL string `json:"jellyfinUrl,omitempty"`
 }
 
 func (s *Server) integrations() integrations {
 	services := s.arrServices()
-	return integrations{
+	result := integrations{
 		Radarr:   services.Radarr != nil,
 		Sonarr:   services.Sonarr != nil,
 		Prowlarr: services.Prowlarr != nil,
 		TMDB:     s.tmdbClient() != nil,
 		Jellyfin: s.jellyfinClient() != nil,
 	}
+	if result.Jellyfin {
+		result.JellyfinURL = s.currentSettings().Jellyfin.OpenURL()
+	}
+	return result
 }
 
 func notConfigured(tool string) *apiError {
