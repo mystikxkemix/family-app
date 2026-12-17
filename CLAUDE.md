@@ -29,6 +29,15 @@ server), `family-install-phone`, `family-ui-tests`.
 - API tests: `cd api && TEST_MONGODB_URI=mongodb://localhost:27099 go test -race ./...`
   with `docker run -d --rm -p 27099:27017 mongo:8`.
 
+## Sub-agents
+
+- Code is written by sub-agents on **Sonnet** (`model: "sonnet"` in the Agent
+  call): features, bug fixes, rebases, tests.
+- The main session (Opus) only plans, designs, orchestrates and checks the results.
+- Feature designs (with mockups) and reviews can stay on Opus.
+- Run parallel agents in their own worktree (`family-app-wt/<branch>`), with
+  their own MongoDB port, Xcode `-derivedDataPath` and simulator.
+
 ## Project management (GitHub Project)
 
 Features go through the GitHub Project
