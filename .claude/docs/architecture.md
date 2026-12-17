@@ -23,7 +23,7 @@ ios/                      SwiftUI app, XcodeGen (project.yml), iOS 18+, Swift 6
 Everything shared belongs to a **household** and every query filters on
 `householdId` (`scoped()` helper). Collections: `households`, `users`,
 `sessions`, `invites`, `devices`, `lists`, `list_items`, `media`, `places`,
-`events`, `login_failures`, `budget_months`, `budget_expenses`, `gifts`. IDs are Mongo ObjectIDs (hex strings in JSON). Indexes are created at
+`events`, `login_failures`, `budget_months`, `budget_expenses`, `gifts`, `recipes`, `meals`. IDs are Mongo ObjectIDs (hex strings in JSON). Indexes are created at
 start in `store.ensureIndexes`; TTL indexes expire sessions and invites.
 
 User flags: `mustChangePassword` (blocks everything except profile, password,
@@ -193,6 +193,27 @@ the first time, idea clears it. `priceCents: 0` removes the price. No push,
 no admin listing. `DeleteUser` deletes the gifts for that user; the gifts
 they created stay.
 
+## Meal planner (internal/api/meals.go)
+
+Issue #2. `recipes` (name, `ingredients` = free text lines, url, note) and
+`meals` (one document per household + `date` + `slot`, unique index).
+
+- `date` is a calendar day string `YYYY-MM-DD`, never a time: no time zone.
+  `slot` is `lunch` or `dinner`. Clients compute the week (Monday first) from
+  the local date, never through UTC.
+- `PUT /meals/{date}/{slot}` creates or replaces the slot (upsert, last write
+  wins). A meal is a recipe (`recipeId`, the title is set to the recipe name)
+  or a free `title`. Reads add `recipeName`. Renaming a recipe renames its
+  meals; deleting it unsets `recipeId` and keeps the title (free text meal).
+  `DELETE` answers 204 on an empty slot too.
+- `GET /meals?from&to`: both days included, at most 62 days.
+- `POST /lists/{id}/items/bulk` (`lists.go`, generic): adds up to 100 texts,
+  skips the ones already **open** in the list or repeated, compared with
+  `foldText` (lower case, accents removed with `x/text`, single spaces). The
+  clients fold the same way to mark "already in the list". One batched push
+  (`notifyItemAdded`, shared with the single add).
+- No push for meal changes in v1 (push postponed, issue #4).
+
 ## iPhone app (ios/)
 
 - `Core/`: `APIClient` (value type, `JSONBody`/`JSONValue` for PATCH bodies),
@@ -200,11 +221,12 @@ they created stay.
   `run { api in ... }` helper that handles 401 and password_change_required),
   `PushManager`, `Models.swift` (mirrors the Go models), `PasswordField.swift`.
 - `Features/<Area>/`: one folder per screen (Lists, Watchlist, Places, Events,
-  Gifts, Budget, Settings, More) + Auth (login, join, forced password change).
+  Gifts, Meals, Budget, Settings, More) + Auth (login, join, forced password change).
 - Tabs (issue #1 decision): Lists, Watchlist, Places, Events, **More**. More
-  (`Features/More/MoreView.swift`) lists Gifts, Budget and Settings; a new
+  (`Features/More/MoreView.swift`) lists Gifts, Meals, Budget and Settings; a new
   screen is one more case of `MoreDestination`. More owns the
   NavigationStack: the screens it opens must not add their own.
+- Typed bodies with arrays (recipes, bulk items) use `post/patch/put(_:encoding:)`.
 - Budget: shown only when `me.user.canSeeBudget`. Edits stay in a local
   draft until Save (whole month via `api.put(_:encoding:)`, a typed body
   because `JSONBody` has no arrays). The summary shows the server `results`
@@ -229,9 +251,9 @@ they created stay.
   login state, `me`, the forced password change. `src/lib/hooks.ts`: tiny
   router (`navigate`, `usePath`) and polling (on focus + every 30 s).
   `src/lib/ics.ts`: "Add to my calendar" files.
-- Pages: `src/features/{auth,lists,watchlist,places,events,gifts,budget,settings,admin}/`.
+- Pages: `src/features/{auth,lists,watchlist,places,events,gifts,meals,budget,settings,admin}/`.
   Routes: `/lists`, `/lists/<id>`, `/watchlist`, `/places`, `/events`,
-  `/gifts`, `/budget` (users with `canSeeBudget`), `/settings`, `/admin` (admins only).
+  `/gifts`, `/meals`, `/budget` (users with `canSeeBudget`), `/settings`, `/admin` (admins only).
   The budget page edits a local draft and previews the numbers with
   `features/budget/compute.ts` (a copy of `computeBudget` in Go: change both
   together); after a save it shows the server numbers. The API answers index.html for them.
