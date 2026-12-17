@@ -367,6 +367,16 @@
         }
       }
     },
+    "Add a gift idea for someone. It stays hidden from them.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajoutez une idée de cadeau pour quelqu’un. Elle lui reste cachée."
+          }
+        }
+      }
+    },
     "Add a movie or a show you want to watch together.": {
       "localizations": {
         "fr": {
@@ -557,12 +567,42 @@
         }
       }
     },
+    "Back to ideas": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remettre en idée"
+          }
+        }
+      }
+    },
     "Bar": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Bar"
+          }
+        }
+      }
+    },
+    "Bought": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Achetés"
+          }
+        }
+      }
+    },
+    "Bought by %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acheté par %@"
           }
         }
       }
@@ -753,6 +793,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Créé par %@"
+          }
+        }
+      }
+    },
+    "Currency": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Devise"
           }
         }
       }
@@ -997,6 +1047,16 @@
         }
       }
     },
+    "Edit gift": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifier le cadeau"
+          }
+        }
+      }
+    },
     "Edit item": {
       "localizations": {
         "fr": {
@@ -1147,6 +1207,26 @@
         }
       }
     },
+    "For": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour"
+          }
+        }
+      }
+    },
+    "For %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour %@"
+          }
+        }
+      }
+    },
     "For security, choose your own password before you start.": {
       "localizations": {
         "fr": {
@@ -1163,6 +1243,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ancien membre"
+          }
+        }
+      }
+    },
+    "Gifts": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cadeaux"
+          }
+        }
+      }
+    },
+    "Given": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offerts"
           }
         }
       }
@@ -1213,6 +1313,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Je veux le voir"
+          }
+        }
+      }
+    },
+    "Ideas": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Idées"
           }
         }
       }
@@ -1357,6 +1467,16 @@
         }
       }
     },
+    "Link (optional)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lien (facultatif)"
+          }
+        }
+      }
+    },
     "Lists": {
       "localizations": {
         "fr": {
@@ -1403,6 +1523,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Se déconnecter ?"
+          }
+        }
+      }
+    },
+    "Mark bought": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acheté"
+          }
+        }
+      }
+    },
+    "Mark given": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offert"
           }
         }
       }
@@ -1507,6 +1647,16 @@
         }
       }
     },
+    "New gift": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouveau cadeau"
+          }
+        }
+      }
+    },
     "New list": {
       "localizations": {
         "fr": {
@@ -1573,6 +1723,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pas encore de détails"
+          }
+        }
+      }
+    },
+    "No gifts here": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun cadeau ici"
           }
         }
       }
@@ -1717,6 +1877,16 @@
         }
       }
     },
+    "Note (size, color...)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Note (taille, couleur...)"
+          }
+        }
+      }
+    },
     "Note (who recommended it, where to watch...)": {
       "localizations": {
         "fr": {
@@ -1797,6 +1967,16 @@
         }
       }
     },
+    "Occasion (birthday, Christmas...)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Occasion (anniversaire, Noël...)"
+          }
+        }
+      }
+    },
     "On Jellyfin": {
       "localizations": {
         "fr": {
@@ -1823,6 +2003,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ouvrir dans Plans"
+          }
+        }
+      }
+    },
+    "Open link": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir le lien"
           }
         }
       }
@@ -1963,6 +2153,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lieux"
+          }
+        }
+      }
+    },
+    "Price (optional)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prix (facultatif)"
           }
         }
       }
@@ -2247,6 +2447,16 @@
         }
       }
     },
+    "Someone else": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quelqu’un d’autre"
+          }
+        }
+      }
+    },
     "Someone else saved this month in the meantime. Their version is loaded: make your changes again.": {
       "localizations": {
         "fr": {
@@ -2483,6 +2693,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Les deux mots de passe ne sont pas identiques."
+          }
+        }
+      }
+    },
+    "Their name": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son prénom"
           }
         }
       }

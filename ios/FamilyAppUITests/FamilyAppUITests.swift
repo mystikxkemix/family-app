@@ -20,7 +20,8 @@ private struct UITestSettings: Decodable {
 }
 
 /// Walks through every screen after login: first admin login with the forced
-/// password change, lists, watchlist, places, events and settings, in English,
+/// password change, lists, watchlist, places, events, gifts and settings (the
+/// last two in the More tab), in English,
 /// then checks the tabs in French.
 @MainActor
 final class FamilyAppUITests: XCTestCase {
@@ -39,6 +40,7 @@ final class FamilyAppUITests: XCTestCase {
         try checkJellyfin()
         checkPlaces()
         checkEvents()
+        checkGifts()
         checkSettings()
         checkIPadLandscape()
         checkFrenchTabs()
@@ -192,8 +194,32 @@ final class FamilyAppUITests: XCTestCase {
         snapshot("06-events")
     }
 
+    /// A gift for someone outside the household, then marked bought.
+    private func checkGifts() {
+        openMore("more.gifts")
+        app.buttons["toolbar.add"].tap()
+        // The admin is alone in the household: "Someone else" is the only choice.
+        type("Mum", into: app.textFields["gift.forName"])
+        type("Lego set", into: app.textFields["editor.name"])
+        type("25", into: app.textFields["gift.price"])
+        app.buttons["editor.save"].tap()
+        let gift = app.staticTexts["Lego set"]
+        XCTAssertTrue(gift.waitForExistence(timeout: 10), "gift not added")
+        XCTAssertTrue(element(containing: "For Mum").exists, "no For Mum section")
+        snapshot("30-gifts")
+
+        gift.swipeRight()
+        app.buttons["gift.bought"].firstMatch.tap()
+        app.segmentedControls["status.picker"].buttons.element(boundBy: 1).tap()
+        XCTAssertTrue(app.staticTexts["Lego set"].waitForExistence(timeout: 5), "gift not in Bought")
+        XCTAssertTrue(element(containing: "Bought by").waitForExistence(timeout: 5), "no Bought by line")
+        snapshot("31-gifts-bought")
+        // Back to the More list.
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+    }
+
     private func checkSettings() {
-        tab("Settings").tap()
+        openMore("more.settings")
         let invite = app.buttons["settings.invite"]
         XCTAssertTrue(invite.waitForExistence(timeout: 5))
         invite.tap()
@@ -206,7 +232,7 @@ final class FamilyAppUITests: XCTestCase {
         app.terminate()
         app.launchArguments = ["-uiTesting", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
         app.launch()
-        for (index, title) in ["Listes", "À regarder", "Lieux", "Événements", "Réglages"].enumerated() {
+        for (index, title) in ["Listes", "À regarder", "Lieux", "Événements", "Plus"].enumerated() {
             let frenchTab = tab(title)
             XCTAssertTrue(frenchTab.waitForExistence(timeout: 10), "French tab \(title) missing")
             frenchTab.tap()
@@ -242,6 +268,15 @@ final class FamilyAppUITests: XCTestCase {
         let types = [XCUIElement.ElementType.button.rawValue, XCUIElement.ElementType.cell.rawValue]
         let predicate = NSPredicate(format: "label == %@ AND elementType IN %@", title, types)
         return app.descendants(matching: .any).matching(predicate).firstMatch
+    }
+
+    /// Opens a screen of the More tab (Gifts, Budget, Settings) by its row
+    /// identifier. The More tab must show its list (not a screen it opened).
+    private func openMore(_ identifier: String) {
+        tab("More").tap()
+        let row = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "no \(identifier) row in More")
+        row.tap()
     }
 
     private func type(_ text: String, into field: XCUIElement) {

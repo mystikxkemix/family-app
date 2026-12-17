@@ -1,8 +1,8 @@
 # Family app
 
 A private app for a household to share things: grocery and to-do lists, a
-watchlist of movies and shows, places to try, and upcoming events. Each change
-sends a push notification to the other members.
+watchlist of movies and shows, places to try, upcoming events and gift ideas.
+Each change sends a push notification to the other members (except gifts).
 
 - `api/`: the API, in Go, with MongoDB. Published as a Docker image.
 - `ios/`: the iPhone app, in SwiftUI. English and French.
@@ -20,6 +20,7 @@ sends a push notification to the other members.
 | Places | Restaurants, bars, activities to try. Who wants to go, "tried" with a 1-5 rating, open in Maps. |
 | Events | Upcoming events grouped by day, with time, place and notes. "Add to my calendar" puts one in the iPhone calendar. |
 | Budget | One page per month: salaries, split ratio, and a budget for each type of shared expense (monthly, quarterly, yearly...). The app computes each person's monthly transfer (rounded up to the next €10) and what they keep, with totals for card, transfers and savings. A new month copies the previous one. You can log real card spending and see it against each line. Only accounts allowed by an admin see it. |
+| Gifts | Gift ideas for a member or for someone outside the household ("Mum"), grouped by person: title, note, link, price, occasion, and status Idea → Bought → Given. "Bought by Alex" shows who bought it, so no one buys it twice. A gift for you is never sent to your phone or browser, and gifts send no push. Gifts for a deleted account are deleted with it. |
 | Household | Invite a person with a one-time code. Rename the household. |
 | Push | A notification when someone else adds a list, an item, a title or an event. Ten groceries added in a row give one notification, not ten. |
 
@@ -147,6 +148,9 @@ The API is made to be reachable from the internet.
     server": behind a reverse proxy, if it shows the proxy's IP, set
     `CLIENT_IP_HEADER` (`X-Real-IP` for Nginx Proxy Manager).
 - Every query is scoped to the caller's household.
+- Gift ideas for a member are filtered out by the server for that member
+  (they answer "not found"). Only someone who reads MongoDB directly (the
+  server owner) can see every gift.
 - The budget (salaries) is only visible to accounts an admin allows
   ("Can see budget" in Admin > Users). It is never sent in push notifications.
 - Small request bodies only (64 KB), strict JSON, no CORS (the app is native),
@@ -209,7 +213,7 @@ The script starts a throwaway MongoDB and API in Docker with a random admin
 password, writes the server address and the admin account to
 `ios/build/ui-test/settings.json` (a local file, read by the tests), and runs
 the tests in the simulator. The tests log in as the admin, go through the
-forced password change, then use every screen: lists, watchlist, places, events and
+forced password change, then use every screen: lists, watchlist, places, events, gifts and
 settings, and check the tabs in French. A fake Jellyfin (nginx, `ios/Scripts/fake-jellyfin.conf`)
 checks the Jellyfin badge and import. Screenshots go to
 `ios/build/ui-test/screenshots`. Needs Docker; they do not run in CI.

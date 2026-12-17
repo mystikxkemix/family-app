@@ -3,6 +3,7 @@ import SwiftUI
 /// The household budget: one month at a time (newest first), with the
 /// transfer of each member, the ratio, the salaries and the expense lines.
 /// Edits stay in a draft until Save; the server computes all the numbers.
+/// Shown from the More tab, which owns the NavigationStack.
 struct BudgetView: View {
     @Environment(AppSession.self) private var session
     @State private var months: [BudgetMonthSummary] = []
@@ -30,79 +31,77 @@ struct BudgetView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            Group {
-                if let draftBinding = Binding($draft), let saved {
-                    BudgetMonthForm(
-                        draft: draftBinding, saved: saved, spending: spending, hasChanges: hasChanges,
-                        editLine: { target in editingLine = target },
-                        onSpendingChange: reloadSpending
-                    )
-                } else {
-                    List {}
-                }
+        Group {
+            if let draftBinding = Binding($draft), let saved {
+                BudgetMonthForm(
+                    draft: draftBinding, saved: saved, spending: spending, hasChanges: hasChanges,
+                    editLine: { target in editingLine = target },
+                    onSpendingChange: reloadSpending
+                )
+            } else {
+                List {}
             }
-            .readableContentWidth()
-            .navigationTitle(selected.map(BudgetFormat.monthTitle) ?? String(localized: "Budget"))
-            .overlay {
-                if hasLoaded && months.isEmpty {
-                    ContentUnavailableView {
-                        Label("No budget yet", systemImage: "eurosign.circle")
-                    } description: {
-                        Text("Start with this month: the members, their salaries and the shared expenses.")
-                    } actions: {
-                        Button("New month") { createMonth() }
-                            .buttonStyle(.borderedProminent)
-                    }
-                }
-            }
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    monthsMenu
-                }
-                ToolbarItem(placement: .primaryAction) {
-                    Button("Add spending", systemImage: "plus") { addingSpending = .create(lineId: nil) }
-                        .accessibilityIdentifier("budget.addSpending")
-                        .disabled(saved == nil)
-                }
-                ToolbarItem(placement: .primaryAction) {
-                    Button("Save", action: save)
-                        .accessibilityIdentifier("budget.save")
-                        .disabled(!hasChanges || !percentsAreValid || isSaving)
-                }
-                ToolbarItem(placement: .secondaryAction) {
-                    WideRefreshButton { await load() }
-                }
-            }
-            .sheet(item: $editingLine) { target in
-                BudgetLineEditor(target: target) { line in
-                    apply(line)
-                }
-            }
-            .sheet(item: $addingSpending) { target in
-                if let saved {
-                    BudgetExpenseEditor(
-                        month: saved.month, lines: saved.lines, spent: spending?.lines ?? [:],
-                        planned: saved.results.monthly, target: target, onSaved: reloadSpending)
-                }
-            }
-            .confirmationDialog(
-                "Delete this month?", isPresented: $confirmingDelete, titleVisibility: .visible
-            ) {
-                Button("Delete month", role: .destructive, action: deleteMonth)
-            } message: {
-                Text("Its salaries, expenses and note are deleted for everyone.")
-            }
-            .alert(
-                "Budget",
-                isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } }),
-                actions: { Button("OK", role: .cancel) {} },
-                message: { Text(notice ?? "") }
-            )
-            .refreshable { await load() }
-            .task { await load() }
-            .onFamilyDataChanged { await load() }
         }
+        .readableContentWidth()
+        .navigationTitle(selected.map(BudgetFormat.monthTitle) ?? String(localized: "Budget"))
+        .overlay {
+            if hasLoaded && months.isEmpty {
+                ContentUnavailableView {
+                    Label("No budget yet", systemImage: "eurosign.circle")
+                } description: {
+                    Text("Start with this month: the members, their salaries and the shared expenses.")
+                } actions: {
+                    Button("New month") { createMonth() }
+                        .buttonStyle(.borderedProminent)
+                }
+            }
+        }
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                monthsMenu
+            }
+            ToolbarItem(placement: .primaryAction) {
+                Button("Add spending", systemImage: "plus") { addingSpending = .create(lineId: nil) }
+                    .accessibilityIdentifier("budget.addSpending")
+                    .disabled(saved == nil)
+            }
+            ToolbarItem(placement: .primaryAction) {
+                Button("Save", action: save)
+                    .accessibilityIdentifier("budget.save")
+                    .disabled(!hasChanges || !percentsAreValid || isSaving)
+            }
+            ToolbarItem(placement: .secondaryAction) {
+                WideRefreshButton { await load() }
+            }
+        }
+        .sheet(item: $editingLine) { target in
+            BudgetLineEditor(target: target) { line in
+                apply(line)
+            }
+        }
+        .sheet(item: $addingSpending) { target in
+            if let saved {
+                BudgetExpenseEditor(
+                    month: saved.month, lines: saved.lines, spent: spending?.lines ?? [:],
+                    planned: saved.results.monthly, target: target, onSaved: reloadSpending)
+            }
+        }
+        .confirmationDialog(
+            "Delete this month?", isPresented: $confirmingDelete, titleVisibility: .visible
+        ) {
+            Button("Delete month", role: .destructive, action: deleteMonth)
+        } message: {
+            Text("Its salaries, expenses and note are deleted for everyone.")
+        }
+        .alert(
+            "Budget",
+            isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } }),
+            actions: { Button("OK", role: .cancel) {} },
+            message: { Text(notice ?? "") }
+        )
+        .refreshable { await load() }
+        .task { await load() }
+        .onFamilyDataChanged { await load() }
     }
 
     // MARK: Months menu

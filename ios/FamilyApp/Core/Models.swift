@@ -434,6 +434,45 @@ struct FamilyEvent: Codable, Identifiable, Hashable, Sendable {
     var updatedAt: Date
 }
 
+// MARK: - Gifts
+
+enum GiftStatus: String, Codable, CaseIterable, Identifiable, Sendable {
+    case idea, bought, given
+
+    var id: String { rawValue }
+
+    /// The filter title (plural).
+    var title: LocalizedStringResource {
+        switch self {
+        case .idea: "Ideas"
+        case .bought: "Bought"
+        case .given: "Given"
+        }
+    }
+}
+
+/// A gift idea for a member (`forUserId`) or someone outside the household
+/// (`forName`). The server never sends a gift to the person it is for.
+struct Gift: Codable, Identifiable, Hashable, Sendable {
+    let id: String
+    var forUserId: String?
+    var forName: String?
+    var title: String
+    var note: String
+    var url: String
+    /// Price in cents of `currency`; nil when not set.
+    var priceCents: Int?
+    var currency: String
+    var occasion: String
+    var status: GiftStatus
+    let createdBy: String
+    /// Who marked it bought or given (first time only).
+    var boughtBy: String?
+    var boughtAt: Date?
+    let createdAt: Date
+    var updatedAt: Date
+}
+
 // MARK: - Budget
 
 /// How a budget line is split between the members.

@@ -51,6 +51,8 @@ hard way:
   iPhone tab bar and the iPad sidebar/top bar. On iPad the test skips the
   list "back" button (both columns are visible), long-presses the poster grid
   instead of swiping, and takes landscape screenshots (`20-`, `21-`, `22-`).
+- Gifts, Budget and Settings are rows of the **More** tab, not tabs: the
+  test opens them with `openMore` then the row (`more.gifts`, `more.settings`).
 - The app runs with `-uiTesting`: AutoFill hints are removed
   (`UITextContentType.autoFill`), else the simulator's strong-password AutoFill
   swallows keys and "Save password?" sheets cover the app.

@@ -12,6 +12,7 @@ import { WatchlistPage } from './features/watchlist/WatchlistPage';
 import { MediaDetailPage } from './features/watchlist/MediaDetailPage';
 import { PlacesPage } from './features/places/PlacesPage';
 import { EventsPage } from './features/events/EventsPage';
+import { GiftsPage } from './features/gifts/GiftsPage';
 import { BudgetPage } from './features/budget/BudgetPage';
 import { SettingsPage } from './features/settings/SettingsPage';
 import { AdminPage } from './features/admin/AdminPage';
@@ -30,6 +31,7 @@ const tabs: Tab[] = [
   { path: '/watchlist', label: 'nav.watchlist', icon: 'watchlist' },
   { path: '/places', label: 'nav.places', icon: 'places' },
   { path: '/events', label: 'nav.events', icon: 'events' },
+  { path: '/gifts', label: 'nav.gifts', icon: 'gifts' },
   { path: '/budget', label: 'nav.budget', icon: 'budget', budgetOnly: true },
   { path: '/settings', label: 'nav.settings', icon: 'settings' },
   { path: '/admin', label: 'nav.admin', icon: 'admin', adminOnly: true },
@@ -100,6 +102,8 @@ function Route({ path }: { path: string }) {
       return <PlacesPage />;
     case '/events':
       return <EventsPage />;
+    case '/gifts':
+      return <GiftsPage />;
     case '/budget':
       return <BudgetPage />;
     case '/settings':

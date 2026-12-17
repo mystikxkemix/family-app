@@ -248,6 +248,50 @@ export interface FamilyEvent {
   updatedAt: string;
 }
 
+// --- Gifts --------------------------------------------------------------------
+
+export type GiftStatus = 'idea' | 'bought' | 'given';
+export const giftStatuses: GiftStatus[] = ['idea', 'bought', 'given'];
+
+/**
+ * A gift idea for a member (forUserId) or someone outside the household
+ * (forName). The API never sends a gift to the person it is for.
+ */
+export interface Gift {
+  id: string;
+  forUserId?: string;
+  forName?: string;
+  title: string;
+  note: string;
+  url: string;
+  /** Price in cents of `currency`; absent when not set. */
+  priceCents?: number;
+  currency: string;
+  /** Free text, like "Birthday 12 March". */
+  occasion: string;
+  status: GiftStatus;
+  createdBy: string;
+  /** Set the first time the gift is marked bought or given. */
+  boughtBy?: string;
+  boughtAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Body of POST /gifts and PATCH /gifts/{id} (all optional on PATCH). */
+export interface GiftInput {
+  forUserId?: string;
+  forName?: string;
+  title?: string;
+  note?: string;
+  url?: string;
+  /** 0 removes the price. */
+  priceCents?: number;
+  currency?: string;
+  occasion?: string;
+  status?: GiftStatus;
+}
+
 // --- Admin --------------------------------------------------------------------
 
 export interface AdminStatus {

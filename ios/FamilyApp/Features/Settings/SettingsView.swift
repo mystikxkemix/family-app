@@ -1,7 +1,8 @@
 import SwiftUI
 import UserNotifications
 
-/// Profile, household, invites, notifications and logout.
+/// Profile, household, invites, notifications and logout. Shown from the
+/// More tab, which owns the NavigationStack.
 struct SettingsView: View {
     @Environment(AppSession.self) private var session
     @State private var displayName = ""
@@ -12,29 +13,27 @@ struct SettingsView: View {
     @State private var confirmingLogout = false
 
     var body: some View {
-        NavigationStack {
-            Form {
-                profileSection
-                householdSection
-                inviteSection
-                notificationSection
-                accountSection
-                if session.me?.user.isAdmin == true {
-                    ConnectionsSection()
-                }
-                aboutSection
+        Form {
+            profileSection
+            householdSection
+            inviteSection
+            notificationSection
+            accountSection
+            if session.me?.user.isAdmin == true {
+                ConnectionsSection()
             }
-            .navigationTitle("Settings")
-            .task {
-                fillFields()
-                notificationStatus = await PushManager.shared.authorizationStatus()
-            }
-            .refreshable {
-                await session.refreshMe()
-                fillFields()
-            }
-            .sheet(isPresented: $showingPasswordSheet) { PasswordSheet() }
+            aboutSection
         }
+        .navigationTitle("Settings")
+        .task {
+            fillFields()
+            notificationStatus = await PushManager.shared.authorizationStatus()
+        }
+        .refreshable {
+            await session.refreshMe()
+            fillFields()
+        }
+        .sheet(isPresented: $showingPasswordSheet) { PasswordSheet() }
     }
 
     // MARK: Sections

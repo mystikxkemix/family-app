@@ -42,6 +42,8 @@ type Store struct {
 	budgetMonths *mongo.Collection
 	// budgetExpenses holds the real spending entries of the budget months.
 	budgetExpenses *mongo.Collection
+	// gifts holds the gift ideas (gifts.go hides them from the person they are for).
+	gifts *mongo.Collection
 }
 
 // Open connects to MongoDB, checks the connection and creates the indexes.
@@ -72,6 +74,7 @@ func Open(ctx context.Context, uri, database string) (*Store, error) {
 		loginFailures:  db.Collection("login_failures"),
 		budgetMonths:   db.Collection("budget_months"),
 		budgetExpenses: db.Collection("budget_expenses"),
+		gifts:          db.Collection("gifts"),
 	}
 	if err := s.ensureIndexes(ctx); err != nil {
 		_ = client.Disconnect(context.Background())
@@ -146,6 +149,9 @@ func (s *Store) ensureIndexes(ctx context.Context) error {
 		},
 		s.budgetExpenses: {
 			{Keys: bson.D{{Key: "householdId", Value: 1}, {Key: "month", Value: 1}, {Key: "date", Value: -1}}},
+		},
+		s.gifts: {
+			{Keys: bson.D{{Key: "householdId", Value: 1}, {Key: "forUserId", Value: 1}, {Key: "status", Value: 1}}},
 		},
 	}
 	for collection, models := range indexes {
