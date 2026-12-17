@@ -108,6 +108,29 @@ func (s *Store) CreateListItem(ctx context.Context, item *ListItem) error {
 	return s.touchList(ctx, item.HouseholdID, item.ListID)
 }
 
+// CreateListItems inserts several items of one list at once and fills their
+// IDs and dates. Each item gets its own creation time, one millisecond apart,
+// so they keep their order in the list.
+func (s *Store) CreateListItems(ctx context.Context, householdID, listID bson.ObjectID, items []ListItem) error {
+	if len(items) == 0 {
+		return nil
+	}
+	now := Now()
+	documents := make([]any, len(items))
+	for i := range items {
+		items[i].ID = bson.NewObjectID()
+		items[i].HouseholdID = householdID
+		items[i].ListID = listID
+		items[i].CreatedAt = now.Add(time.Duration(i) * time.Millisecond)
+		items[i].UpdatedAt = items[i].CreatedAt
+		documents[i] = items[i]
+	}
+	if _, err := s.listItems.InsertMany(ctx, documents); err != nil {
+		return err
+	}
+	return s.touchList(ctx, householdID, listID)
+}
+
 // UpdateListItem applies an update to an item of a list and returns it.
 func (s *Store) UpdateListItem(ctx context.Context, householdID, listID, id bson.ObjectID, update bson.M) (*ListItem, error) {
 	filter := bson.M{"_id": id, "householdId": householdID, "listId": listID}

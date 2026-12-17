@@ -213,6 +213,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("PATCH /api/v1/lists/{listId}/items/{itemId}", s.authed(s.updateListItem))
 	mux.HandleFunc("DELETE /api/v1/lists/{listId}/items/{itemId}", s.authed(s.deleteListItem))
 	mux.HandleFunc("POST /api/v1/lists/{listId}/clear-checked", s.authed(s.clearCheckedItems))
+	mux.HandleFunc("POST /api/v1/lists/{listId}/items/bulk", s.authed(s.createListItems))
 
 	// Watchlist.
 	mux.HandleFunc("GET /api/v1/watchlist", s.authed(s.listMedia))
@@ -235,6 +236,15 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/v1/places", s.authed(s.createPlace))
 	mux.HandleFunc("PATCH /api/v1/places/{placeId}", s.authed(s.updatePlace))
 	mux.HandleFunc("DELETE /api/v1/places/{placeId}", s.authed(s.deletePlace))
+
+	// Meal planner: recipe book and planned meals.
+	mux.HandleFunc("GET /api/v1/recipes", s.authed(s.listRecipes))
+	mux.HandleFunc("POST /api/v1/recipes", s.authed(s.createRecipe))
+	mux.HandleFunc("PATCH /api/v1/recipes/{recipeId}", s.authed(s.updateRecipe))
+	mux.HandleFunc("DELETE /api/v1/recipes/{recipeId}", s.authed(s.deleteRecipe))
+	mux.HandleFunc("GET /api/v1/meals", s.authed(s.listMeals))
+	mux.HandleFunc("PUT /api/v1/meals/{date}/{slot}", s.authed(s.setMeal))
+	mux.HandleFunc("DELETE /api/v1/meals/{date}/{slot}", s.authed(s.deleteMeal))
 
 	// Events.
 	mux.HandleFunc("GET /api/v1/events", s.authed(s.listEvents))
