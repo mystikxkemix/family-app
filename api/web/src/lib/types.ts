@@ -594,3 +594,40 @@ export interface BudgetSummary {
   spent: number;
   members: { userId: string; displayName: string; transfer: number }[];
 }
+
+// --- Meals --------------------------------------------------------------------
+
+export type MealSlot = 'lunch' | 'dinner';
+export const mealSlots: MealSlot[] = ['lunch', 'dinner'];
+
+export interface Recipe {
+  id: string;
+  name: string;
+  ingredients: string[];
+  url: string;
+  note: string;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** A planned meal. It has no id: it is identified by its date and slot. */
+export interface Meal {
+  /** Local calendar day, YYYY-MM-DD. */
+  date: string;
+  slot: MealSlot;
+  recipeId?: string;
+  title: string;
+  note: string;
+  cookId?: string;
+  updatedBy: string;
+  updatedAt: string;
+  recipeName?: string;
+}
+
+/** Answer of POST lists/{id}/items/bulk. */
+export interface BulkItemsResult {
+  added: ListItem[];
+  /** Texts not added: already open in the list, or repeated. */
+  skipped: string[];
+}
