@@ -10,7 +10,9 @@ import {
   type BudgetLine,
   type BudgetMemberView,
   type BudgetMonth,
+  type BudgetExpense,
   type BudgetResults,
+  type BudgetSpending,
   type BudgetSummary,
 } from '../../lib/types';
 import { useErrorText, useFeedback } from '../../components/Feedback';
@@ -18,6 +20,7 @@ import { EmptyState, IconButton, Loading, PageHeader } from '../../components/ui
 import { Icon } from '../../components/Icon';
 import { EuroInput } from './EuroInput';
 import { computeBudget, lineKey } from './compute';
+import { SpendingCard, SpendingSection, SpentCell, spendingAmountId, tracksSpending, type SpendingFilter } from './Spending';
 
 /** The longest "every N months" the API accepts. */
 const maxEvery = 24;
@@ -83,13 +86,23 @@ export function BudgetPage() {
     });
   };
 
+  // "Add spending": go to the form of the Spending section.
+  const focusSpending = () => {
+    const amount = document.getElementById(spendingAmountId);
+    amount?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    amount?.focus({ preventScroll: true });
+  };
+
   return (
     <section className="page budget-page">
       <PageHeader
         title={t('budget.title')}
         actions={
           list.length > 0 && (
-            <IconButton icon="plus" label={t('budget.newMonth')} kind="primary" compact disabled={creating} onClick={() => void createMonth()} />
+            <>
+              <IconButton icon="plus" label={t('budget.addSpending')} kind="primary" compact onClick={focusSpending} />
+              <IconButton icon="plus" label={t('budget.newMonth')} compact disabled={creating} onClick={() => void createMonth()} />
+            </>
           )
         }
       />
@@ -153,6 +166,8 @@ function MonthEditor({ month, onDirtyChange, onSaved }: { month: string; onDirty
   const { showError, showInfo } = useFeedback();
   const errorText = useErrorText();
   const loaded = useLoader(() => api.get<BudgetMonth>(`budget/months/${month}`), [month]);
+  const expenses = useLoader(() => api.get<BudgetExpense[]>(`budget/months/${month}/expenses`), [month]);
+  const [filter, setFilter] = useState<SpendingFilter>();
   const [draft, setDraft] = useState<Draft>();
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -221,6 +236,17 @@ function MonthEditor({ month, onDirtyChange, onSaved }: { month: string; onDirty
     }
   };
 
+  // A spending entry changed: reload the sums and the entries. The draft stays
+  // (the month itself did not change on the server).
+  const reloadSpending = async () => {
+    await Promise.all([loaded.reload(), expenses.reload(), onSaved()]);
+  };
+  const showLine = (lineId: string) => {
+    setFilter(lineId);
+    document.getElementById('budget-spending')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  const spending = loaded.data.results.spending;
+
   const discard = () => {
     setDirty(false);
     void loaded.reload();
@@ -232,7 +258,7 @@ function MonthEditor({ month, onDirtyChange, onSaved }: { month: string; onDirty
 
   return (
     <>
-      <Summary members={draft.members} results={results} />
+      <Summary members={draft.members} results={results} spending={spending} />
       {updatedBy && (
         <p className="muted small budget-updated">
           {t('budget.updated', { when: formatRelative(new Date(loaded.data.updatedAt), locale), name: updatedBy })}
@@ -300,7 +326,21 @@ function MonthEditor({ month, onDirtyChange, onSaved }: { month: string; onDirty
       </div>
 
       <h2 className="section-title">{t('budget.lines')}</h2>
-      <LinesTable draft={draft} results={results} editLine={editLine} edit={edit} />
+      <LinesTable draft={draft} results={results} spending={spending} planned={loaded.data.results.monthly} onShowLine={showLine} editLine={editLine} edit={edit} />
+
+      {spending && (
+        <SpendingSection
+          key={month}
+          month={month}
+          lines={loaded.data.lines}
+          spending={spending}
+          planned={loaded.data.results.monthly}
+          expenses={expenses.data ?? []}
+          filter={filter}
+          onFilter={setFilter}
+          onChanged={reloadSpending}
+        />
+      )}
 
       <h2 className="section-title">{t('budget.note')}</h2>
       <textarea aria-label={t('budget.note')} value={draft.note} rows={3} maxLength={1000} onChange={(event) => edit({ note: event.target.value })} />
@@ -326,7 +366,7 @@ function MonthEditor({ month, onDirtyChange, onSaved }: { month: string; onDirty
 }
 
 /** Each member's monthly transfer (big), then the totals by payment type. */
-function Summary({ members, results }: { members: BudgetMemberView[]; results: BudgetResults }) {
+function Summary({ members, results, spending }: { members: BudgetMemberView[]; results: BudgetResults; spending?: BudgetSpending }) {
   const { t, locale } = useI18n();
   const euros = (cents: number) => formatEuros(cents, locale);
   return (
@@ -371,6 +411,7 @@ function Summary({ members, results }: { members: BudgetMemberView[]; results: B
           <dd>{euros(results.savings)}</dd>
         </dl>
       </div>
+      {spending && <SpendingCard spending={spending} />}
     </div>
   );
 }
@@ -379,11 +420,19 @@ function Summary({ members, results }: { members: BudgetMemberView[]; results: B
 function LinesTable({
   draft,
   results,
+  spending,
+  planned,
+  onShowLine,
   editLine,
   edit,
 }: {
   draft: Draft;
   results: BudgetResults;
+  /** Server sums of the saved month; a line added in the draft has none yet. */
+  spending?: BudgetSpending;
+  /** Monthly parts of the saved month: the plan the spending is compared with. */
+  planned: Record<string, number>;
+  onShowLine: (lineId: string) => void;
   editLine: (index: number, change: Partial<BudgetLine>) => void;
   edit: (change: Partial<Draft>) => void;
 }) {
@@ -411,6 +460,7 @@ function LinesTable({
                   {member.displayName || t('common.someone')}
                 </th>
               ))}
+              {spending && <th>{t('budget.spent')}</th>}
               <th aria-label={t('common.delete')} />
             </tr>
           </thead>
@@ -466,6 +516,15 @@ function LinesTable({
                       {euros(results.members[i]?.lines[key] ?? 0)}
                     </td>
                   ))}
+                  {spending && (
+                    <td>
+                      {tracksSpending(line) && line.id in spending.lines ? (
+                        <SpentCell name={line.name} spent={spending.lines[line.id]} planned={planned[line.id] ?? 0} onShow={() => onShowLine(line.id)} />
+                      ) : (
+                        <span className="muted">-</span>
+                      )}
+                    </td>
+                  )}
                   <td>
                     <button
                       type="button"
@@ -482,7 +541,7 @@ function LinesTable({
             })}
             {draft.lines.length === 0 && (
               <tr>
-                <td colSpan={7 + draft.members.length} className="muted center">
+                <td colSpan={7 + draft.members.length + (spending ? 1 : 0)} className="muted center">
                   {t('budget.noLines')}
                 </td>
               </tr>
@@ -501,6 +560,12 @@ function LinesTable({
                   {euros(results.members[i]?.share ?? 0)}
                 </td>
               ))}
+              {spending && (
+                <td className="small">
+                  {euros(spending.total)} / {euros(spending.planned)}
+                  {spending.other > 0 && <span className="muted"> {t('budget.otherIncluded', { amount: euros(spending.other) })}</span>}
+                </td>
+              )}
               <td />
             </tr>
           </tfoot>
@@ -529,7 +594,10 @@ function History({ months, current, onSelect }: { months: BudgetSummary[]; curre
                   {month.members.map((member) => `${member.displayName || t('common.someone')} ${formatEuros(member.transfer, locale)}`).join(' · ')}
                 </span>
               </span>
-              <span className="muted small">{formatEuros(month.total, locale)}</span>
+              <span className="muted small">
+                {formatEuros(month.total, locale)}
+                {month.spent > 0 && ` · ${t('budget.spentInMonth', { amount: formatEuros(month.spent, locale) })}`}
+              </span>
             </button>
           </li>
         ))}

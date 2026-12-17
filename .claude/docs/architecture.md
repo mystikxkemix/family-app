@@ -23,7 +23,7 @@ ios/                      SwiftUI app, XcodeGen (project.yml), iOS 18+, Swift 6
 Everything shared belongs to a **household** and every query filters on
 `householdId` (`scoped()` helper). Collections: `households`, `users`,
 `sessions`, `invites`, `devices`, `lists`, `list_items`, `media`, `places`,
-`events`, `login_failures`, `budget_months`. IDs are Mongo ObjectIDs (hex strings in JSON). Indexes are created at
+`events`, `login_failures`, `budget_months`, `budget_expenses`. IDs are Mongo ObjectIDs (hex strings in JSON). Indexes are created at
 start in `store.ensureIndexes`; TTL indexes expire sessions and invites.
 
 User flags: `mustChangePassword` (blocks everything except profile, password,
@@ -163,6 +163,23 @@ amount, every, split, payment) and a note. Amounts are integer cents.
 - `PUT` replaces members, lines and note. The body carries the `updatedAt` it
   was based on: a stale one gives 409 (two people editing at once).
 - A member who left the household stays in old months (`former: true`).
+
+### Spending (internal/api/budget_spending.go)
+
+Real card spending, one `budget_expenses` document per entry (month, lineId,
+amount, date, label, createdBy). Routes:
+`/api/v1/budget/months/{month}/expenses` (GET, POST; `?line=<id>` or
+`?line=other`) and `.../expenses/{expenseId}` (PATCH, DELETE).
+
+- Entries are saved at once, outside the month draft and its `updatedAt`.
+- Only `card` lines are tracked. Spent is compared with the monthly part of
+  the line. An entry with no line, a deleted line or a non-card line counts in
+  "Other".
+- `results.spending` (lines, other, total, planned, count) is computed on each
+  read; month summaries carry `spent`.
+- The date must be inside the month. Max 2000 entries per month, label max
+  100 characters. A new month copies no entries; deleting a month deletes its
+  entries.
 
 ## iPhone app (ios/)
 

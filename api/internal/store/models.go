@@ -385,3 +385,22 @@ type BudgetLine struct {
 	Split   string `bson:"split" json:"split"`
 	Payment string `bson:"payment" json:"payment"`
 }
+
+// BudgetExpense is one real spending of a budget month (issue #20). Amounts
+// are in cents. Entries are separate documents, not part of the month, so two
+// people adding spending at the same time never conflict.
+type BudgetExpense struct {
+	ID          bson.ObjectID `bson:"_id" json:"id"`
+	HouseholdID bson.ObjectID `bson:"householdId" json:"-"`
+	// Month is "YYYY-MM": the month the entry belongs to.
+	Month string `bson:"month" json:"month"`
+	// LineID is a line of the month, or "" for "Other".
+	LineID string `bson:"lineId" json:"lineId"`
+	Amount int64  `bson:"amount" json:"amount"`
+	// Date is "YYYY-MM-DD", a day of Month (a plain string: no time zone).
+	Date      string        `bson:"date" json:"date"`
+	Label     string        `bson:"label" json:"label"`
+	CreatedBy bson.ObjectID `bson:"createdBy" json:"createdBy"`
+	CreatedAt time.Time     `bson:"createdAt" json:"createdAt"`
+	UpdatedAt time.Time     `bson:"updatedAt" json:"updatedAt"`
+}

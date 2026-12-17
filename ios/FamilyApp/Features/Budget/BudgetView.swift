@@ -17,6 +17,10 @@ struct BudgetView: View {
     @State private var editingLine: BudgetLineEditor.Target?
     @State private var confirmingDelete = false
     @State private var notice: String?
+    /// Real spending of the month on screen. Kept apart from `saved`: it
+    /// reloads after each entry, even while the draft has unsaved changes.
+    @State private var spending: BudgetSpending?
+    @State private var addingSpending: BudgetExpenseEditor.Target?
 
     private var hasChanges: Bool { draft != nil && draft != saved }
 
@@ -29,9 +33,11 @@ struct BudgetView: View {
         NavigationStack {
             Group {
                 if let draftBinding = Binding($draft), let saved {
-                    BudgetMonthForm(draft: draftBinding, saved: saved, hasChanges: hasChanges) { target in
-                        editingLine = target
-                    }
+                    BudgetMonthForm(
+                        draft: draftBinding, saved: saved, spending: spending, hasChanges: hasChanges,
+                        editLine: { target in editingLine = target },
+                        onSpendingChange: reloadSpending
+                    )
                 } else {
                     List {}
                 }
@@ -55,6 +61,11 @@ struct BudgetView: View {
                     monthsMenu
                 }
                 ToolbarItem(placement: .primaryAction) {
+                    Button("Add spending", systemImage: "plus") { addingSpending = .create(lineId: nil) }
+                        .accessibilityIdentifier("budget.addSpending")
+                        .disabled(saved == nil)
+                }
+                ToolbarItem(placement: .primaryAction) {
                     Button("Save", action: save)
                         .accessibilityIdentifier("budget.save")
                         .disabled(!hasChanges || !percentsAreValid || isSaving)
@@ -66,6 +77,13 @@ struct BudgetView: View {
             .sheet(item: $editingLine) { target in
                 BudgetLineEditor(target: target) { line in
                     apply(line)
+                }
+            }
+            .sheet(item: $addingSpending) { target in
+                if let saved {
+                    BudgetExpenseEditor(
+                        month: saved.month, lines: saved.lines, spent: spending?.lines ?? [:],
+                        planned: saved.results.monthly, target: target, onSaved: reloadSpending)
                 }
             }
             .confirmationDialog(
@@ -139,7 +157,25 @@ struct BudgetView: View {
         }
         if !hasChanges {
             await loadMonth()
+        } else {
+            await reloadSpending()
         }
+    }
+
+    /// A spending entry changed: reload the month's sums and the months list.
+    /// The draft and its unsaved changes stay as they are.
+    private func reloadSpending() async {
+        guard let month = selected else { return }
+        await session.run { api in
+            let loaded: BudgetMonth = try await api.get("budget/months/\(month)")
+            guard loaded.month == selected else { return }
+            if hasChanges {
+                spending = loaded.results.spending
+            } else {
+                show(loaded)
+            }
+        }
+        await refreshMonths()
     }
 
     private func loadMonth() async {
@@ -158,6 +194,7 @@ struct BudgetView: View {
         selected = month.month
         saved = month
         draft = month
+        spending = month.results.spending
     }
 
     // MARK: Changes
@@ -235,11 +272,17 @@ private struct BudgetMonthForm: View {
     @Binding var draft: BudgetMonth
     /// The saved month: its results match it, not the draft.
     let saved: BudgetMonth
+    let spending: BudgetSpending?
     let hasChanges: Bool
     let editLine: (BudgetLineEditor.Target) -> Void
+    let onSpendingChange: () async -> Void
 
     var body: some View {
         List {
+            // During the month, the spending is what the tab is opened for.
+            if let spending {
+                BudgetSpendingSection(month: saved.month, saved: saved, spending: spending, onChange: onSpendingChange)
+            }
             summarySection
             ratioSection
             ForEach($draft.members) { $member in

@@ -40,6 +40,8 @@ type Store struct {
 	loginFailures *mongo.Collection
 	// budgetMonths holds one household budget per month.
 	budgetMonths *mongo.Collection
+	// budgetExpenses holds the real spending entries of the budget months.
+	budgetExpenses *mongo.Collection
 }
 
 // Open connects to MongoDB, checks the connection and creates the indexes.
@@ -54,21 +56,22 @@ func Open(ctx context.Context, uri, database string) (*Store, error) {
 	}
 	db := client.Database(database)
 	s := &Store{
-		client:        client,
-		db:            db,
-		households:    db.Collection("households"),
-		users:         db.Collection("users"),
-		sessions:      db.Collection("sessions"),
-		invites:       db.Collection("invites"),
-		devices:       db.Collection("devices"),
-		lists:         db.Collection("lists"),
-		listItems:     db.Collection("list_items"),
-		media:         db.Collection("media"),
-		places:        db.Collection("places"),
-		mediaDetails:  db.Collection("media_details"),
-		events:        db.Collection("events"),
-		loginFailures: db.Collection("login_failures"),
-		budgetMonths:  db.Collection("budget_months"),
+		client:         client,
+		db:             db,
+		households:     db.Collection("households"),
+		users:          db.Collection("users"),
+		sessions:       db.Collection("sessions"),
+		invites:        db.Collection("invites"),
+		devices:        db.Collection("devices"),
+		lists:          db.Collection("lists"),
+		listItems:      db.Collection("list_items"),
+		media:          db.Collection("media"),
+		places:         db.Collection("places"),
+		mediaDetails:   db.Collection("media_details"),
+		events:         db.Collection("events"),
+		loginFailures:  db.Collection("login_failures"),
+		budgetMonths:   db.Collection("budget_months"),
+		budgetExpenses: db.Collection("budget_expenses"),
 	}
 	if err := s.ensureIndexes(ctx); err != nil {
 		_ = client.Disconnect(context.Background())
@@ -140,6 +143,9 @@ func (s *Store) ensureIndexes(ctx context.Context) error {
 		},
 		s.budgetMonths: {
 			{Keys: bson.D{{Key: "householdId", Value: 1}, {Key: "month", Value: -1}}, Options: unique()},
+		},
+		s.budgetExpenses: {
+			{Keys: bson.D{{Key: "householdId", Value: 1}, {Key: "month", Value: 1}, {Key: "date", Value: -1}}},
 		},
 	}
 	for collection, models := range indexes {

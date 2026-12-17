@@ -249,6 +249,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/v1/budget/months/{month}", s.budgetOnly(s.getBudgetMonth))
 	mux.HandleFunc("PUT /api/v1/budget/months/{month}", s.budgetOnly(s.updateBudgetMonth))
 	mux.HandleFunc("DELETE /api/v1/budget/months/{month}", s.budgetOnly(s.deleteBudgetMonth))
+	mux.HandleFunc("GET /api/v1/budget/months/{month}/expenses", s.budgetOnly(s.listBudgetExpenses))
+	mux.HandleFunc("POST /api/v1/budget/months/{month}/expenses", s.budgetOnly(s.createBudgetExpense))
+	mux.HandleFunc("PATCH /api/v1/budget/months/{month}/expenses/{expenseId}", s.budgetOnly(s.updateBudgetExpense))
+	mux.HandleFunc("DELETE /api/v1/budget/months/{month}/expenses/{expenseId}", s.budgetOnly(s.deleteBudgetExpense))
 
 	mux.HandleFunc("GET /api/v1/admin/users", s.adminOnly(s.adminUsers))
 	mux.HandleFunc("PATCH /api/v1/admin/users/{userId}", s.adminOnly(s.adminUpdateUser))
