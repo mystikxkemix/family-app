@@ -485,6 +485,8 @@ enum BudgetPayment: String, Codable, CaseIterable, Identifiable, Sendable {
 struct BudgetMonthSummary: Codable, Identifiable, Hashable, Sendable {
     let month: String
     let total: Int64
+    /// Sum of the month's spending entries.
+    let spent: Int64?
     let members: [BudgetSummaryMember]
 
     var id: String { month }
@@ -542,6 +544,36 @@ struct BudgetResults: Codable, Hashable, Sendable {
     let card: Int64
     let transfer: Int64
     let savings: Int64
+    /// Real spending of the month (issue #20). Optional: older servers do not send it.
+    let spending: BudgetSpending?
+}
+
+/// What was really spent in a month. Only "card" lines track spending.
+struct BudgetSpending: Codable, Hashable, Sendable {
+    /// Sum spent on each tracked line, by line id (0 when nothing).
+    let lines: [String: Int64]
+    /// Entries that fit no tracked line (no line, a deleted line, a line not paid by card).
+    let other: Int64
+    /// All entries, "other" included.
+    let total: Int64
+    /// Sum of the monthly parts of the tracked lines.
+    let planned: Int64
+    let count: Int
+}
+
+/// One spending entry (GET budget/months/{month}/expenses).
+struct BudgetExpense: Codable, Identifiable, Hashable, Sendable {
+    let id: String
+    let month: String
+    /// A line of the month, or "" for "Other".
+    let lineId: String
+    let amount: Int64
+    /// "YYYY-MM-DD".
+    let date: String
+    let label: String
+    let createdBy: String
+    /// Empty when the author left the household.
+    let createdByName: String
 }
 
 /// A full month (GET budget/months/{month}).

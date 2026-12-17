@@ -1355,9 +1355,142 @@ input[aria-invalid='true'] {
   min-width: 140px;
 }
 
+/* Real spending (issue #20): "Spent" cells, bars, the Spending section. */
+.spent {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 130px;
+}
+
+.spent-text {
+  font-variant-numeric: tabular-nums;
+}
+
+.spent-link {
+  padding: 0;
+  border: none;
+  border-bottom: 1px dashed var(--muted);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.spent-bar {
+  height: 5px;
+  border-radius: 3px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.spent-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.spent-bar.warn > span {
+  background: var(--warning);
+}
+
+.spent-bar.over > span {
+  background: var(--danger);
+}
+
+.over-text {
+  color: var(--danger);
+}
+
+.warn-text {
+  color: var(--warning);
+}
+
+.budget-spending-card {
+  border-color: var(--accent);
+}
+
+.budget-spending-card .spent-bar {
+  margin-top: 10px;
+}
+
+.budget-spending-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 4px 0;
+}
+
+.budget-spending-title h2 {
+  margin: 0;
+}
+
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border: none;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.budget-spending {
+  overflow: hidden;
+}
+
+.budget-spending-form {
+  display: grid;
+  grid-template-columns: 150px 180px 1fr 130px auto;
+  gap: 8px;
+  align-items: end;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.budget-spending-form .field {
+  margin: 0;
+}
+
+.budget-spending-form input,
+.budget-spending-form select {
+  width: 100%;
+  /* Same height for date, select and text inputs, so the labels line up. */
+  height: 42px;
+}
+
+.budget-entries td {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+.budget-entries .euro-input {
+  width: 100px;
+}
+
+.budget-entry-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  padding-right: 14px;
+}
+
 @media (max-width: 760px) {
   .budget-savebar {
     bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + 8px);
+  }
+
+  .budget-spending-form {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .budget-spending-form .field:nth-of-type(3) {
+    grid-column: 1 / -1;
   }
 
   .budget-member-row {

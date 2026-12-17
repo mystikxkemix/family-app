@@ -495,6 +495,38 @@ export interface BudgetResults {
   card: number;
   transfer: number;
   savings: number;
+  /** Real spending of the month. Only in the server numbers (not in the preview of a draft). */
+  spending?: BudgetSpending;
+}
+
+/** What was really spent in a month. Only "card" lines track spending. */
+export interface BudgetSpending {
+  /** Sum spent on each tracked line, by line id (0 when nothing). */
+  lines: Record<string, number>;
+  /** Entries that fit no tracked line (no line, a deleted line, a line not paid by card). */
+  other: number;
+  /** All entries, "other" included. */
+  total: number;
+  /** Sum of the monthly parts of the tracked lines. */
+  planned: number;
+  count: number;
+}
+
+/** One spending entry (GET budget/months/{month}/expenses). */
+export interface BudgetExpense {
+  id: string;
+  month: string;
+  /** A line of the month, or "" for "Other". */
+  lineId: string;
+  amount: number;
+  /** "YYYY-MM-DD". */
+  date: string;
+  label: string;
+  createdBy: string;
+  /** Empty when the author left the household. */
+  createdByName: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 /** GET/PUT budget/months/{month}. */
@@ -514,5 +546,7 @@ export interface BudgetMonth {
 export interface BudgetSummary {
   month: string;
   total: number;
+  /** Sum of the month's spending entries. */
+  spent: number;
   members: { userId: string; displayName: string; transfer: number }[];
 }

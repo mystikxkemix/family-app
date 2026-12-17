@@ -41,6 +41,36 @@
         }
       }
     },
+    "%@ of %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ sur %2$@"
+          }
+        }
+      }
+    },
+    "%@ over": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ de trop"
+          }
+        }
+      }
+    },
+    "%@ this month": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ce mois-ci"
+          }
+        }
+      }
+    },
     "%@ · %lld ms": {
       "localizations": {
         "fr": {
@@ -51,12 +81,62 @@
         }
       }
     },
+    "%@ → %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ → %2$@"
+          }
+        }
+      }
+    },
     "%@/10 · %@ votes": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "%1$@/10 · %2$@ votes"
+          }
+        }
+      }
+    },
+    "%lld entries": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld entry"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld entries"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld dépense"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld dépenses"
+                }
+              }
+            }
           }
         }
       }
@@ -327,6 +407,16 @@
         }
       }
     },
+    "Add spending": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter une dépense"
+          }
+        }
+      }
+    },
     "Add to my calendar": {
       "localizations": {
         "fr": {
@@ -537,6 +627,16 @@
         }
       }
     },
+    "Card expenses only. Tap a line to see its entries.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dépenses par carte seulement. Touchez un poste pour voir ses dépenses."
+          }
+        }
+      }
+    },
     "Card spending": {
       "localizations": {
         "fr": {
@@ -677,6 +777,16 @@
         }
       }
     },
+    "Date": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Date"
+          }
+        }
+      }
+    },
     "Delete": {
       "localizations": {
         "fr": {
@@ -703,6 +813,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Supprimer ce mois ?"
+          }
+        }
+      }
+    },
+    "Deleted line": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poste supprimé"
           }
         }
       }
@@ -907,6 +1027,16 @@
         }
       }
     },
+    "Edit spending": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifier la dépense"
+          }
+        }
+      }
+    },
     "Emoji (optional)": {
       "localizations": {
         "fr": {
@@ -943,6 +1073,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fin"
+          }
+        }
+      }
+    },
+    "Entries": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dépenses"
           }
         }
       }
@@ -1013,6 +1153,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Par sécurité, choisissez votre propre mot de passe avant de commencer."
+          }
+        }
+      }
+    },
+    "Former member": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ancien membre"
           }
         }
       }
@@ -1157,6 +1307,16 @@
         }
       }
     },
+    "Label": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Libellé"
+          }
+        }
+      }
+    },
     "Left": {
       "localizations": {
         "fr": {
@@ -1183,6 +1343,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Médiathèque"
+          }
+        }
+      }
+    },
+    "Line": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poste"
           }
         }
       }
@@ -1387,12 +1557,32 @@
         }
       }
     },
+    "No card expense yet. Set an expense's payment to Card to follow its spending.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune dépense par carte. Choisissez le paiement Carte pour une dépense afin de suivre ce qui est dépensé."
+          }
+        }
+      }
+    },
     "No details yet": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Pas encore de détails"
+          }
+        }
+      }
+    },
+    "No label": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sans libellé"
           }
         }
       }
@@ -1433,6 +1623,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aucun lieu"
+          }
+        }
+      }
+    },
+    "No spending yet this month.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune dépense ce mois-ci."
           }
         }
       }
@@ -1643,6 +1843,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ouvrir le site"
+          }
+        }
+      }
+    },
+    "Optional": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Facultatif"
           }
         }
       }
@@ -1897,6 +2107,16 @@
         }
       }
     },
+    "Saved at once, for everyone who sees the budget. The month draft is kept.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistré tout de suite, pour tous ceux qui voient le budget. Les modifications du mois sont gardées."
+          }
+        }
+      }
+    },
     "Savings": {
       "localizations": {
         "fr": {
@@ -2057,6 +2277,26 @@
         }
       }
     },
+    "Spending": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dépenses réelles"
+          }
+        }
+      }
+    },
+    "Spent": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dépensé"
+          }
+        }
+      }
+    },
     "Split": {
       "localizations": {
         "fr": {
@@ -2123,6 +2363,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Série"
+          }
+        }
+      }
+    },
+    "Tap to edit. Swipe to delete.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touchez pour modifier. Balayez pour supprimer."
           }
         }
       }
@@ -2397,6 +2647,16 @@
         }
       }
     },
+    "Total spent": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total dépensé"
+          }
+        }
+      }
+    },
     "Trailer": {
       "localizations": {
         "fr": {
@@ -2633,6 +2893,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Votre session a expiré. Reconnectez-vous."
+          }
+        }
+      }
+    },
+    "added by %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ajouté par %@"
           }
         }
       }

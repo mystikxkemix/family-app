@@ -78,6 +78,8 @@ type budgetResults struct {
 	Card     int64 `json:"card"`
 	Transfer int64 `json:"transfer"`
 	Savings  int64 `json:"savings"`
+	// Spending is what was really spent this month (issue #20).
+	Spending budgetSpending `json:"spending"`
 }
 
 // budgetMonthView is the full month answered by the API.
@@ -174,16 +176,37 @@ func computeBudget(month store.BudgetMonth) budgetResults {
 	return results
 }
 
-// view adds the names and the results to a month.
-func (s *Server) budgetView(r *http.Request, caller principal, month store.BudgetMonth) (budgetMonthView, error) {
-	users, err := s.store.HouseholdMembers(r.Context(), caller.HouseholdID)
+// householdNames returns the display name of each user of the household.
+func (s *Server) householdNames(r *http.Request, householdID bson.ObjectID) (map[bson.ObjectID]string, error) {
+	users, err := s.store.HouseholdMembers(r.Context(), householdID)
 	if err != nil {
-		return budgetMonthView{}, err
+		return nil, err
 	}
 	names := make(map[bson.ObjectID]string, len(users))
 	for _, user := range users {
 		names[user.ID] = user.DisplayName
 	}
+	return names, nil
+}
+
+// budgetView adds the names, the results and the spending to a month.
+func (s *Server) budgetView(r *http.Request, caller principal, month store.BudgetMonth) (budgetMonthView, error) {
+	names, err := s.householdNames(r, caller.HouseholdID)
+	if err != nil {
+		return budgetMonthView{}, err
+	}
+	spending, err := s.store.BudgetSpending(r.Context(), caller.HouseholdID, month.Month)
+	if err != nil {
+		return budgetMonthView{}, err
+	}
+	view := newBudgetView(month, names)
+	view.Results.Spending = computeSpending(month, view.Results, spending)
+	return view, nil
+}
+
+// newBudgetView adds the names and the computed numbers (without the spending)
+// to a month.
+func newBudgetView(month store.BudgetMonth, names map[bson.ObjectID]string) budgetMonthView {
 	view := budgetMonthView{
 		Month:     month.Month,
 		Members:   make([]budgetMemberView, 0, len(month.Members)),
@@ -201,7 +224,7 @@ func (s *Server) budgetView(r *http.Request, caller principal, month store.Budge
 		name, found := names[member.UserID]
 		view.Members = append(view.Members, budgetMemberView{BudgetMember: member, DisplayName: name, Former: !found})
 	}
-	return view, nil
+	return view
 }
 
 // --- Validation ----------------------------------------------------------------------
@@ -317,8 +340,10 @@ func checkAmount(field string, amount int64) error {
 
 // budgetSummary is one row of the months list.
 type budgetSummary struct {
-	Month   string                `json:"month"`
-	Total   int64                 `json:"total"`
+	Month string `json:"month"`
+	Total int64  `json:"total"`
+	// Spent is the sum of the month's spending entries.
+	Spent   int64                 `json:"spent"`
 	Members []budgetSummaryMember `json:"members"`
 }
 
@@ -333,13 +358,18 @@ func (s *Server) listBudgetMonths(w http.ResponseWriter, r *http.Request, caller
 	if err != nil {
 		return err
 	}
+	names, err := s.householdNames(r, caller.HouseholdID)
+	if err != nil {
+		return err
+	}
+	spent, err := s.store.BudgetSpentByMonth(r.Context(), caller.HouseholdID)
+	if err != nil {
+		return err
+	}
 	summaries := make([]budgetSummary, 0, len(months))
 	for _, month := range months {
-		view, err := s.budgetView(r, caller, month)
-		if err != nil {
-			return err
-		}
-		summary := budgetSummary{Month: month.Month, Total: view.Results.Total, Members: make([]budgetSummaryMember, 0, len(view.Members))}
+		view := newBudgetView(month, names)
+		summary := budgetSummary{Month: month.Month, Total: view.Results.Total, Spent: spent[month.Month], Members: make([]budgetSummaryMember, 0, len(view.Members))}
 		for i, member := range view.Members {
 			summary.Members = append(summary.Members, budgetSummaryMember{UserID: member.UserID, DisplayName: member.DisplayName, Transfer: view.Results.Members[i].Transfer})
 		}

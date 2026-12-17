@@ -19,7 +19,7 @@ sends a push notification to the other members.
 | Library sync | Each movie and show shows where it is: in Jellyfin, downloading (with progress), stuck, downloaded, or wanted by Radarr/Sonarr. Titles in Radarr/Sonarr are added to the watchlist as To watch. When a title you sent to download arrives in Jellyfin, everyone gets a push. The queue is checked every 5 minutes while something downloads. Radarr and Sonarr are only read (except "Search again"). |
 | Places | Restaurants, bars, activities to try. Who wants to go, "tried" with a 1-5 rating, open in Maps. |
 | Events | Upcoming events grouped by day, with time, place and notes. "Add to my calendar" puts one in the iPhone calendar. |
-| Budget | One page per month: salaries, split ratio, and a budget for each type of shared expense (monthly, quarterly, yearly...). The app computes each person's monthly transfer (rounded up to the next €10) and what they keep, with totals for card, transfers and savings. A new month copies the previous one. Only accounts allowed by an admin see it. |
+| Budget | One page per month: salaries, split ratio, and a budget for each type of shared expense (monthly, quarterly, yearly...). The app computes each person's monthly transfer (rounded up to the next €10) and what they keep, with totals for card, transfers and savings. A new month copies the previous one. You can log real card spending and see it against each line. Only accounts allowed by an admin see it. |
 | Household | Invite a person with a one-time code. Rename the household. |
 | Push | A notification when someone else adds a list, an item, a title or an event. Ten groceries added in a row give one notification, not ten. |
 
