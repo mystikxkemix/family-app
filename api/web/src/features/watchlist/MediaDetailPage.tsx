@@ -13,6 +13,7 @@ import { MediaEditor } from './MediaEditor';
 import { MediaSearch } from './MediaSearch';
 import { LibraryBlock } from './Library';
 import { Poster } from './Poster';
+import { jellyfinLink, SeenLine, watchedFromJellyfin } from './Seen';
 import { ReleasesDialog } from './ReleasesDialog';
 
 /** What the details call answered. */
@@ -137,6 +138,7 @@ export function MediaDetailPage({ mediaId }: { mediaId: string }) {
   const showLibrary = hasLibrary || integrations.jellyfin || integrations.prowlarr || Boolean(library || media.jellyfin);
   const interested = media.interestedUserIds.includes(me.user.id);
   const info = details.kind === 'ready' ? details.details : undefined;
+  const openInJellyfin = jellyfinLink(media, integrations.jellyfinUrl);
   const releaseQuery = media.kind === 'movie' && media.year ? `${media.title} ${media.year}` : media.title;
 
   return (
@@ -236,6 +238,12 @@ export function MediaDetailPage({ mediaId }: { mediaId: string }) {
           onChange={(status) => update({ status })}
           options={mediaStatuses.map((value) => ({ value, label: t(`status.${value}`) }))}
         />
+        {watchedFromJellyfin(media) && (
+          <span className="muted small" data-testid="status-from-jellyfin">
+            {t('status.watched')} · {t('seen.fromJellyfin')}
+          </span>
+        )}
+        <SeenLine seen={media.seen} />
         <div className="interest-row">
           <button
             type="button"
@@ -274,8 +282,13 @@ export function MediaDetailPage({ mediaId }: { mediaId: string }) {
                 {errorText(refreshError)}
               </p>
             )}
-            {(canDownload || canSearchAgain || integrations.prowlarr) && (
+            {(canDownload || canSearchAgain || integrations.prowlarr || openInJellyfin) && (
               <div className="tool-buttons">
+                {openInJellyfin && (
+                  <a className="button" href={openInJellyfin} target="_blank" rel="noopener noreferrer" data-testid="open-in-jellyfin">
+                    <Icon name="play" size={18} /> {t('seen.openJellyfin')}
+                  </a>
+                )}
                 {canDownload && (
                   <button type="button" className="button" onClick={download}>
                     <Icon name="download" size={18} /> {media.kind === 'movie' ? t('wl.downloadRadarr') : t('wl.downloadSonarr')}

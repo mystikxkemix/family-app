@@ -30,6 +30,7 @@ const paths: Record<string, string> = {
   film: 'M4 5h16v14H4zM8 5v14M16 5v14M4 9h4M4 15h4M16 9h4M16 15h4',
   tv: 'M3 7h18v11H3zM8 21h8M8 3l4 4 4-4',
   play: 'M7 5l12 7-12 7z',
+  history: 'M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4M12 8v4l3 2',
 };
 
 export type IconName = keyof typeof paths;

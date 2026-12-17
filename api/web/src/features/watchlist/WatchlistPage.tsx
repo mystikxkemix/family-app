@@ -11,6 +11,8 @@ import { InterestLine } from '../../components/InterestLine';
 import { MediaEditor } from './MediaEditor';
 import { hasLibraryBadge, isDownloading, LibraryBadge } from './Library';
 import { Poster } from './Poster';
+import { ForYou } from './ForYou';
+import { SeenLine, watchedFromJellyfin } from './Seen';
 
 /** The status tabs, plus "Downloading" (any status, download running or stuck). */
 type WatchlistFilter = MediaStatus | 'downloading';
@@ -68,6 +70,7 @@ export function WatchlistPage() {
           </>
         }
       />
+      <ForYou onAdded={items.reload} />
       <Segmented
         label={t('wl.title')}
         value={filter}
@@ -95,8 +98,14 @@ export function WatchlistPage() {
                   </strong>
                   {media.note && <span className="muted small clamp">{media.note}</span>}
                   <InterestLine userIds={media.interestedUserIds} />
-                  {(hasLibraryBadge(media) || (!media.library && media.downloadRequestedAt)) && (
+                  <SeenLine seen={media.seen} />
+                  {(hasLibraryBadge(media) || (!media.library && media.downloadRequestedAt) || watchedFromJellyfin(media)) && (
                     <span className="badges">
+                      {watchedFromJellyfin(media) && (
+                        <span className="badge" data-testid="status-from-jellyfin">
+                          {t('status.watched')} · {t('seen.fromJellyfin')}
+                        </span>
+                      )}
                       <LibraryBadge media={media} />
                       {/* Before the first library sync, the request is all we know. */}
                       {!media.library && media.downloadRequestedAt && (

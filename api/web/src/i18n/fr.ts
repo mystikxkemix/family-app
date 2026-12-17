@@ -526,4 +526,35 @@ export const fr: Record<MessageKey, string> = {
   'meals.createListFirst': 'Créez d’abord une liste',
   'meals.list': 'Liste',
   'meals.deleteConfirm': 'Supprimer la recette « {name} » ? Les repas prévus restent en texte libre.',
+
+  'nav.history': 'Historique',
+
+  'seen.by': 'Vu par {names}',
+  'seen.fromJellyfin': 'depuis Jellyfin',
+  'seen.openJellyfin': 'Ouvrir dans Jellyfin',
+
+  'forYou.title': 'Pour vous',
+  'forYou.because': 'Parce que vous avez regardé {title}',
+  'forYou.notSeen': 'Sur Jellyfin, pas encore vu',
+  'forYou.dismiss': 'Pas intéressé',
+
+  'history.title': 'Historique',
+  'history.all': 'Tous',
+  'history.together': 'Ensemble',
+  'history.movies': 'Films',
+  'history.shows': 'Séries',
+  'history.who': 'Qui',
+  'history.kind': 'Type',
+  'history.noDate': 'Date inconnue',
+  'history.episodes.one': '{count} épisode',
+  'history.episodes.other': '{count} épisodes',
+  'history.emptyTitle': 'Rien de regardé pour le moment',
+  'history.emptyBody': 'Un admin lie chaque personne à son compte Jellyfin.',
+
+  'admin.jellyfinMembers': 'Compte Jellyfin de chaque personne',
+  'admin.jellyfinMembersHint': 'L\'historique et « Vu par » de chaque personne viennent de son propre compte Jellyfin.',
+  'admin.jellyfinNotLinked': 'Non lié',
+  'admin.jellyfinHistoryCounts': 'Historique : {members} personnes, {viewings} visionnages lus, {library} titres dans la bibliothèque, {watched} marqués vus.',
+  'admin.jellyfinPublicUrl': 'Adresse publique (facultatif)',
+  'admin.jellyfinPublicUrlHint': 'Adresse pour ouvrir Jellyfin depuis un téléphone ou un navigateur, si elle est différente.',
 };

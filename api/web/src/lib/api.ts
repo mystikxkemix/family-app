@@ -3,7 +3,7 @@
 // X-Requested-With header, which the API requires for cookie-authenticated
 // calls (a cross-site form cannot set it, so this blocks CSRF).
 
-import type { BulkItemsResult, Meal, MealSlot, Recipe } from './types';
+import type { BulkItemsResult, HistoryEntry, JellyfinMember, Meal, MealSlot, MediaKind, Recipe, Suggestion } from './types';
 
 /** An error answered by the API, with its stable code (see err.* texts). */
 export class ApiError extends Error {
@@ -116,3 +116,23 @@ export interface MealBody {
   title?: string;
   note?: string;
 }
+
+/** Filters of GET history: a member id or "together", a kind, and days (YYYY-MM-DD). */
+export interface HistoryQuery {
+  member?: string;
+  kind?: MediaKind;
+  from?: string;
+  to?: string;
+}
+
+/** Jellyfin history, suggestions and the member links (admin). */
+export const jellyfinApi = {
+  /** Sends the browser time zone: it decides the days and "together". */
+  history: (query: HistoryQuery = {}) =>
+    api.get<HistoryEntry[]>('history', { ...query, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }),
+  suggestions: () => api.get<Suggestion[]>('suggestions'),
+  dismissSuggestion: (suggestion: Suggestion) => api.post<void>(`suggestions/${suggestion.kind}/${suggestion.tmdbId}/dismiss`),
+  members: () => api.get<JellyfinMember[]>('admin/jellyfin/members'),
+  /** Only the changed members: user id -> Jellyfin user id ("" removes the link). */
+  setMembers: (members: Record<string, string>) => api.put<JellyfinMember[]>('admin/jellyfin/members', { members }),
+};

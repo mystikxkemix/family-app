@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useI18n } from '../../i18n';
-import { ApiError, api } from '../../lib/api';
+import { ApiError, api, jellyfinApi } from '../../lib/api';
 import { formatRelative } from '../../lib/format';
-import type { JellyfinState, JellyfinUser, LibraryAdminState, LibraryTool, LibraryToolState, ToolSyncResult } from '../../lib/types';
+import type { JellyfinMember, JellyfinState, JellyfinUser, LibraryAdminState, LibraryTool, LibraryToolState, ToolSyncResult } from '../../lib/types';
 import { Field, Loading } from '../../components/ui';
 import type { AdminSettingsState, JellyfinDraft } from './SettingsSections';
 
@@ -26,6 +26,7 @@ export function LibrarySyncSection({ settings }: { settings: AdminSettingsState 
   const { draft, setDraft, save, test, busy } = settings;
   const [state, setState] = useState<LibraryAdminState>();
   const [users, setUsers] = useState<JellyfinUser[]>();
+  const [members, setMembers] = useState<JellyfinMember[]>();
   const [error, setError] = useState<string>();
   const [info, setInfo] = useState<string>();
   const [syncing, setSyncing] = useState(false);
@@ -36,6 +37,7 @@ export function LibrarySyncSection({ settings }: { settings: AdminSettingsState 
       const next = await api.get<LibraryAdminState>('admin/library');
       setState(next);
       setUsers(next.jellyfin.configured ? await api.get<JellyfinUser[]>('admin/jellyfin/users') : undefined);
+      setMembers(next.jellyfin.configured ? await jellyfinApi.members() : undefined);
     } catch (failure) {
       setError(messageOf(failure));
     }
@@ -73,6 +75,15 @@ export function LibrarySyncSection({ settings }: { settings: AdminSettingsState 
     }
   };
 
+  const saveMembers = async (links: Record<string, string>) => {
+    setError(undefined);
+    try {
+      setMembers(await jellyfinApi.setMembers(links));
+    } catch (failure) {
+      setError(messageOf(failure));
+    }
+  };
+
   const syncNow = async () => {
     setSyncing(true);
     setError(undefined);
@@ -96,6 +107,8 @@ export function LibrarySyncSection({ settings }: { settings: AdminSettingsState 
   const jellyfin = state?.jellyfin;
   const jellyfinLast = last?.jellyfin ?? jellyfin?.lastSync;
   const when = (at: string) => formatRelative(new Date(at), locale);
+  const anyMemberLinked = (members ?? []).some((member) => member.jellyfinUserId !== '');
+  const history = jellyfinLast?.history;
 
   return (
     <>
@@ -112,6 +125,15 @@ export function LibrarySyncSection({ settings }: { settings: AdminSettingsState 
                 value={draft.jellyfin.url}
                 onChange={(e) => update({ url: e.target.value })}
                 placeholder="http://host.docker.internal:8096"
+                inputMode="url"
+                autoCapitalize="none"
+              />
+            </Field>
+            <Field label={t('admin.jellyfinPublicUrl')} hint={t('admin.jellyfinPublicUrlHint')}>
+              <input
+                value={draft.jellyfin.publicUrl}
+                onChange={(e) => update({ publicUrl: e.target.value })}
+                placeholder="https://jellyfin.example.com"
                 inputMode="url"
                 autoCapitalize="none"
               />
@@ -146,18 +168,31 @@ export function LibrarySyncSection({ settings }: { settings: AdminSettingsState 
                 </select>
               </Field>
             )}
+            {jellyfin?.configured && members && users && (
+              <MemberLinks members={members} users={users} onSave={(links) => void saveMembers(links)} />
+            )}
           </fieldset>
         )}
 
         {!state && !error && <Loading />}
         {state && (
           <>
+            {history && (
+              <p className="muted small" data-testid="library-sync-history">
+                {t('admin.jellyfinHistoryCounts', {
+                  members: history.members,
+                  viewings: history.viewings,
+                  library: history.library,
+                  watched: history.markedWatched,
+                })}
+              </p>
+            )}
             <ul className="sync-list" data-testid="library-sync-tools">
               <li data-testid="library-sync-jellyfin">
                 <strong>Jellyfin</strong>
                 {!jellyfin?.configured ? (
                   <span className="muted small">{t('admin.libraryNotSetUp')}</span>
-                ) : !jellyfin.jellyfinUserId ? (
+                ) : !jellyfin.jellyfinUserId && !anyMemberLinked ? (
                   <span className="muted small">{t('admin.libraryNoJellyfinUser')}</span>
                 ) : !jellyfinLast ? (
                   <span className="muted small">{t('admin.libraryNoSyncYet')}</span>
@@ -200,6 +235,55 @@ export function LibrarySyncSection({ settings }: { settings: AdminSettingsState 
         {error && <p className="warning">{error}</p>}
       </div>
     </>
+  );
+}
+
+/** One Jellyfin account per person; Save sends only the changed rows. */
+function MemberLinks({
+  members,
+  users,
+  onSave,
+}: {
+  members: JellyfinMember[];
+  users: JellyfinUser[];
+  onSave: (links: Record<string, string>) => void;
+}) {
+  const { t } = useI18n();
+  const [choices, setChoices] = useState<Record<string, string>>({});
+  // A new list from the server (after a save) drops the local choices.
+  useEffect(() => setChoices({}), [members]);
+
+  const changed: Record<string, string> = {};
+  for (const member of members) {
+    const choice = choices[member.userId];
+    if (choice !== undefined && choice !== member.jellyfinUserId) changed[member.userId] = choice;
+  }
+
+  return (
+    <div className="member-links" data-testid="jellyfin-members">
+      <strong className="small">{t('admin.jellyfinMembers')}</strong>
+      <p className="muted small">{t('admin.jellyfinMembersHint')}</p>
+      {members.map((member) => (
+        <Field key={member.userId} label={member.displayName}>
+          <select
+            value={choices[member.userId] ?? member.jellyfinUserId}
+            onChange={(e) => setChoices((current) => ({ ...current, [member.userId]: e.target.value }))}
+          >
+            <option value="">{t('admin.jellyfinNotLinked')}</option>
+            {users.map((user) => (
+              <option key={user.id} value={user.id}>
+                {user.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+      ))}
+      <div className="actions-row">
+        <button type="button" className="button" onClick={() => onSave(changed)} disabled={Object.keys(changed).length === 0}>
+          {t('common.save')}
+        </button>
+      </div>
+    </div>
   );
 }
 

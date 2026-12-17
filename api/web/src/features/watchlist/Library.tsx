@@ -27,20 +27,28 @@ function formatTimeLeft(seconds: number, t: Translate): string {
   return t('library.days', { days: Math.floor(hours / 24), hours: hours % 24 });
 }
 
+/**
+ * True when the title is in our Jellyfin: the library state says so, or the
+ * API gave its Jellyfin item id. Before the first library sync, the Jellyfin
+ * link alone still tells "we have it".
+ */
+export function isInJellyfin(media: Media): boolean {
+  if (media.jellyfinItemId) return true;
+  return media.library ? media.library.state === 'inJellyfin' : Boolean(media.jellyfin?.available);
+}
+
 /** True when LibraryBadge shows something for this title. */
 export function hasLibraryBadge(media: Media): boolean {
+  if (isInJellyfin(media)) return true;
   const state = media.library?.state;
-  if (!media.library) return Boolean(media.jellyfin?.available);
-  return state === 'inJellyfin' || state === 'downloading' || state === 'downloadIssue' || state === 'downloaded';
+  return state === 'downloading' || state === 'downloadIssue' || state === 'downloaded';
 }
 
 /** Small badge of the watchlist list: ⬇︎ 42%, ⚠︎ or ✓. Nothing for the other states. */
 export function LibraryBadge({ media }: { media: Media }) {
   const { t } = useI18n();
   const library = media.library;
-  // Before the first library sync, the Jellyfin link alone still tells "we have it".
-  const inJellyfin = library ? library.state === 'inJellyfin' : media.jellyfin?.available;
-  if (inJellyfin) {
+  if (isInJellyfin(media)) {
     return (
       <span className="badge accent" data-testid="library-badge">
         ✓ {t('wl.onJellyfin')}
@@ -90,7 +98,7 @@ export function LibraryBlock({
   const { t, locale } = useI18n();
   const library = media.library;
   const toolName = media.kind === 'movie' ? 'Radarr' : 'Sonarr';
-  const inJellyfin = library ? library.state === 'inJellyfin' : Boolean(media.jellyfin?.available);
+  const inJellyfin = isInJellyfin(media);
   const showJellyfin = hasJellyfin || Boolean(media.jellyfin);
 
   if (!showJellyfin && !hasTool && !library) return null;

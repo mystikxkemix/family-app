@@ -23,7 +23,8 @@ ios/                      SwiftUI app, XcodeGen (project.yml), iOS 18+, Swift 6
 Everything shared belongs to a **household** and every query filters on
 `householdId` (`scoped()` helper). Collections: `households`, `users`,
 `sessions`, `invites`, `devices`, `lists`, `list_items`, `media`, `places`,
-`events`, `login_failures`, `budget_months`, `budget_expenses`, `gifts`, `recipes`, `meals`, `projects`, `tasks`. IDs are Mongo ObjectIDs (hex strings in JSON). Indexes are created at
+`events`, `login_failures`, `budget_months`, `budget_expenses`, `gifts`, `recipes`,
+`meals`, `projects`, `tasks`, `viewings`, `library`, `dismissed_suggestions`. IDs are Mongo ObjectIDs (hex strings in JSON). Indexes are created at
 start in `store.ensureIndexes`; TTL indexes expire sessions and invites.
 
 User flags: `mustChangePassword` (blocks everything except profile, password,
@@ -107,6 +108,39 @@ logout, push devices), `isAdmin` (admin section of the website) and
 - A Go binary built on this Mac may get "no route to host" to LAN addresses
   (macOS Local Network privacy), while curl works: check the real Jellyfin
   with curl, not with `go run`.
+
+## Jellyfin history and suggestions (issue #6)
+
+- Each person can be linked to their own Jellyfin account:
+  `users.jellyfinUserId`, set with `GET/PUT /admin/jellyfin/members` (body
+  `{"members": {"<userId>": "<jellyfinUserId or empty>"}}`). Changing or
+  removing a link deletes that person's viewings and resets
+  `users.jellyfinHistoryAt`. The household account (#17) is kept as it is.
+- `internal/api/history.go` runs inside the Jellyfin sync, after the
+  household part: `jellyfin.Client.History` reads each member's played items.
+  First read = all played items; next reads use `MinDateLastSavedForUser`
+  (`jellyfinHistoryAt` minus 2 minutes). Played state comes from `UserData`
+  (`Played`, `PlayCount`, `LastPlayedDate`). No Playback Reporting plugin.
+- `viewings`: one document per household + user + Jellyfin item (show = one
+  document with `episodesSeen`, first and last episode dates). `library`: all
+  movies and shows of the Jellyfin library (read with the household account,
+  else the first linked member), replaced at each sync.
+- Watchlist items get `seen` (who, play count, last date) and
+  `jellyfinItemId`, computed at read time by `decorateMedia` (match by
+  TMDB/TVDB/IMDb id, never by title). Auto Watched: when every interested
+  person has played a title, it moves to Watched once (`statusSetBy:
+  jellyfin`, `seenByAllAt` stops it from firing again).
+- `GET /history?member=<id>|together&kind=&from=&to=&tz=`: entries grouped by
+  Jellyfin item with their viewers. "Together" = at least two people played it
+  the same day in `tz` (IANA, default UTC; `time/tzdata` is embedded).
+- `GET /suggestions` (max 10): TMDB recommendations of the 5 last watched
+  titles (rating >= 6.5, >= 50 votes, cached 12 h in memory) mixed with
+  library titles nobody played, ranked by the household's top 3 genres. Seen,
+  watchlist and dismissed titles are left out.
+  `POST /suggestions/{kind}/{tmdbId}/dismiss` stores the "Not interested" in
+  `dismissed_suggestions` for the whole household.
+- Optional `jellyfin.publicUrl` setting: the address phones and browsers use
+  for "Open in Jellyfin" (`me.integrations.jellyfinUrl`).
 
 ## Library sync (Radarr, Sonarr, Jellyfin)
 
