@@ -22,10 +22,13 @@ Workflow, statuses, project number and IDs: CLAUDE.md ("Project management"). Al
 3. Read the code it touches (`.claude/docs/architecture.md` first). Challenge
    the idea when it conflicts with the app (security, privacy, complexity):
    say so in the design.
-4. Post the design as ONE issue comment (`gh issue comment <n> --body-file`),
+4. Make mockups of the main screens (2 to 4), **mobile and desktop**. See
+   "Mockups" below.
+5. Post the design as ONE issue comment (`gh issue comment <n> --body-file`),
    in simple English, with these parts:
    - **Goal**: one or two sentences.
    - **What the user sees**: iPhone and website, screen by screen.
+   - **Mockups**: the mobile and desktop images of each main screen.
    - **API**: new/changed endpoints with request/response JSON, error codes.
    - **Data**: new collections/fields, indexes, migration of old documents.
    - **Push**: new notifications and their `push.*` keys (EN + FR text).
@@ -33,10 +36,31 @@ Workflow, statuses, project number and IDs: CLAUDE.md ("Project management"). Al
    - **Tests**: API tests, UI test steps.
    - **Size**: S / M / L, and what can be cut for a first version.
    - **Questions for Mike**: numbered, each with a recommended answer.
-5. Add area labels (`api`, `ios`, `web`, `infra`), move the item to
+6. Add area labels (`api`, `ios`, `web`, `infra`), move the item to
    **To validate**, and report the list of designed items with their links.
 
 Never start coding in this skill. Never move an item to Approved: Mike does.
+
+## Mockups
+
+- One static HTML file per screen (plain HTML + CSS, no build). Copy the real
+  look: styles in `api/web/src` for the website, SwiftUI views in `ios/` for
+  the phone. Fake data only ("Alex", "Sam", example values).
+- Screenshot with headless Chrome, mobile 390x844 and desktop 1440x900:
+
+  ```sh
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new \
+    --hide-scrollbars --force-device-scale-factor=2 --window-size=390,844 \
+    --screenshot=mobile-<screen>.png file://$PWD/<screen>.html
+  ```
+
+  Downscale with `sips -Z 1600`. Look at every image and fix what is broken.
+- Store HTML and PNGs on the orphan branch `design-mockups` (never merged), in
+  `issues/<n>/`: `mobile-<screen>.png`, `desktop-<screen>.png`. Use a worktree
+  (`family-app-wt/design-mockups`), `git pull --rebase` before the push, push
+  over HTTPS (see `.claude/docs/operations.md`).
+- Embed in the comment:
+  `![<screen> mobile](https://raw.githubusercontent.com/mystikxkemix/family-app/design-mockups/issues/<n>/mobile-<screen>.png)`.
 
 ## Move an item
 
