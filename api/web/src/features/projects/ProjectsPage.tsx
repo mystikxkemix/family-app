@@ -6,7 +6,7 @@ import type { Project } from '../../lib/types';
 import { useFeedback } from '../../components/Feedback';
 import { EmptyState, Field, IconButton, Loading, Modal, PageHeader } from '../../components/ui';
 
-export const defaultProjectEmoji = '🗂️';
+export const defaultProjectEmoji = '📋';
 
 export function projectTitle(project: Project): string {
   return `${project.emoji || defaultProjectEmoji} ${project.name}`;

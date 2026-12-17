@@ -44,6 +44,7 @@ final class FamilyAppUITests: XCTestCase {
         checkMeals()
         checkSettings()
         checkIPadLandscape()
+        checkProjects()
         checkFrenchTabs()
     }
 
@@ -94,6 +95,68 @@ final class FamilyAppUITests: XCTestCase {
         }
         XCTAssertTrue(app.staticTexts["2 left"].waitForExistence(timeout: 5), "list count not updated")
         snapshot("02-lists")
+    }
+
+    /// Lists tab > Projects: a project with three tasks, one done, one
+    /// blocked with a reason, then the counters in the projects list.
+    private func checkProjects() {
+        tab("Lists").tap()
+        let modePicker = app.segmentedControls["lists.mode"]
+        XCTAssertTrue(modePicker.waitForExistence(timeout: 5), "no Lists | Projects switch")
+        modePicker.buttons["Projects"].tap()
+        app.buttons["toolbar.add"].firstMatch.tap()
+        type("Bathroom repair", into: app.textFields["editor.name"])
+        app.buttons["editor.save"].tap()
+
+        let project = app.staticTexts["Bathroom repair"].firstMatch
+        XCTAssertTrue(project.waitForExistence(timeout: 10))
+        // On iPad the first project opens next to the list by itself.
+        if !isPad {
+            project.tap()
+        }
+
+        let addField = app.textFields["project.addTask"]
+        XCTAssertTrue(addField.waitForExistence(timeout: 5))
+        for task in ["Buy new tiles", "Paint the ceiling", "Measure the walls"] {
+            addField.tap()
+            addField.typeText(task + "\n")
+            XCTAssertTrue(app.staticTexts[task].waitForExistence(timeout: 5), "\(task) not added")
+        }
+
+        // Assign the only member to a task.
+        app.staticTexts["Buy new tiles"].tap()
+        let assignee = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "task.assignee.")).firstMatch
+        XCTAssertTrue(assignee.waitForExistence(timeout: 5), "edit sheet not opened")
+        assignee.tap()
+        app.buttons["task.save"].tap()
+
+        // One tap on the icon: To do -> Done.
+        app.buttons["task.status.Measure the walls"].tap()
+        XCTAssertTrue(app.staticTexts["Done"].waitForExistence(timeout: 5), "done task not moved")
+
+        // Blocked needs a reason: Save stays disabled until there is one.
+        app.staticTexts["Paint the ceiling"].tap()
+        let statusPicker = app.segmentedControls["task.statusPicker"]
+        XCTAssertTrue(statusPicker.waitForExistence(timeout: 5), "edit sheet not opened")
+        statusPicker.buttons["Blocked"].tap()
+        XCTAssertFalse(app.buttons["task.save"].isEnabled, "Save must be disabled without a reason")
+        type("waiting for the quote", into: app.textFields["task.blockedReason"])
+        XCTAssertTrue(app.buttons["task.save"].isEnabled)
+        snapshot("31-task-edit")
+        app.buttons["task.save"].tap()
+        XCTAssertTrue(app.staticTexts["Blocked: waiting for the quote"].waitForExistence(timeout: 5), "blocked reason not shown")
+        snapshot("32-project")
+
+        if !isPad {
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+        }
+        for counter in ["1 to do", "1 blocked", "1 done"] {
+            XCTAssertTrue(app.staticTexts[counter].waitForExistence(timeout: 5), "missing counter \(counter)")
+        }
+        snapshot("30-projects")
+
+        // Back to the lists, for the next steps.
+        modePicker.buttons["Lists"].tap()
     }
 
     private func checkWatchlist() {
