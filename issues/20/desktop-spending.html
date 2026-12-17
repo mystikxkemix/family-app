@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="web.css"><link rel="stylesheet" href="web-extra.css"><title>Budget spending - website</title></head>
+<body><div class="shell"><nav class="nav"><div class="brand"><span style="display:inline-block;width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#f26e57,#e64d6b)"></span>Family</div>
+<a>☑︎&nbsp; Lists</a><a>🍿&nbsp; Watchlist</a><a>🍴&nbsp; Places</a><a>📆&nbsp; Events</a><a class="active">€&nbsp;&nbsp; Budget</a><a>⚙︎&nbsp; Settings</a></nav>
+<main class="content"><section class="page budget-page">
+<div class="page-header"><h1>Budget</h1><div class="page-actions"><button class="button button-primary">＋ Add spending</button><button class="button">＋ New month</button></div></div>
+<div class="budget-month-bar"><select class="capitalize"><option>January 2027</option></select><button class="icon-button">🗑</button></div>
+<p class="muted small" style="margin:0 4px">Scrolled down to the new "Spending" section (under the expenses table).</p>
+<div style="display:flex;align-items:center;gap:10px;margin:10px 4px 0"><h2 class="section-title" style="margin:0">Spending</h2><span class="filter-chip">Food · €410 of €600 ✕</span></div>
+<div class="card budget-lines" style="padding-bottom:6px">
+  <div class="budget-spending-form">
+    <label class="field"><span class="field-label">Date</span><input type="text" value="14/01/2027"></label>
+    <label class="field"><span class="field-label">Line</span><select><option>Food</option></select></label>
+    <label class="field"><span class="field-label">Label</span><input type="text" placeholder="Market, fuel station..." value=""></label>
+    <label class="field"><span class="field-label">Amount</span><input type="text" value="41.50 €"></label>
+    <button class="button button-primary">Add</button>
+  </div>
+  <div class="budget-table-wrap"><table class="budget-table">
+  <thead><tr><th>Date</th><th>Line</th><th>Label</th><th class="number">Amount</th><th>Added by</th><th></th></tr></thead>
+  <tbody>
+  <tr><td>Thu 14 Jan</td><td>Food</td><td>Market</td><td class="number">€41.50</td><td class="muted">Alex</td><td>✎ &nbsp;🗑</td></tr>
+  <tr><td>Sat 9 Jan</td><td>Food</td><td>Supermarket</td><td class="number">€126.30</td><td class="muted">Sam</td><td>✎ &nbsp;🗑</td></tr>
+  <tr><td>Fri 8 Jan</td><td>Food</td><td>Bakery</td><td class="number">€12.20</td><td class="muted">Sam</td><td>✎ &nbsp;🗑</td></tr>
+  <tr><td>Sat 2 Jan</td><td>Food</td><td>Supermarket</td><td class="number">€188.00</td><td class="muted">Alex</td><td>✎ &nbsp;🗑</td></tr>
+  <tr><td>Fri 1 Jan</td><td>Food</td><td class="muted">-</td><td class="number">€42.00</td><td class="muted">Alex</td><td>✎ &nbsp;🗑</td></tr>
+  </tbody>
+  <tfoot><tr><th>5 entries</th><td></td><td></td><td class="number">€410.00</td><td></td><td></td></tr></tfoot>
+  </table></div>
+</div>
+<p class="muted small" style="margin:0 4px">Without the filter, the table shows every entry of the month, "Other" ones included. A line deleted from the month shows "Deleted line".</p>
+</section></main></div></body></html>

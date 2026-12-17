@@ -1,0 +1,17 @@
+/* New classes proposed for issue #20 (mockup only). */
+@media (prefers-color-scheme: dark) { :root { color-scheme: light; } }
+.spent { display: flex; flex-direction: column; gap: 3px; min-width: 120px; }
+.spent-text { font-variant-numeric: tabular-nums; }
+.spent-bar { height: 5px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.spent-bar > span { display: block; height: 100%; background: var(--accent); }
+.spent-bar.warn > span { background: var(--warning); }
+.spent-bar.over > span { background: var(--danger); }
+.spent a { color: inherit; text-decoration: none; border-bottom: 1px dashed var(--muted); }
+.over-text { color: var(--danger); }
+.warn-text { color: var(--warning); }
+.budget-spending-form { display: grid; grid-template-columns: 150px 180px 1fr 130px auto; gap: 8px; padding: 12px 14px; align-items: end; border-bottom: 1px solid var(--border); }
+.budget-spending-form input, .budget-spending-form select { width: 100%; }
+.filter-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-deep); font-size: 0.85rem; font-weight: 600; }
+.cut-top { margin-top: -6px; }
+.budget-spending-form input, .budget-spending-form select { height: 40px; padding-top: 0; padding-bottom: 0; }
+.budget-spending-form .field { margin: 0; }

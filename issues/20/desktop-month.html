@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="web.css"><link rel="stylesheet" href="web-extra.css"><title>Budget month - website</title></head>
+<body><div class="shell"><nav class="nav"><div class="brand"><span style="display:inline-block;width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#f26e57,#e64d6b)"></span>Family</div>
+<a>☑︎&nbsp; Lists</a><a>🍿&nbsp; Watchlist</a><a>🍴&nbsp; Places</a><a>📆&nbsp; Events</a><a class="active">€&nbsp;&nbsp; Budget</a><a>⚙︎&nbsp; Settings</a></nav>
+<main class="content"><section class="page budget-page">
+<div class="page-header"><h1>Budget</h1><div class="page-actions"><button class="button button-primary">＋ Add spending</button><button class="button">＋ New month</button></div></div>
+<div class="budget-month-bar"><select class="capitalize"><option>January 2027</option></select><button class="icon-button">🗑</button></div>
+<div class="budget-summary">
+  <div class="card budget-person"><span class="muted small">Alex</span><strong class="budget-transfer">€1,380</strong><span class="muted tiny">Monthly transfer</span>
+    <dl class="budget-facts"><dt>Share</dt><dd>€1,371.00</dd><dt>Salary</dt><dd>€4,000</dd><dt>Left</dt><dd>€2,620</dd></dl></div>
+  <div class="card budget-person"><span class="muted small">Sam</span><strong class="budget-transfer">€940</strong><span class="muted tiny">Monthly transfer</span>
+    <dl class="budget-facts"><dt>Share</dt><dd>€934.00</dd><dt>Salary</dt><dd>€2,800</dd><dt>Left</dt><dd>€1,860</dd></dl></div>
+  <div class="card budget-person"><span class="muted small">Totals</span><strong class="budget-transfer">€2,305</strong><span class="muted tiny">Total budget</span>
+    <dl class="budget-facts"><dt>Card</dt><dd>€970</dd><dt>Transfers</dt><dd>€1,300</dd><dt>Savings</dt><dd>€35</dd></dl></div>
+  <div class="card budget-person" style="border-color:var(--accent)"><span class="muted small">Card spending this month</span><strong class="budget-transfer">€778</strong><span class="muted tiny">spent of €970</span>
+    <div class="spent-bar" style="margin-top:10px"><span style="width:80%"></span></div>
+    <dl class="budget-facts"><dt>Left</dt><dd>€192</dd><dt>Entries</dt><dd>12</dd></dl></div>
+</div>
+<h2 class="section-title">Expenses</h2>
+<div class="card budget-lines"><div class="budget-table-wrap"><table class="budget-table">
+<thead><tr><th>Name</th><th class="number">Amount</th><th>Every</th><th class="number">Monthly</th><th>Split</th><th>Payment</th><th class="number">Alex</th><th class="number">Sam</th><th>Spent</th><th></th></tr></thead>
+<tbody>
+<tr><td><input class="budget-name-input" value="Loan"></td><td class="number">€1,300.00</td><td>Month</td><td class="number">€1,300.00</td><td>Ratio</td><td>Transfer</td><td class="number">€780.00</td><td class="number">€520.00</td><td class="muted small">-</td><td>🗑</td></tr>
+<tr><td><input class="budget-name-input" value="Food"></td><td class="number">€600.00</td><td>Month</td><td class="number">€600.00</td><td>Ratio</td><td>Card</td><td class="number">€360.00</td><td class="number">€240.00</td>
+  <td><div class="spent"><span class="spent-text small"><a>€410</a> / €600</span><div class="spent-bar"><span style="width:68%"></span></div></div></td><td>🗑</td></tr>
+<tr><td><input class="budget-name-input" value="Fuel"></td><td class="number">€150.00</td><td>Month</td><td class="number">€150.00</td><td>Ratio</td><td>Card</td><td class="number">€90.00</td><td class="number">€60.00</td>
+  <td><div class="spent"><span class="spent-text small warn-text"><a>€138</a> / €150</span><div class="spent-bar warn"><span style="width:92%"></span></div></div></td><td>🗑</td></tr>
+<tr><td><input class="budget-name-input" value="Restaurants"></td><td class="number">€120.00</td><td>Month</td><td class="number">€120.00</td><td>50/50</td><td>Card</td><td class="number">€60.00</td><td class="number">€60.00</td>
+  <td><div class="spent"><span class="spent-text small over-text"><a>€165</a> / €120 · €45 over</span><div class="spent-bar over"><span style="width:100%"></span></div></div></td><td>🗑</td></tr>
+<tr><td><input class="budget-name-input" value="Kids' clothes"></td><td class="number">€600.00</td><td>6 months</td><td class="number">€100.00</td><td>Ratio</td><td>Card</td><td class="number">€60.00</td><td class="number">€40.00</td>
+  <td><div class="spent"><span class="spent-text small"><a>€40</a> / €100</span><div class="spent-bar"><span style="width:40%"></span></div></div></td><td>🗑</td></tr>
+<tr><td><input class="budget-name-input" value="Home insurance"></td><td class="number">€420.00</td><td>12 months</td><td class="number">€35.00</td><td>Ratio</td><td>Savings</td><td class="number">€21.00</td><td class="number">€14.00</td><td class="muted small">-</td><td>🗑</td></tr>
+</tbody>
+<tfoot><tr><th>Total</th><td></td><td></td><td class="number">€2,305.00</td><td></td><td></td><td class="number">€1,371.00</td><td class="number">€934.00</td><td class="small">€778 / €970 <span class="muted">(incl. €25 other)</span></td><td></td></tr></tfoot>
+</table></div><button class="button budget-add-line">＋ Add a line</button><div style="height:12px"></div></div>
+</section></main></div></body></html>

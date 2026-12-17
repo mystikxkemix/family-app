@@ -1,0 +1,69 @@
+/* iOS look for the mockups (inset grouped List, SwiftUI defaults). Light mode. */
+:root {
+  --tint: #f26e57;
+  --bg: #f2f2f7;
+  --cell: #ffffff;
+  --label: #000000;
+  --secondary: rgba(60, 60, 67, 0.6);
+  --tertiary: rgba(60, 60, 67, 0.3);
+  --separator: rgba(60, 60, 67, 0.18);
+  --fill: rgba(120, 120, 128, 0.16);
+  --orange: #ff9500;
+  --red: #ff3b30;
+  --green: #34c759;
+  font-family: -apple-system, 'SF Pro Text', system-ui, sans-serif;
+  font-size: 17px;
+  color: var(--label);
+}
+* { box-sizing: border-box; }
+body { margin: 0; width: 390px; height: 844px; overflow: hidden; background: var(--bg); position: relative; }
+.status { height: 54px; display: flex; justify-content: space-between; align-items: center; padding: 14px 32px 0; font-weight: 600; font-size: 16px; }
+.status .right { font-size: 13px; letter-spacing: 1px; }
+.navbar { display: flex; align-items: center; justify-content: space-between; padding: 0 16px; height: 44px; color: var(--tint); font-size: 17px; }
+.navbar .group { display: flex; gap: 18px; align-items: center; }
+.navbar .title { color: var(--label); font-weight: 600; }
+.navbar .muted { color: var(--tertiary); }
+.circle-btn { width: 32px; height: 32px; border-radius: 16px; background: var(--fill); display: inline-flex; align-items: center; justify-content: center; font-size: 18px; color: var(--tint); }
+.large-title { font-size: 34px; font-weight: 700; padding: 2px 16px 8px; letter-spacing: 0.3px; }
+.scroll { position: absolute; top: 98px; bottom: 83px; left: 0; right: 0; overflow: hidden; }
+.section { margin: 0 16px 24px; }
+.section-header { font-size: 13px; color: var(--secondary); text-transform: uppercase; padding: 0 16px 6px; display: flex; justify-content: space-between; }
+.section-footer { font-size: 13px; color: var(--secondary); padding: 6px 16px 0; }
+.group-box { background: var(--cell); border-radius: 10px; overflow: hidden; }
+.row { padding: 11px 16px; position: relative; }
+.row + .row::before { content: ''; position: absolute; top: 0; left: 16px; right: 0; border-top: 0.5px solid var(--separator); }
+.line { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.headline { font-weight: 600; }
+.caption { font-size: 12px; color: var(--secondary); }
+.sub { font-size: 15px; }
+.num { font-variant-numeric: tabular-nums; }
+.secondary { color: var(--secondary); }
+.chevron { color: var(--tertiary); font-weight: 600; margin-left: 6px; }
+.bar { height: 6px; border-radius: 3px; background: var(--fill); margin-top: 7px; overflow: hidden; }
+.bar > span { display: block; height: 100%; border-radius: 3px; background: var(--tint); }
+.bar.warn > span { background: var(--orange); }
+.bar.over > span { background: var(--red); }
+.over-text { color: var(--red); }
+.warn-text { color: var(--orange); }
+.link { color: var(--tint); }
+.tabbar { position: absolute; bottom: 0; left: 0; right: 0; height: 83px; background: rgba(249, 249, 249, 0.94); border-top: 0.5px solid var(--separator); display: flex; justify-content: space-around; padding-top: 7px; }
+.tab { display: flex; flex-direction: column; align-items: center; font-size: 10px; color: #999; gap: 3px; width: 70px; }
+.tab .icon { font-size: 22px; height: 26px; line-height: 26px; }
+.tab.active { color: var(--tint); }
+.home { position: absolute; bottom: 8px; left: 50%; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: #000; }
+/* Sheet */
+.dim { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.25); }
+.behind { position: absolute; top: 10px; left: 10px; right: 10px; height: 60px; background: #e5e5ea; border-radius: 12px 12px 0 0; }
+.sheet { position: absolute; top: 60px; left: 0; right: 0; bottom: 0; background: var(--bg); border-radius: 12px 12px 0 0; }
+.sheet .navbar { height: 56px; }
+.field-row { display: flex; justify-content: space-between; align-items: center; }
+.big-amount { font-size: 34px; font-weight: 700; text-align: center; padding: 18px 0 14px; }
+.big-amount .euro { color: var(--secondary); font-weight: 500; margin-left: 4px; }
+.pill { background: var(--fill); border-radius: 7px; padding: 4px 10px; font-size: 16px; }
+.placeholder { color: var(--tertiary); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 0; }
+.chip { padding: 6px 12px; border-radius: 16px; background: var(--fill); font-size: 15px; }
+.chip.on { background: var(--tint); color: #fff; font-weight: 600; }
+.swipe { display: flex; padding: 0; }
+.swipe .content { flex: 1; padding: 11px 16px; background: var(--cell); transform: translateX(-74px); margin-right: -74px; }
+.swipe .del { width: 74px; background: var(--red); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 15px; }
