@@ -38,6 +38,8 @@ export interface JellyfinDraft {
   url: string;
   apiKey: string;
   apiKeySet: boolean;
+  /** Address to open Jellyfin from a phone or a browser ("" = url). */
+  publicUrl: string;
 }
 
 interface Draft {
@@ -62,7 +64,12 @@ function toDraft(settings: AdminSettings): Draft {
     sonarr: arr('sonarr'),
     prowlarr: arr('prowlarr'),
     tmdb: { apiKey: '', apiKeySet: settings.tmdb?.apiKeySet ?? false, remove: false },
-    jellyfin: { url: settings.jellyfin?.url ?? '', apiKey: '', apiKeySet: settings.jellyfin?.apiKeySet ?? false },
+    jellyfin: {
+      url: settings.jellyfin?.url ?? '',
+      apiKey: '',
+      apiKeySet: settings.jellyfin?.apiKeySet ?? false,
+      publicUrl: settings.jellyfin?.publicUrl ?? '',
+    },
     apns: settings.apns.credentials.map((credential) => ({
       teamId: credential.teamId,
       keyId: credential.keyId,
@@ -85,7 +92,7 @@ function toInput(draft: Draft): AdminSettingsInput {
     sonarr: arr(draft.sonarr),
     prowlarr: { url: draft.prowlarr.url.trim(), apiKey: draft.prowlarr.apiKey.trim() },
     tmdb: draft.tmdb.remove ? { apiKey: '', remove: true } : { apiKey: draft.tmdb.apiKey.trim() },
-    jellyfin: { url: draft.jellyfin.url.trim(), apiKey: draft.jellyfin.apiKey.trim() },
+    jellyfin: { url: draft.jellyfin.url.trim(), apiKey: draft.jellyfin.apiKey.trim(), publicUrl: draft.jellyfin.publicUrl.trim() },
     apns: {
       credentials: draft.apns.map((credential) => ({
         teamId: credential.teamId.trim(),

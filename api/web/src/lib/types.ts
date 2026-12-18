@@ -25,6 +25,8 @@ export interface Integrations {
   tmdb: boolean;
   /** Jellyfin: what we have and what we watched. */
   jellyfin: boolean;
+  /** Address to open a title in Jellyfin (absent when not set up). */
+  jellyfinUrl?: string;
 }
 
 export interface Me {
@@ -131,6 +133,8 @@ export interface Media {
   overview?: string;
   note: string;
   status: MediaStatus;
+  /** Who set the status last: the app/website or the Jellyfin sync. */
+  statusSetBy?: 'user' | 'jellyfin';
   interestedUserIds: string[];
   externalIds: ExternalIds;
   addedBy: string;
@@ -142,8 +146,20 @@ export interface Media {
   jellyfin?: MediaJellyfin;
   /** Where the title is (Jellyfin, Radarr/Sonarr). Absent until the first library sync. */
   library?: MediaLibrary;
+  /** Who saw it in Jellyfin, last played first. */
+  seen?: SeenBy[];
+  /** The title's id in our Jellyfin, when it is there. */
+  jellyfinItemId?: string;
   createdAt: string;
   updatedAt: string;
+}
+
+/** One person who played a title in their own Jellyfin account. */
+export interface SeenBy {
+  userId: string;
+  playCount: number;
+  lastPlayedAt?: string;
+  played: boolean;
 }
 
 export interface MediaJellyfin {
@@ -183,6 +199,47 @@ export interface LibraryDownload {
   message?: string;
   /** How many downloads (episodes of a show). */
   items: number;
+}
+
+/** One person's viewing of a history entry. */
+export interface HistoryViewer {
+  userId: string;
+  playCount: number;
+  lastPlayedAt?: string;
+  /** Shows only. */
+  episodesSeen?: number;
+  played: boolean;
+}
+
+/** One title of the history (GET history), last played first. */
+export interface HistoryEntry {
+  kind: MediaKind;
+  jellyfinItemId: string;
+  externalIds: ExternalIds;
+  title: string;
+  year?: number;
+  posterUrl?: string;
+  lastPlayedAt?: string;
+  firstPlayedAt?: string;
+  /** Shows only. */
+  episodesSeen?: number;
+  viewers: HistoryViewer[];
+  /** Watched together (same day). */
+  together: boolean;
+}
+
+/** A title to watch next (GET suggestions). */
+export interface Suggestion {
+  kind: MediaKind;
+  tmdbId: number;
+  title: string;
+  year?: number;
+  posterUrl?: string;
+  /** because: like a title we watched (basedOn); notSeen: on Jellyfin, nobody saw it. */
+  reason: 'because' | 'notSeen';
+  basedOn?: string;
+  onJellyfin: boolean;
+  jellyfinItemId?: string;
 }
 
 export interface MediaSearchResult {
@@ -375,7 +432,7 @@ export interface AdminSettings {
   sonarr: ArrSettings;
   prowlarr: ArrSettings;
   tmdb: { apiKeySet: boolean };
-  jellyfin: { url: string; apiKeySet: boolean };
+  jellyfin: { url: string; apiKeySet: boolean; publicUrl?: string };
   apns: { credentials: ApnsCredential[] };
 }
 
@@ -401,7 +458,8 @@ export interface AdminSettingsInput {
   /** "" keeps the saved key; remove deletes it. */
   tmdb: { apiKey: string; remove?: boolean };
   /** "" for url turns Jellyfin off; "" for apiKey keeps the saved key. */
-  jellyfin: { url: string; apiKey: string };
+  /** publicUrl: address to open Jellyfin from a phone or a browser ("" = url). */
+  jellyfin: { url: string; apiKey: string; publicUrl: string };
   apns: { credentials: ApnsCredentialInput[] };
 }
 
@@ -426,6 +484,29 @@ export interface JellyfinSyncResult {
   imported: number;
   gone: number;
   durationMs: number;
+  /** The history part (each person's viewings). */
+  history?: JellyfinHistorySyncResult;
+}
+
+/** The history part of a Jellyfin sync. */
+export interface JellyfinHistorySyncResult {
+  /** People linked to a Jellyfin account. */
+  members: number;
+  /** Viewings read (all on the first read, then only the changed ones). */
+  viewings: number;
+  /** Movies and shows in Jellyfin. */
+  library: number;
+  /** Titles moved to Watched because every interested person saw them. */
+  markedWatched: number;
+}
+
+/** A member and their Jellyfin account (GET/PUT admin/jellyfin/members). */
+export interface JellyfinMember {
+  userId: string;
+  displayName: string;
+  username: string;
+  /** "" when not linked. */
+  jellyfinUserId: string;
 }
 
 /** The Jellyfin card of the admin page (GET admin/jellyfin). */

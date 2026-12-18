@@ -92,6 +92,18 @@ type Settings struct {
 type JellyfinConfig struct {
 	URL    string `json:"url"`
 	APIKey string `json:"apiKey"`
+	// PublicURL is the Jellyfin address the phones and browsers use to open a
+	// title ("Open in Jellyfin"), when it differs from URL (for example URL is
+	// a Docker address). Empty: URL.
+	PublicURL string `json:"publicUrl,omitempty"`
+}
+
+// OpenURL is the address the apps use to open Jellyfin.
+func (c JellyfinConfig) OpenURL() string {
+	if c.PublicURL != "" {
+		return c.PublicURL
+	}
+	return c.URL
 }
 
 // Enabled reports whether Jellyfin has an address and a key.

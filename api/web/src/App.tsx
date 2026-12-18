@@ -12,6 +12,7 @@ import { ProjectsPage } from './features/projects/ProjectsPage';
 import { ProjectDetailPage } from './features/projects/ProjectDetailPage';
 import { WatchlistPage } from './features/watchlist/WatchlistPage';
 import { MediaDetailPage } from './features/watchlist/MediaDetailPage';
+import { HistoryPage } from './features/history/HistoryPage';
 import { PlacesPage } from './features/places/PlacesPage';
 import { EventsPage } from './features/events/EventsPage';
 import { GiftsPage } from './features/gifts/GiftsPage';
@@ -33,6 +34,7 @@ const tabs: Tab[] = [
   { path: '/lists', label: 'nav.lists', icon: 'lists' },
   { path: '/projects', label: 'nav.projects', icon: 'projects' },
   { path: '/watchlist', label: 'nav.watchlist', icon: 'watchlist' },
+  { path: '/history', label: 'nav.history', icon: 'history' },
   { path: '/places', label: 'nav.places', icon: 'places' },
   { path: '/events', label: 'nav.events', icon: 'events' },
   { path: '/gifts', label: 'nav.gifts', icon: 'gifts' },
@@ -107,6 +109,8 @@ function Route({ path }: { path: string }) {
       return <ProjectsPage />;
     case '/watchlist':
       return <WatchlistPage />;
+    case '/history':
+      return <HistoryPage />;
     case '/places':
       return <PlacesPage />;
     case '/events':

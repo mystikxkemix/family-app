@@ -16,6 +16,8 @@ Each change sends a push notification to the other members (except gifts).
 | Watchlist | Movies and shows, with status (to watch, watching, watched) and who wants to watch. "Pick for us" chooses a title at random, titles that everyone wants first. |
 | Details | Each title has a details page from TMDB: synopsis, genres, length, TMDB rating, director and cast, trailer. Titles typed by hand are linked to TMDB automatically when the match is safe; "Change match" fixes a wrong one. |
 | Jellyfin | The server reads the household's Jellyfin account every 15 minutes: titles we have get an "On Jellyfin" badge, titles we played move to Watched (never back; your own status change wins), and the movies and shows we watched in Jellyfin are added to the watchlist as Watched. It only reads Jellyfin. |
+| History | Each person linked to their own Jellyfin account gets a history: what we watched, when, how many times, and what we watched together. Watchlist titles show "Seen by" with names and dates. A title moves to Watched when everyone who wanted it has seen it. |
+| For you | Up to 10 suggestions at the top of the watchlist: titles like the ones you watched (TMDB), and titles on Jellyfin that nobody has seen yet. Add one to the watchlist or hide it with "Not interested". |
 | Media tools | With Radarr/Sonarr: search a title to fill its poster, and send it to download. With Prowlarr: interactive search and manual grab. All optional. |
 | Library sync | Each movie and show shows where it is: in Jellyfin, downloading (with progress), stuck, downloaded, or wanted by Radarr/Sonarr. Titles in Radarr/Sonarr are added to the watchlist as To watch. When a title you sent to download arrives in Jellyfin, everyone gets a push. The queue is checked every 5 minutes while something downloads. Radarr and Sonarr are only read (except "Search again"). |
 | Places | Restaurants, bars, activities to try. Who wants to go, "tried" with a 1-5 rating, open in Maps. |
@@ -36,7 +38,8 @@ section for admins:
 - users: make someone admin, reset a password (the person must change it at
   the next login), delete an account;
 - connections: tests the database, Radarr, Sonarr, Prowlarr, TMDB, Jellyfin and the push keys at once (also in the iPhone app, Settings > Connections, for admins);
-- Jellyfin: address and API key, the Jellyfin account of the household,
+- Jellyfin: address and API key, an optional public address (for "Open in
+  Jellyfin"), the Jellyfin account of the household and of each person,
   "Sync now" and the result of the last sync;
 - media tools (Radarr, Sonarr, Prowlarr) and push keys: saved to
   `settings.json` and applied at once, with a "Test" button. Secrets are never
@@ -86,7 +89,7 @@ Every part is optional: without the file, push and media tools are off.
 | `sonarr` | Same as Radarr, for shows (Sonarr v4). |
 | `prowlarr` | `url`, `apiKey`, for the interactive search. |
 | `tmdb` | `apiKey`: a TMDB API key or read access token (free, themoviedb.org > Settings > API). Search and details pages. |
-| `jellyfin` | `url` (from the container, for example `http://host.docker.internal:8096`) and `apiKey` (Jellyfin dashboard > API Keys). The household's Jellyfin account is chosen in Admin > Library sync. |
+| `jellyfin` | `url` (from the container, for example `http://host.docker.internal:8096`) and `apiKey` (Jellyfin dashboard > API Keys). Optional `publicUrl`: the address phones and browsers use to open Jellyfin, if different. The household's and each person's Jellyfin account are chosen in Admin > Library sync. |
 
 The container runs as user `65532`, and the file holds secrets:
 

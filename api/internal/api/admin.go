@@ -255,6 +255,9 @@ type adminJellyfinSettings struct {
 	// APIKey is only sent by the website; "" keeps the saved key.
 	APIKey    string `json:"apiKey,omitempty"`
 	APIKeySet bool   `json:"apiKeySet"`
+	// PublicURL is the address the apps use to open a title in Jellyfin
+	// (optional, the URL above when empty).
+	PublicURL string `json:"publicUrl,omitempty"`
 }
 
 type adminAPNsCredential struct {
@@ -292,7 +295,7 @@ func masked(settings config.Settings) adminSettings {
 		Sonarr:   maskedArr(settings.Sonarr),
 		Prowlarr: maskedArr(settings.Prowlarr),
 		TMDB:     adminKeySettings{APIKeySet: settings.TMDB.Enabled()},
-		Jellyfin: adminJellyfinSettings{URL: settings.Jellyfin.URL, APIKeySet: settings.Jellyfin.APIKey != ""},
+		Jellyfin: adminJellyfinSettings{URL: settings.Jellyfin.URL, APIKeySet: settings.Jellyfin.APIKey != "", PublicURL: settings.Jellyfin.PublicURL},
 	}
 	result.APNs.Credentials = []adminAPNsCredential{}
 	for _, credential := range settings.APNs.Credentials {
@@ -394,7 +397,14 @@ func mergeJellyfin(request adminJellyfinSettings, current config.JellyfinConfig)
 	if err != nil {
 		return config.JellyfinConfig{}, err
 	}
-	return config.JellyfinConfig{URL: tool.URL, APIKey: tool.APIKey}, nil
+	if tool.URL == "" {
+		return config.JellyfinConfig{}, nil
+	}
+	public := strings.TrimRight(strings.TrimSpace(request.PublicURL), "/")
+	if public != "" && !strings.HasPrefix(public, "http://") && !strings.HasPrefix(public, "https://") {
+		return config.JellyfinConfig{}, badRequest("jellyfin public url must start with http:// or https://")
+	}
+	return config.JellyfinConfig{URL: tool.URL, APIKey: tool.APIKey, PublicURL: public}, nil
 }
 
 // mergeKey applies the website's change to a key-only tool: a new key,

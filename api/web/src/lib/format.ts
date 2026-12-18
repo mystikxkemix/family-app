@@ -26,6 +26,18 @@ export function formatDate(date: Date, locale: string): string {
   return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric' }).format(date);
 }
 
+/** Short day and month: "Nov 12" / "12 nov.". */
+export function formatShortDay(date: Date, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(date);
+}
+
+/** Two days as a short range: "Nov 3 – 17" / "3–17 nov." (one day when they are the same). */
+export function formatShortDayRange(start: Date, end: Date, locale: string): string {
+  const format = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' });
+  if (start.getTime() >= end.getTime()) return format.format(end);
+  return format.formatRange(start, end);
+}
+
 export function formatDay(date: Date, locale: string): string {
   return new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(date);
 }

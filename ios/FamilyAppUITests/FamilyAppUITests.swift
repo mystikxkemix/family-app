@@ -203,9 +203,13 @@ final class FamilyAppUITests: XCTestCase {
     /// "Arrival" (not played) and "Heat" (played). The household link and the
     /// sync are in the admin website: the test calls the API for them.
     private func checkJellyfin() throws {
-        let token = try apiCall("POST", "auth/login", ["username": settings.adminUsername, "password": "password-1"])["token"] as? String
+        let login = try apiCall("POST", "auth/login", ["username": settings.adminUsername, "password": "password-1"])
+        let token = login["token"] as? String
         XCTAssertNotNil(token, "API login failed")
+        let adminID = try XCTUnwrap((login["user"] as? [String: Any])?["id"] as? String, "no user id in the login answer")
         _ = try apiCall("PUT", "admin/jellyfin/household", ["jellyfinUserId": "uitest-user"], token: token)
+        // The admin's own Jellyfin account: its history gives "Seen by" and the History screen.
+        _ = try apiCall("PUT", "admin/jellyfin/members", ["members": [adminID: "uitest-user"]], token: token)
         // Linking also starts the server's own sync: ours may find it running
         // (409) or find Heat already imported (matched instead of imported).
         var sync: [String: Any] = [:]
@@ -224,6 +228,9 @@ final class FamilyAppUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Heat"].waitForExistence(timeout: 10), "the played Jellyfin movie was not imported")
         let badge = app.descendants(matching: .any).matching(identifier: "media.onJellyfin").firstMatch
         XCTAssertTrue(badge.waitForExistence(timeout: 5), "no On Jellyfin badge")
+        // Only Heat was played: the only "Seen by" line is on its row.
+        let seenBy = app.descendants(matching: .any).matching(identifier: "media.seenBy").firstMatch
+        XCTAssertTrue(seenBy.waitForExistence(timeout: 5), "no Seen by line on Heat")
         snapshot("09-jellyfin-watchlist")
 
         app.staticTexts["Heat"].firstMatch.tap()
@@ -231,6 +238,14 @@ final class FamilyAppUITests: XCTestCase {
         XCTAssertTrue(watched.waitForExistence(timeout: 5), "no Watched in Jellyfin line")
         XCTAssertTrue(element(containing: "Added from Jellyfin").exists, "no Added from Jellyfin line")
         snapshot("09-jellyfin-details")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        // The History screen (a row of the More tab).
+        openMore("more.history")
+        let heat = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier == %@ AND label CONTAINS %@", "history.entry", "Heat")).firstMatch
+        XCTAssertTrue(heat.waitForExistence(timeout: 10), "Heat is not in the history")
+        snapshot("10-history")
         app.navigationBars.buttons.element(boundBy: 0).tap()
     }
 
@@ -455,7 +470,7 @@ final class FamilyAppUITests: XCTestCase {
     /// and returns the JSON object it answers. With allowConflict, a 409
     /// returns an empty object instead of failing.
     private func apiCall(
-        _ method: String, _ path: String, _ body: [String: String], token: String? = nil, allowConflict: Bool = false
+        _ method: String, _ path: String, _ body: [String: Any], token: String? = nil, allowConflict: Bool = false
     ) throws -> [String: Any] {
         let url = try XCTUnwrap(URL(string: "\(settings.serverURL)/api/v1/\(path)"))
         var request = URLRequest(url: url)

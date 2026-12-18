@@ -7,6 +7,7 @@ struct MediaDetailView: View {
     let onChange: () async -> Void
 
     @Environment(AppSession.self) private var session
+    @Environment(\.openURL) private var openURL
     @State private var media: Media
     @State private var state = DetailsState.loading
     @State private var showingEditor = false
@@ -259,13 +260,21 @@ struct MediaDetailView: View {
                     }
                 }
             }
-            Picker("Status", selection: Binding(get: { media.status }, set: { update(["status": .string($0.rawValue)]) })) {
+            Picker(selection: Binding(get: { media.status }, set: { update(["status": .string($0.rawValue)]) })) {
                 ForEach(MediaStatus.allCases) { status in
                     Text(status.title).tag(status)
+                }
+            } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Status")
+                    if media.watchedFromJellyfin {
+                        FromJellyfinMark()
+                    }
                 }
             }
             interestButton
             InterestLine(userIds: media.interestedUserIds)
+            SeenByLine(seen: media.seen)
             if !media.note.isEmpty {
                 Text(media.note)
                     .foregroundStyle(.secondary)
@@ -316,12 +325,16 @@ struct MediaDetailView: View {
     /// Where the title is (Jellyfin, Radarr/Sonarr) and the download actions.
     @ViewBuilder
     private var librarySection: some View {
-        let showsJellyfin = (integrations?.jellyfin ?? false) || media.jellyfin != nil
+        let showsJellyfin = (integrations?.jellyfin ?? false) || media.jellyfin != nil || media.jellyfinItemId != nil
         let prowlarr = integrations?.prowlarr ?? false
         if showsJellyfin || hasLibraryTool || prowlarr || media.library != nil {
             Section {
                 if showsJellyfin {
                     jellyfinRow
+                }
+                if let itemId = media.jellyfinItemId, let url = integrations?.jellyfinURL(itemId: itemId) {
+                    Button("Open in Jellyfin", systemImage: "play.tv") { openURL(url) }
+                        .accessibilityIdentifier("details.openJellyfin")
                 }
                 if hasLibraryTool || media.library?.tool != nil {
                     toolRow
@@ -359,7 +372,7 @@ struct MediaDetailView: View {
     /// Jellyfin: in it, no longer in it, or not yet.
     @ViewBuilder
     private var jellyfinRow: some View {
-        if media.jellyfin?.available == true {
+        if media.jellyfin?.available == true || media.jellyfinItemId != nil {
             LabeledContent("Jellyfin") {
                 JellyfinBadge()
             }

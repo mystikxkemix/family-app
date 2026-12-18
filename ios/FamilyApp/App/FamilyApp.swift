@@ -62,7 +62,7 @@ struct MainTabView: View {
             Tab("Watchlist", systemImage: "popcorn") { WatchlistView() }
             Tab("Places", systemImage: "fork.knife") { PlacesView() }
             Tab("Events", systemImage: "calendar") { EventsView() }
-            // Gifts, Budget and Settings: see MoreDestination.
+            // Gifts, History, Budget and Settings: see MoreDestination.
             Tab("More", systemImage: "ellipsis.circle") { MoreView() }
         }
         .tabViewStyle(.sidebarAdaptable)

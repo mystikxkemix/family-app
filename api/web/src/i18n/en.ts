@@ -525,6 +525,37 @@ export const en = {
   'meals.createListFirst': 'Create a list first',
   'meals.list': 'List',
   'meals.deleteConfirm': 'Delete the recipe "{name}"? Planned meals stay as free text.',
+
+  'nav.history': 'History',
+
+  'seen.by': 'Seen by {names}',
+  'seen.fromJellyfin': 'from Jellyfin',
+  'seen.openJellyfin': 'Open in Jellyfin',
+
+  'forYou.title': 'For you',
+  'forYou.because': 'Because you watched {title}',
+  'forYou.notSeen': 'On Jellyfin, not seen yet',
+  'forYou.dismiss': 'Not interested',
+
+  'history.title': 'History',
+  'history.all': 'All',
+  'history.together': 'Together',
+  'history.movies': 'Movies',
+  'history.shows': 'Shows',
+  'history.who': 'Who',
+  'history.kind': 'Kind',
+  'history.noDate': 'Date unknown',
+  'history.episodes.one': '{count} episode',
+  'history.episodes.other': '{count} episodes',
+  'history.emptyTitle': 'Nothing watched yet',
+  'history.emptyBody': 'An admin links each person to their Jellyfin account.',
+
+  'admin.jellyfinMembers': 'Jellyfin account of each person',
+  'admin.jellyfinMembersHint': 'Each person\'s history and "Seen by" come from their own Jellyfin account.',
+  'admin.jellyfinNotLinked': 'Not linked',
+  'admin.jellyfinHistoryCounts': 'History: {members} people, {viewings} viewings read, {library} titles in the library, {watched} marked watched.',
+  'admin.jellyfinPublicUrl': 'Public address (optional)',
+  'admin.jellyfinPublicUrlHint': 'Address used to open Jellyfin from a phone or a browser, if different.',
 } as const;
 
 export type MessageKey = keyof typeof en;
