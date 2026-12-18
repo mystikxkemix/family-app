@@ -305,6 +305,14 @@ Issue #2. `recipes` (name, `ingredients` = free text lines, url, note) and
   light/dark). Builds into `api/internal/webui/dist` (a Vite plugin keeps
   `.gitkeep`). Dev: `npm run dev` proxies `/api` to localhost:8080. This Mac's
   npm skips dev packages: use `npm ci --include=dev`.
+- Phone look (max-width 760px, one breakpoint): `src/styles/phone.css` is
+  imported after `styles.css` and only overrides inside the media query
+  (iOS grays, dark colors, large titles, grouped lists). Desktop must stay
+  unchanged. Phone tab bar = `.tabbar` in `App.tsx` (`phoneOrder`, 4 tabs +
+  "More" when there are more than 5). Rows with actions use `SwipeRow` (CSS
+  scroll-snap, in `components/ui.tsx`); the edit/delete icons are hidden on
+  phone, so any action must also be in the swipe actions or the edit sheet.
+  `Modal` renders a phone sheet bar (Cancel / title / Save).
 - `src/lib/api.ts`: one typed `request<T>()`; always `credentials:
   "same-origin"` + header `X-Requested-With: family-web`; errors carry the API
   `code`. `src/lib/types.ts` mirrors the Go models. `src/lib/session.tsx`:

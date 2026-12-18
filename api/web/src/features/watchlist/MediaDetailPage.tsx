@@ -146,6 +146,7 @@ export function MediaDetailPage({ mediaId }: { mediaId: string }) {
       <PageHeader
         title={media.title}
         onBack={back}
+        backLabel={t('wl.title')}
         actions={<IconButton icon="edit" label={t('common.edit')} onClick={() => setEditing(true)} compact />}
       />
 

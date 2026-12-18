@@ -3,7 +3,7 @@ import { useI18n, type MessageKey } from './i18n';
 import { navigate, usePath } from './lib/hooks';
 import { useSession } from './lib/session';
 import { Icon, type IconName } from './components/Icon';
-import { Loading } from './components/ui';
+import { Loading, MorePathsContext, PageHeader } from './components/ui';
 import { LoginPage } from './features/auth/LoginPage';
 import { ChoosePasswordPage } from './features/auth/ChoosePasswordPage';
 import { ListsPage } from './features/lists/ListsPage';
@@ -44,6 +44,14 @@ const tabs: Tab[] = [
   { path: '/admin', label: 'nav.admin', icon: 'admin', adminOnly: true },
 ];
 
+/**
+ * Phone tab order, the same as the iPhone app: the first four stay in the tab
+ * bar, the others go under "More". Desktop keeps the order of `tabs`.
+ */
+const phoneOrder = ['/lists', '/watchlist', '/places', '/events', '/gifts', '/projects', '/history', '/meals', '/budget', '/settings', '/admin'];
+/** A tab bar has at most 5 items (UITabBarController): 4 tabs + "More" above that. */
+const maxPhoneTabs = 5;
+
 /** Login, forced password change, or the app with its navigation. */
 export function App() {
   const { me, passwordChangeRequired } = useSession();
@@ -58,28 +66,91 @@ function Shell({ isAdmin, canSeeBudget }: { isAdmin: boolean; canSeeBudget: bool
   const path = usePath();
   const visibleTabs = tabs.filter((tab) => (!tab.adminOnly || isAdmin) && (!tab.budgetOnly || canSeeBudget));
 
+  // Phone tab bar: all tabs when they fit, else the first 4 + "More".
+  const phoneTabs = [...visibleTabs].sort((a, b) => phoneOrder.indexOf(a.path) - phoneOrder.indexOf(b.path));
+  const hasMore = phoneTabs.length > maxPhoneTabs;
+  const barTabs = hasMore ? phoneTabs.slice(0, maxPhoneTabs - 1) : phoneTabs;
+  const moreTabs = hasMore ? phoneTabs.slice(maxPhoneTabs - 1) : [];
+  const morePaths = new Set(moreTabs.map((tab) => tab.path));
+
   // Unknown paths (and "/") go to the lists; non-admins leave /admin, and
   // users without the budget right leave /budget.
-  const known = visibleTabs.some((tab) => path === tab.path || path.startsWith(`${tab.path}/`));
+  const known = (hasMore && path === '/more') || visibleTabs.some((tab) => isActive(path, tab.path));
   useEffect(() => {
     if (!known) navigate('/lists');
   }, [known]);
+  const inMore = path === '/more' || moreTabs.some((tab) => isActive(path, tab.path));
+
+  const link = (tab: Tab, className = '') => {
+    const active = isActive(path, tab.path);
+    return (
+      <a
+        key={tab.path}
+        href={tab.path}
+        className={`${className}${active ? ' active' : ''}`.trim()}
+        aria-current={active ? 'page' : undefined}
+        onClick={(event) => {
+          if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+          event.preventDefault();
+          navigate(tab.path);
+        }}
+      >
+        <Icon name={tab.icon} size={22} />
+        <span>{t(tab.label)}</span>
+      </a>
+    );
+  };
 
   return (
-    <div className="shell">
-      <nav className="nav" aria-label={t('app.name')}>
-        <div className="brand">
-          <img src="/icon-512.png" alt="" width={32} height={32} />
-          <span>{t('app.name')}</span>
-        </div>
-        {visibleTabs.map((tab) => {
-          const active = path === tab.path || path.startsWith(`${tab.path}/`);
-          return (
+    <MorePathsContext.Provider value={morePaths}>
+      <div className="shell">
+        <nav className="nav" aria-label={t('app.name')}>
+          <div className="brand">
+            <img src="/icon-512.png" alt="" width={32} height={32} />
+            <span>{t('app.name')}</span>
+          </div>
+          {visibleTabs.map((tab) => link(tab))}
+        </nav>
+        <nav className="tabbar" aria-label={t('app.name')}>
+          {barTabs.map((tab) => link(tab))}
+          {hasMore && (
             <a
-              key={tab.path}
+              href="/more"
+              className={inMore ? 'active' : ''}
+              aria-current={path === '/more' ? 'page' : undefined}
+              onClick={(event) => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+                event.preventDefault();
+                navigate('/more');
+              }}
+            >
+              <Icon name="more" size={22} />
+              <span>{t('nav.more')}</span>
+            </a>
+          )}
+        </nav>
+        <main className="content">{known ? <Route path={path} moreTabs={moreTabs} /> : null}</main>
+      </div>
+    </MorePathsContext.Provider>
+  );
+}
+
+function isActive(path: string, tabPath: string): boolean {
+  return path === tabPath || path.startsWith(`${tabPath}/`);
+}
+
+/** The pages without a tab on phones, as a grouped list (the "More" tab). */
+function MorePage({ tabs: moreTabs }: { tabs: Tab[] }) {
+  const { t } = useI18n();
+  return (
+    <section className="page narrow">
+      <PageHeader title={t('nav.more')} />
+      <ul className="cards more-list">
+        {moreTabs.map((tab) => (
+          <li key={tab.path} className="card">
+            <a
               href={tab.path}
-              className={active ? 'active' : ''}
-              aria-current={active ? 'page' : undefined}
+              className="more-row"
               onClick={(event) => {
                 if (event.metaKey || event.ctrlKey || event.shiftKey) return;
                 event.preventDefault();
@@ -88,16 +159,18 @@ function Shell({ isAdmin, canSeeBudget }: { isAdmin: boolean; canSeeBudget: bool
             >
               <Icon name={tab.icon} size={22} />
               <span>{t(tab.label)}</span>
+              <span className="chevron" aria-hidden="true">
+                <Icon name="chevron" size={18} />
+              </span>
             </a>
-          );
-        })}
-      </nav>
-      <main className="content">{known ? <Route path={path} /> : null}</main>
-    </div>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
-function Route({ path }: { path: string }) {
+function Route({ path, moreTabs }: { path: string; moreTabs: Tab[] }) {
   const listMatch = /^\/lists\/([0-9a-f]{24})$/.exec(path);
   if (listMatch) return <ListDetailPage listId={listMatch[1]} />;
   const projectMatch = /^\/projects\/([0-9a-f]{24})$/.exec(path);
@@ -105,6 +178,8 @@ function Route({ path }: { path: string }) {
   const mediaMatch = /^\/watchlist\/([0-9a-f]{24})$/.exec(path);
   if (mediaMatch) return <MediaDetailPage mediaId={mediaMatch[1]} />;
   switch (path) {
+    case '/more':
+      return <MorePage tabs={moreTabs} />;
     case '/projects':
       return <ProjectsPage />;
     case '/watchlist':

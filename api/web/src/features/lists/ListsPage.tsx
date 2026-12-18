@@ -4,7 +4,7 @@ import { api } from '../../lib/api';
 import { navigate, useLoader } from '../../lib/hooks';
 import { listKinds, type ListKind, type SharedList } from '../../lib/types';
 import { useFeedback } from '../../components/Feedback';
-import { EmptyState, Field, IconButton, Loading, Modal, PageHeader } from '../../components/ui';
+import { EmptyState, Field, IconButton, Loading, Modal, PageHeader, SwipeRow } from '../../components/ui';
 import { Icon } from '../../components/Icon';
 
 const defaultEmoji: Record<ListKind, string> = { grocery: '🛒', todo: '✅', other: '📝' };
@@ -35,7 +35,12 @@ export function ListsPage() {
       )}
       <ul className="cards">
         {lists.data?.map((list) => (
-          <li key={list.id} className="card row-card">
+          <SwipeRow
+            key={list.id}
+            chevron
+            leading={[{ label: t('common.edit'), icon: 'edit', tone: 'warning', onClick: () => setEditing(list) }]}
+            trailing={[{ label: t('common.delete'), icon: 'trash', tone: 'danger', onClick: () => remove(list) }]}
+          >
             <button type="button" className="row-main" onClick={() => navigate(`/lists/${list.id}`)}>
               <span className="emoji" aria-hidden="true">
                 {listEmoji(list)}
@@ -55,7 +60,7 @@ export function ListsPage() {
                 <Icon name="trash" size={18} />
               </button>
             </div>
-          </li>
+          </SwipeRow>
         ))}
       </ul>
       {editing && <ListEditor list={editing === 'new' ? undefined : editing} onClose={() => setEditing(undefined)} onSaved={lists.reload} />}

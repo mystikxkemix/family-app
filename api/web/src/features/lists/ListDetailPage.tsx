@@ -4,8 +4,8 @@ import { api } from '../../lib/api';
 import { navigate, useLoader } from '../../lib/hooks';
 import type { ListItem, SharedList } from '../../lib/types';
 import { useFeedback } from '../../components/Feedback';
-import { Field, IconButton, Loading, Modal, PageHeader } from '../../components/ui';
-import { Icon } from '../../components/Icon';
+import { Field, IconButton, Loading, Modal, PageHeader, SwipeRow } from '../../components/ui';
+import { CheckCircle, Icon, PlusCircle } from '../../components/Icon';
 import { listEmoji } from './ListsPage';
 
 /** The items of one list: add quickly, tap to check, edit, delete. */
@@ -74,12 +74,13 @@ export function ListDetailPage({ listId }: { listId: string }) {
       <PageHeader
         title={title}
         onBack={() => navigate('/lists')}
+        backLabel={t('lists.title')}
         actions={
           checked.length > 0 && <IconButton icon="trash" label={t('items.removeChecked')} onClick={removeChecked} compact />
         }
       />
       <form className="add-row card" onSubmit={add}>
-        <Icon name="plus" />
+        <PlusCircle />
         <input
           ref={addField}
           value={newText}
@@ -118,10 +119,15 @@ function ItemGroup({
   return (
     <ul className="cards">
       {items.map((item) => (
-        <li key={item.id} className={`card row-card item${item.checked ? ' checked' : ''}`}>
+        <SwipeRow
+          key={item.id}
+          className={`item${item.checked ? ' checked' : ''}`}
+          leading={[{ label: t('common.edit'), icon: 'edit', tone: 'warning', onClick: () => onEdit(item) }]}
+          trailing={[{ label: t('common.delete'), icon: 'trash', tone: 'danger', onClick: () => onRemove(item) }]}
+        >
           <button type="button" className="row-main" onClick={() => onToggle(item)} aria-pressed={item.checked}>
             <span className="check" aria-hidden="true">
-              <Icon name={item.checked ? 'check' : 'circle'} />
+              <CheckCircle checked={item.checked} />
             </span>
             <span className="row-text">
               <span className="item-text">{item.text}</span>
@@ -136,7 +142,7 @@ function ItemGroup({
               <Icon name="trash" size={18} />
             </button>
           </div>
-        </li>
+        </SwipeRow>
       ))}
     </ul>
   );

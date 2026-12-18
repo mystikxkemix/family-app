@@ -88,6 +88,7 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
       <PageHeader
         title={project.data ? projectTitle(project.data) : ''}
         onBack={() => navigate('/projects')}
+        backLabel={t('projects.title')}
         actions={
           <>
             <IconButton icon="edit" label={t('projects.renameShort')} onClick={() => setRenaming(true)} compact />

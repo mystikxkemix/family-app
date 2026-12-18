@@ -3,7 +3,7 @@ import { useI18n } from '../../i18n';
 import { mealsApi } from '../../lib/api';
 import type { Recipe } from '../../lib/types';
 import { useFeedback } from '../../components/Feedback';
-import { EmptyState, Field, IconButton, Loading, Modal } from '../../components/ui';
+import { EmptyState, Field, IconButton, Loading, Modal, SwipeRow } from '../../components/ui';
 import { Icon } from '../../components/Icon';
 import { parseIngredients } from './week';
 
@@ -28,7 +28,12 @@ export function RecipesView({ recipes, onChanged }: { recipes?: Recipe[]; onChan
       {recipes && recipes.length === 0 && <EmptyState icon="meals" title={t('meals.noRecipeTitle')} body={t('meals.noRecipeBody')} />}
       <ul className="cards" data-testid="meals-recipes">
         {recipes?.map((recipe) => (
-          <li key={recipe.id} className="card row-card" data-testid={`meals-recipe-${recipe.id}`}>
+          <SwipeRow
+            key={recipe.id}
+            testId={`meals-recipe-${recipe.id}`}
+            chevron
+            trailing={[{ label: t('common.delete'), icon: 'trash', tone: 'danger', onClick: () => void remove(recipe) }]}
+          >
             <button type="button" className="row-main" onClick={() => setEditing(recipe)}>
               <span className="row-text">
                 <strong>{recipe.name}</strong>
@@ -40,7 +45,7 @@ export function RecipesView({ recipes, onChanged }: { recipes?: Recipe[]; onChan
                 <Icon name="trash" size={18} />
               </button>
             </div>
-          </li>
+          </SwipeRow>
         ))}
       </ul>
       {editing && <RecipeEditor recipe={editing === 'new' ? undefined : editing} onClose={() => setEditing(undefined)} onSaved={onChanged} />}

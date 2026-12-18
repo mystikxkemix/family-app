@@ -5,8 +5,8 @@ import { navigate, useLoader } from '../../lib/hooks';
 import { useMe } from '../../lib/session';
 import { mediaStatuses, type Media, type MediaStatus } from '../../lib/types';
 import { useFeedback } from '../../components/Feedback';
-import { EmptyState, IconButton, Loading, Modal, PageHeader, Segmented } from '../../components/ui';
-import { Icon } from '../../components/Icon';
+import { EmptyState, IconButton, Loading, Modal, PageHeader, Segmented, SwipeRow, type SwipeAction } from '../../components/ui';
+import { Icon, type IconName } from '../../components/Icon';
 import { InterestLine } from '../../components/InterestLine';
 import { MediaEditor } from './MediaEditor';
 import { hasLibraryBadge, isDownloading, LibraryBadge } from './Library';
@@ -89,7 +89,22 @@ export function WatchlistPage() {
         {visible.map((media) => {
           const interested = media.interestedUserIds.includes(me.user.id);
           return (
-            <li key={media.id} className="card row-card">
+            <SwipeRow
+              key={media.id}
+              chevron
+              leading={mediaStatuses
+                .filter((value) => value !== media.status)
+                .map((value) => ({
+                  label: t(`status.${value}`),
+                  icon: (value === 'watched' ? 'check' : value === 'watching' ? 'play' : 'watchlist') as IconName,
+                  tone: (value === 'watched' ? 'success' : value === 'watching' ? 'warning' : 'neutral') as SwipeAction['tone'],
+                  onClick: () => update(media, { status: value }),
+                }))}
+              trailing={[
+                { label: t('interest.short'), icon: 'heart', tone: 'neutral', onClick: () => update(media, { interested: !interested }) },
+                { label: t('common.delete'), icon: 'trash', tone: 'danger', onClick: () => remove(media) },
+              ]}
+            >
               <button type="button" className="row-main" onClick={() => navigate(`/watchlist/${media.id}`)}>
                 <Poster url={media.posterUrl} kind={media.kind} />
                 <span className="row-text">
@@ -144,7 +159,7 @@ export function WatchlistPage() {
                   <Icon name="trash" size={18} />
                 </button>
               </div>
-            </li>
+            </SwipeRow>
           );
         })}
       </ul>
