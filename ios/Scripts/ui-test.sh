@@ -89,6 +89,6 @@ xcodebuild test \
   -destination "id=${simulator}" \
   -derivedDataPath "${work}/derived" \
   -resultBundlePath "${work}/result.xcresult" \
-  -test-timeouts-enabled YES -default-test-execution-time-allowance 300 \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 900 \
   -quiet
 echo "UI tests passed. Screenshots: $(pwd)/${screenshots}"

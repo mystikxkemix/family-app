@@ -27,6 +27,9 @@ private struct UITestSettings: Decodable {
 final class FamilyAppUITests: XCTestCase {
     private var app = XCUIApplication()
     private var settings: UITestSettings!
+    /// Unchecked items in the Groceries list, tracked by the steps that add or
+    /// check items, so later steps never hard-code the count.
+    private var groceriesLeft = 0
 
     func testScreensAfterLogin() throws {
         continueAfterFailure = false
@@ -86,7 +89,9 @@ final class FamilyAppUITests: XCTestCase {
             addField.typeText(item + "\n")
             XCTAssertTrue(app.staticTexts[item].waitForExistence(timeout: 5), "\(item) not added")
         }
+        groceriesLeft = 3
         app.staticTexts["Milk"].tap()
+        groceriesLeft -= 1
         XCTAssertTrue(element(containing: "in the cart").waitForExistence(timeout: 5), "checked item not moved")
         snapshot("01-list-detail")
 
@@ -94,7 +99,7 @@ final class FamilyAppUITests: XCTestCase {
         if !isPad {
             app.navigationBars.buttons.element(boundBy: 0).tap()
         }
-        XCTAssertTrue(app.staticTexts["2 left"].waitForExistence(timeout: 5), "list count not updated")
+        XCTAssertTrue(app.staticTexts["\(groceriesLeft) left"].waitForExistence(timeout: 5), "list count not updated")
         snapshot("02-lists")
     }
 
@@ -334,6 +339,7 @@ final class FamilyAppUITests: XCTestCase {
         snapshot("36-meals-groceries")
         add.tap()
         XCTAssertTrue(element(labelContaining: "3 items added").waitForExistence(timeout: 10), "no confirmation")
+        groceriesLeft += 3
 
         // Back to the More list, so the next screen of More can be opened.
         app.navigationBars.buttons.element(boundBy: 0).tap()
@@ -421,7 +427,7 @@ final class FamilyAppUITests: XCTestCase {
         XCUIDevice.shared.orientation = .landscapeLeft
         defer { XCUIDevice.shared.orientation = .portrait }
         tab("Lists").tap()
-        XCTAssertTrue(app.staticTexts["2 left"].waitForExistence(timeout: 5), "lists column missing in landscape")
+        XCTAssertTrue(app.staticTexts["\(groceriesLeft) left"].waitForExistence(timeout: 5), "lists column missing in landscape")
         snapshot("20-ipad-landscape-lists")
         tab("Watchlist").tap()
         XCTAssertTrue(app.staticTexts["Arrival"].waitForExistence(timeout: 5))
