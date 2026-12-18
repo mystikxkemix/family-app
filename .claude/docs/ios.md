@@ -66,7 +66,7 @@ hard way:
 - `-uiTestReset` (Debug only) starts logged out.
 - Secure fields can still drop keys on a fresh simulator: the test types one
   character at a time and checks the length.
-- `xcodebuild` per-test time limit is 300 s; a run longer than ~6 min is stuck.
+- `xcodebuild` per-test time limit is 900 s; a run longer than ~15 min is stuck.
 - Jellyfin: the script starts a fake Jellyfin (`nginx:1.27-alpine` with
   `ios/Scripts/fake-jellyfin.conf`) and gives the test API a `settings.json`
   pointing to it. The test links the household and syncs through the admin API
