@@ -8,6 +8,8 @@ export interface User {
   isAdmin: boolean;
   /** Can open the household budget (salaries are private). Set by an admin. */
   canSeeBudget: boolean;
+  /** The "assigned you a task" push is on (default). */
+  pushTaskAssigned: boolean;
   createdAt: string;
 }
 

@@ -368,6 +368,8 @@ func (s *Server) me(w http.ResponseWriter, r *http.Request, caller principal) er
 
 type updateMeRequest struct {
 	DisplayName *string `json:"displayName"`
+	// PushTaskAssigned turns the "assigned you a task" push on or off.
+	PushTaskAssigned *bool `json:"pushTaskAssigned"`
 }
 
 func (s *Server) updateMe(w http.ResponseWriter, r *http.Request, caller principal) error {
@@ -376,12 +378,20 @@ func (s *Server) updateMe(w http.ResponseWriter, r *http.Request, caller princip
 		return err
 	}
 	user := &caller.User
+	set := bson.M{}
 	if request.DisplayName != nil {
 		name, err := cleanText("displayName", *request.DisplayName, true, 40)
 		if err != nil {
 			return err
 		}
-		if user, err = s.store.UpdateUser(r.Context(), caller.User.ID, bson.M{"displayName": name}); err != nil {
+		set["displayName"] = name
+	}
+	if request.PushTaskAssigned != nil {
+		set["taskPushOff"] = !*request.PushTaskAssigned
+	}
+	if len(set) > 0 {
+		var err error
+		if user, err = s.store.UpdateUser(r.Context(), caller.User.ID, set); err != nil {
 			return err
 		}
 	}

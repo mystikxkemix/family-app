@@ -41,6 +41,12 @@ export function SettingsPage() {
     });
   };
 
+  const savePushTaskAssigned = (enabled: boolean) =>
+    void run(async () => {
+      await api.patch('me', { pushTaskAssigned: enabled });
+      await refreshMe();
+    });
+
   const createInvite = () => void run(async () => setInvite(await api.post<Invite>('household/invites')));
 
   const copyInvite = async () => {
@@ -105,6 +111,15 @@ export function SettingsPage() {
           </button>
         )}
         <p className="muted small">{t('settings.inviteHint')}</p>
+      </div>
+
+      <h2 className="section-title">{t('settings.notifications')}</h2>
+      <div className="card form-card">
+        <label className="toggle">
+          <input type="checkbox" checked={me.user.pushTaskAssigned !== false} onChange={(e) => savePushTaskAssigned(e.target.checked)} />
+          {t('settings.pushTaskAssigned')}
+        </label>
+        <p className="muted small">{t('settings.pushTaskAssignedHint')}</p>
       </div>
 
       <h2 className="section-title">{t('settings.language')}</h2>

@@ -2,8 +2,11 @@ package api
 
 import (
 	"context"
+	"fmt"
 	"net/http"
+	"strconv"
 
+	"familyapp/internal/push"
 	"familyapp/internal/store"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -261,6 +264,7 @@ func (s *Server) createProjectTask(w http.ResponseWriter, r *http.Request, calle
 	if err := s.store.CreateProjectTask(r.Context(), task); err != nil {
 		return err
 	}
+	s.notifyTaskAssigned(r.Context(), caller, project, task, newAssignees(nil, task.AssigneeIDs, caller.User.ID))
 	writeJSON(w, http.StatusCreated, task)
 	return nil
 }
@@ -318,8 +322,73 @@ func (s *Server) updateProjectTask(w http.ResponseWriter, r *http.Request, calle
 	if err != nil {
 		return err
 	}
+	s.notifyTaskAssigned(r.Context(), caller, project, task, newAssignees(current.AssigneeIDs, task.AssigneeIDs, caller.User.ID))
 	writeJSON(w, http.StatusOK, task)
 	return nil
+}
+
+// newAssignees returns who is in after but not in before, without the actor
+// (nobody needs a push for assigning themselves).
+func newAssignees(before, after []bson.ObjectID, actor bson.ObjectID) []bson.ObjectID {
+	already := make(map[bson.ObjectID]bool, len(before)+1)
+	already[actor] = true
+	for _, id := range before {
+		already[id] = true
+	}
+	var added []bson.ObjectID
+	for _, id := range after {
+		if !already[id] {
+			already[id] = true
+			added = append(added, id)
+		}
+	}
+	return added
+}
+
+// notifyTaskAssigned pushes "assigned you a task" to the new assignees who
+// keep the setting on. A burst of tasks (same person, same actor, same
+// project) becomes one push. A task that is already done sends nothing.
+func (s *Server) notifyTaskAssigned(ctx context.Context, caller principal, project *store.Project, task *store.ProjectTask, recipients []bson.ObjectID) {
+	if len(recipients) == 0 || task.Status == store.TaskStatusDone {
+		return
+	}
+	members, err := s.store.HouseholdMembers(ctx, caller.HouseholdID)
+	if err != nil {
+		s.log.Warn("load members for task push", "error", err)
+		return
+	}
+	pushOff := make(map[bson.ObjectID]bool, len(members))
+	for _, member := range members {
+		pushOff[member.ID] = member.TaskPushOff
+	}
+	actor, title, taskID, projectID := caller.User.DisplayName, task.Title, task.ID.Hex(), project.ID.Hex()
+	header := project.Name
+	if project.Emoji != "" {
+		header = project.Emoji + " " + project.Name
+	}
+	for _, recipient := range recipients {
+		if off, isMember := pushOff[recipient]; off || !isMember {
+			continue
+		}
+		key := "task-assigned:" + recipient.Hex() + ":" + caller.User.ID.Hex() + ":" + projectID
+		s.notifier.NotifyUsersBatched(key, caller.HouseholdID, []bson.ObjectID{recipient}, func(count int) push.Notification {
+			notification := push.Notification{
+				Title:       header,
+				Body:        fmt.Sprintf("%s assigned you \"%s\"", actor, title),
+				BodyLocKey:  "push.task.assigned.one",
+				BodyLocArgs: []string{actor, title},
+				ThreadID:    "project-" + projectID,
+				Data:        map[string]string{"kind": "task", "projectId": projectID, "taskId": taskID},
+			}
+			if count > 1 {
+				notification.Body = fmt.Sprintf("%s assigned you %d tasks", actor, count)
+				notification.BodyLocKey = "push.task.assigned.many"
+				notification.BodyLocArgs = []string{actor, strconv.Itoa(count)}
+				notification.Data = map[string]string{"kind": "project", "projectId": projectID}
+			}
+			return notification
+		})
+	}
 }
 
 func (s *Server) deleteProjectTask(w http.ResponseWriter, r *http.Request, caller principal) error {

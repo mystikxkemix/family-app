@@ -15,6 +15,9 @@ struct ProjectsView: View {
     @State private var deleting: Project?
     /// The project shown in the second column on wide screens.
     @State private var selectedProjectID: Project.ID?
+    /// The pushed screens on iPhone, so a tapped push can open a project.
+    @State private var path: [Project] = []
+    private let router = PushRouter.shared
 
     var body: some View {
         if sizeClass == .regular {
@@ -42,7 +45,7 @@ struct ProjectsView: View {
                 }
             }
         } else {
-            NavigationStack {
+            NavigationStack(path: $path) {
                 decorated(
                     List {
                         rows(linked: true)
@@ -121,8 +124,37 @@ struct ProjectsView: View {
                     .accessibilityIdentifier("project.confirmDelete")
             }
             .refreshable { await load() }
-            .task { await load() }
+            .task {
+                await load()
+                await openPendingRoute()
+            }
             .onFamilyDataChanged { await load() }
+            .onChange(of: router.pending) { _, _ in
+                Task { await openPendingRoute() }
+            }
+    }
+
+    /// Opens the project of a tapped push. A task route keeps `pending` set:
+    /// the project screen opens the task sheet, then clears it. A project that
+    /// is gone leaves the user on this list.
+    private func openPendingRoute() async {
+        guard let route = router.pending else { return }
+        if !projects.contains(where: { $0.id == route.projectID }) {
+            // The project may be newer than the list on screen.
+            await load()
+        }
+        guard let project = projects.first(where: { $0.id == route.projectID }) else {
+            router.pending = nil
+            return
+        }
+        if sizeClass == .regular {
+            selectedProjectID = project.id
+        } else {
+            path = [project]
+        }
+        if case .project = route {
+            router.pending = nil
+        }
     }
 
     private func load() async {

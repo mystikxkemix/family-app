@@ -1,6 +1,7 @@
 package store
 
 import (
+	"encoding/json"
 	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -45,6 +46,19 @@ type User struct {
 	// JellyfinHistoryAt is when the history sync last read this person's
 	// account: the next read only asks for what changed since then.
 	JellyfinHistoryAt *time.Time `bson:"jellyfinHistoryAt,omitempty" json:"-"`
+	// TaskPushOff turns off the "assigned you a task" push for this person.
+	// Stored inverted so old accounts stay "on" without a migration; the JSON
+	// shows it as pushTaskAssigned (see MarshalJSON).
+	TaskPushOff bool `bson:"taskPushOff,omitempty" json:"-"`
+}
+
+// MarshalJSON adds pushTaskAssigned, the inverse of TaskPushOff.
+func (u User) MarshalJSON() ([]byte, error) {
+	type plain User // no methods: avoids calling MarshalJSON again
+	return json.Marshal(struct {
+		plain
+		PushTaskAssigned bool `json:"pushTaskAssigned"`
+	}{plain(u), !u.TaskPushOff})
 }
 
 // Session is a login. Only the SHA-256 hash of the bearer token is stored.

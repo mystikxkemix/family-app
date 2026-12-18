@@ -15,6 +15,7 @@ import (
 // DeviceStore is the part of the store the notifier needs.
 type DeviceStore interface {
 	DevicesForHousehold(ctx context.Context, householdID, exceptUserID bson.ObjectID) ([]store.Device, error)
+	DevicesForUsers(ctx context.Context, householdID bson.ObjectID, userIDs []bson.ObjectID) ([]store.Device, error)
 	DeleteDeviceByToken(ctx context.Context, token string) error
 }
 
@@ -43,9 +44,11 @@ type Notifier struct {
 type batch struct {
 	householdID bson.ObjectID
 	actorID     bson.ObjectID
-	count       int
-	build       func(count int) Notification
-	timer       *time.Timer
+	// recipients limits the batch to these users. Empty: the whole household.
+	recipients []bson.ObjectID
+	count      int
+	build      func(count int) Notification
+	timer      *time.Timer
 }
 
 // NewNotifier returns a notifier. A nil sender turns push off: calls do nothing.
@@ -92,7 +95,20 @@ func (n *Notifier) Notify(householdID, actorID bson.ObjectID, notification Notif
 	n.wg.Add(1)
 	go func() {
 		defer n.wg.Done()
-		n.send(householdID, actorID, notification)
+		n.send(householdID, actorID, nil, notification)
+	}()
+}
+
+// NotifyUsers sends a notification to these users only (the caller removes
+// the actor). An empty list sends nothing.
+func (n *Notifier) NotifyUsers(householdID bson.ObjectID, userIDs []bson.ObjectID, notification Notification) {
+	if !n.Enabled() || len(userIDs) == 0 {
+		return
+	}
+	n.wg.Add(1)
+	go func() {
+		defer n.wg.Done()
+		n.send(householdID, bson.ObjectID{}, userIDs, notification)
 	}()
 }
 
@@ -100,6 +116,20 @@ func (n *Notifier) Notify(householdID, actorID bson.ObjectID, notification Notif
 // delay into one notification. Adding ten groceries in a row sends one "added
 // 10 items" push instead of ten. build receives the number of grouped events.
 func (n *Notifier) NotifyBatched(key string, householdID, actorID bson.ObjectID, build func(count int) Notification) {
+	n.queue(key, householdID, actorID, nil, build)
+}
+
+// NotifyUsersBatched is NotifyBatched for these users only. An empty list
+// sends nothing (it never falls back to the whole household).
+func (n *Notifier) NotifyUsersBatched(key string, householdID bson.ObjectID, userIDs []bson.ObjectID, build func(count int) Notification) {
+	if len(userIDs) == 0 {
+		return
+	}
+	n.queue(key, householdID, bson.ObjectID{}, userIDs, build)
+}
+
+// queue adds one event to the batch of a key, or starts the batch.
+func (n *Notifier) queue(key string, householdID, actorID bson.ObjectID, recipients []bson.ObjectID, build func(count int) Notification) {
 	if !n.Enabled() {
 		return
 	}
@@ -110,13 +140,13 @@ func (n *Notifier) NotifyBatched(key string, householdID, actorID bson.ObjectID,
 		existing.build = build
 		return
 	}
-	pending := &batch{householdID: householdID, actorID: actorID, count: 1, build: build}
+	pending := &batch{householdID: householdID, actorID: actorID, recipients: recipients, count: 1, build: build}
 	n.batches[key] = pending
 	n.wg.Add(1)
 	pending.timer = time.AfterFunc(n.batchDelay, func() {
 		defer n.wg.Done()
 		if taken := n.take(key); taken != nil {
-			n.send(taken.householdID, taken.actorID, taken.build(taken.count))
+			n.send(taken.householdID, taken.actorID, taken.recipients, taken.build(taken.count))
 		}
 	})
 }
@@ -135,7 +165,7 @@ func (n *Notifier) Close() {
 	}
 	n.mu.Unlock()
 	for _, b := range pending {
-		n.send(b.householdID, b.actorID, b.build(b.count))
+		n.send(b.householdID, b.actorID, b.recipients, b.build(b.count))
 	}
 	n.wg.Wait()
 }
@@ -149,7 +179,9 @@ func (n *Notifier) take(key string) *batch {
 	return b
 }
 
-func (n *Notifier) send(householdID, actorID bson.ObjectID, notification Notification) {
+// send delivers to the recipients, or to the household minus the actor when
+// recipients is empty.
+func (n *Notifier) send(householdID, actorID bson.ObjectID, recipients []bson.ObjectID, notification Notification) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
@@ -157,7 +189,13 @@ func (n *Notifier) send(householdID, actorID bson.ObjectID, notification Notific
 	if sender == nil {
 		return
 	}
-	devices, err := n.devices.DevicesForHousehold(ctx, householdID, actorID)
+	var devices []store.Device
+	var err error
+	if len(recipients) > 0 {
+		devices, err = n.devices.DevicesForUsers(ctx, householdID, recipients)
+	} else {
+		devices, err = n.devices.DevicesForHousehold(ctx, householdID, actorID)
+	}
 	if err != nil {
 		n.log.Error("load devices for push", "error", err)
 		return
