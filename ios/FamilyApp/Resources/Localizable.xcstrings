@@ -3397,6 +3397,16 @@
         }
       }
     },
+    "Tasks assigned to me": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tâches qui me sont assignées"
+          }
+        }
+      }
+    },
     "Test again": {
       "localizations": {
         "fr": {
@@ -4267,6 +4277,42 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lieux à tester"
+          }
+        }
+      }
+    },
+    "push.task.assigned.many": {
+      "comment": "Push notification text, chosen by the API (loc-key).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ assigned you %2$@ tasks"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ vous a assigné %2$@ tâches"
+          }
+        }
+      }
+    },
+    "push.task.assigned.one": {
+      "comment": "Push notification text, chosen by the API (loc-key).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ assigned you “%2$@”"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ vous a assigné « %2$@ »"
           }
         }
       }

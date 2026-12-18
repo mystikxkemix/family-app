@@ -92,6 +92,7 @@ final class AppSession {
         Keychain.delete(Self.tokenKey)
         token = nil
         me = nil
+        PushRouter.shared.pending = nil
         passwordChangeRequired = false
         loginPassword = nil
     }

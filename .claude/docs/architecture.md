@@ -58,6 +58,14 @@ logout, push devices), `isAdmin` (admin section of the website) and
 - Push texts: the API sends `loc-key` + `loc-args`; the iPhone translates them
   from `Localizable.xcstrings` (keys `push.*`). A new push needs its key in the
   iOS catalog in EN and FR.
+- Push recipients: `Notify` / `NotifyBatched` go to the household minus the
+  actor. `NotifyUsers` / `NotifyUsersBatched` go to a list of users only
+  (`DevicesForUsers`; an empty list sends nothing, it never falls back to the
+  household). Tap route (iOS): the payload `Data` (`kind`, `projectId`,
+  `taskId`) becomes a `PushRoute` in `PushRouter.shared.pending`; `MainTabView`
+  selects Lists, `ListsView` the Projects page, `ProjectsView` the project,
+  `ProjectDetailView` the task sheet. Only task pushes use it so far (#35 does
+  the other pushes).
 - Website: `website.go` serves `internal/webui` files, SPA fallback to
   index.html, its own CSP (`websiteCSP`); `/api/*` keeps the strict API CSP.
 
@@ -193,7 +201,13 @@ logout, push devices), `isAdmin` (admin section of the website) and
   `statusChangedBy/At` move only when the status really changes.
 - `assigneeIds` must be members of the caller's household. `DeleteUser`
   pulls the user from every task. Limits: 100 projects per household, 500
-  tasks per project. No push yet.
+  tasks per project. Push `push.task.assigned.one|many`: only to people who are
+  new on a task (not the actor, not when the task is already done), batched per
+  recipient + actor + project (`task-assigned:<user>:<actor>:<project>`, 90 s).
+  Per person switch: `users.taskPushOff` (inverted, so old users stay on),
+  shown as `pushTaskAssigned` in the user JSON and set with `PATCH /me`.
+  `store.User` has its own `MarshalJSON` for this: a struct that embeds `User`
+  must define its own (see `adminUser`).
 - iOS model `ProjectTask` (not `Task`: clash with Swift concurrency). Unknown
   statuses show as "to do" on both clients.
 - UI: iOS `Features/Projects/`, opened from the "Lists | Projects" switch at

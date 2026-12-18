@@ -73,6 +73,20 @@ hard way:
   (`apiCall`), then presses Home and reopens the app: coming back to the
   foreground reloads the data (simpler than pull to refresh on iPhone and iPad).
 
+## Push tap, tested on the simulator
+
+- `xcrun simctl push <device> <bundle id> payload.apns` shows the banner with
+  the real `loc-key` + `Data` (no APNs needed). The app must be allowed to show
+  notifications: Settings > Turn on notifications, tap Allow (`simctl privacy`
+  cannot grant it). The banner follows the device language, not the app's.
+- A tap must use the completion-handler form of
+  `userNotificationCenter(_:didReceive:withCompletionHandler:)`, finished on
+  the main thread. The `async` form aborts the app on iOS 26 (the system calls
+  its completion handler off the main thread).
+- A build with `CODE_SIGNING_ALLOWED=NO` does not keep the Keychain login
+  across launches: after a relaunch the app is logged out (the route stays
+  pending until the login).
+
 ## iPad
 
 - Same app (`TARGETED_DEVICE_FAMILY = 1,2`); all orientations and Split View

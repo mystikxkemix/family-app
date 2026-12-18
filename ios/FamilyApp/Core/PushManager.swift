@@ -76,11 +76,25 @@ extension PushManager: UNUserNotificationCenterDelegate {
         return [.banner, .list, .sound]
     }
 
+    /// A tap on a notification: reload the data and remember where it leads.
+    /// This uses the completion-handler form on purpose: with the `async` form,
+    /// the system calls its completion handler on a background thread and iOS
+    /// aborts the app ("must be called on the main thread") on a tap.
     nonisolated func userNotificationCenter(
-        _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse
-    ) async {
-        await MainActor.run {
-            NotificationCenter.default.post(name: .familyDataChanged, object: nil)
+        _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        // Read the payload here: only the route (Sendable) crosses to the main thread.
+        let route = PushRoute(userInfo: response.notification.request.content.userInfo)
+        nonisolated(unsafe) let finish = completionHandler
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated {
+                NotificationCenter.default.post(name: .familyDataChanged, object: nil)
+                if let route {
+                    PushRouter.shared.pending = route
+                }
+            }
+            finish()
         }
     }
 }

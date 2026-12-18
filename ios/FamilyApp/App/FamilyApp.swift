@@ -53,21 +53,33 @@ struct RootView: View {
     }
 }
 
+/// The tabs, so a tapped push can select one.
+enum AppTab: Hashable {
+    case lists, watchlist, places, events, more
+}
+
 struct MainTabView: View {
+    @State private var selection = AppTab.lists
+    private let router = PushRouter.shared
+
     var body: some View {
         // A tab bar on iPhone; a sidebar (that can turn into a tab bar) on iPad.
         // In a narrow Split View, the iPad gets the iPhone tab bar.
-        TabView {
-            Tab("Lists", systemImage: "checklist") { ListsView() }
-            Tab("Watchlist", systemImage: "popcorn") { WatchlistView() }
-            Tab("Places", systemImage: "fork.knife") { PlacesView() }
-            Tab("Events", systemImage: "calendar") { EventsView() }
+        TabView(selection: $selection) {
+            Tab("Lists", systemImage: "checklist", value: AppTab.lists) { ListsView() }
+            Tab("Watchlist", systemImage: "popcorn", value: AppTab.watchlist) { WatchlistView() }
+            Tab("Places", systemImage: "fork.knife", value: AppTab.places) { PlacesView() }
+            Tab("Events", systemImage: "calendar", value: AppTab.events) { EventsView() }
             // Gifts, History, Budget and Settings: see MoreDestination. Keep 5
             // tabs at most: with a 6th, iPhone adds the system "More", whose
             // UIKit navigation bar doubles ours (issue #28). New screens go in More.
-            Tab("More", systemImage: "ellipsis.circle") { MoreView() }
+            Tab("More", systemImage: "ellipsis.circle", value: AppTab.more) { MoreView() }
         }
         .tabViewStyle(.sidebarAdaptable)
+        // A tapped push opens projects, which live in the Lists tab.
+        .onChange(of: router.pending) { _, route in
+            if route != nil { selection = .lists }
+        }
     }
 }
 

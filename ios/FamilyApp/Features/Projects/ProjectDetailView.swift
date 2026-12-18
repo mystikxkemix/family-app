@@ -17,6 +17,7 @@ struct ProjectDetailView: View {
     @State private var editingTask: ProjectTask?
     @State private var showsAllDone = false
     @FocusState private var isAddFieldFocused: Bool
+    private let router = PushRouter.shared
 
     private var blockedTasks: [ProjectTask] { tasks.filter { $0.status == .blocked } }
     /// A status from a newer server shows here, with the tasks to do.
@@ -68,8 +69,22 @@ struct ProjectDetailView: View {
             }
         }
         .refreshable { await load() }
-        .task { await load() }
+        .task {
+            await load()
+            openPendingTask()
+        }
         .onFamilyDataChanged { await load() }
+        .onChange(of: router.pending) { _, _ in openPendingTask() }
+    }
+
+    /// Opens the edit sheet of the task of a tapped push (a task route for
+    /// this project). A deleted task just leaves the tasks list open.
+    private func openPendingTask() {
+        guard case .task(let projectID, let taskID)? = router.pending, projectID == project.id else { return }
+        router.pending = nil
+        if let task = tasks.first(where: { $0.id == taskID }) {
+            editingTask = task
+        }
     }
 
     /// "Done", or a button that folds and unfolds a long Done section.

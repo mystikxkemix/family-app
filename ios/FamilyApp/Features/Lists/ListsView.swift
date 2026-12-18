@@ -13,11 +13,20 @@ struct ListsView: View {
     /// Lists or projects: the segmented control at the top of the tab.
     @SceneStorage("lists.mode") private var mode: ListsMode = .lists
 
+    private let router = PushRouter.shared
+
     var body: some View {
-        if mode == .projects {
-            ProjectsView(mode: $mode)
-        } else {
-            listsBody
+        Group {
+            if mode == .projects {
+                ProjectsView(mode: $mode)
+            } else {
+                listsBody
+            }
+        }
+        // A tapped push opens a project: show the Projects page first.
+        .onAppear { if router.pending != nil { mode = .projects } }
+        .onChange(of: router.pending) { _, route in
+            if route != nil { mode = .projects }
         }
     }
 

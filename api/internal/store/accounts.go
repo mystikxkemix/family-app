@@ -303,3 +303,12 @@ func (s *Store) RecentLoginFailures(ctx context.Context, now time.Time) ([]Login
 func (s *Store) ClearLoginFailures(ctx context.Context, key string) error {
 	return deleteOne(ctx, s.loginFailures, bson.M{"_id": key})
 }
+
+// DevicesForUsers returns the devices of these users only. The household
+// filter stays as a safety net: a user of another household gets nothing.
+func (s *Store) DevicesForUsers(ctx context.Context, householdID bson.ObjectID, userIDs []bson.ObjectID) ([]Device, error) {
+	if len(userIDs) == 0 {
+		return nil, nil
+	}
+	return findAll[Device](ctx, s.devices, bson.M{"householdId": householdID, "userId": bson.M{"$in": userIDs}})
+}

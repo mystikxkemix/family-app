@@ -14,6 +14,9 @@ struct User: Codable, Identifiable, Hashable, Sendable {
     /// Opens the household budget (salaries are private). Optional: older
     /// servers do not send it.
     var canSeeBudget: Bool?
+    /// The "assigned you a task" push is on. Optional: older servers do not
+    /// send it (read as on).
+    var pushTaskAssigned: Bool?
     let createdAt: Date
 }
 

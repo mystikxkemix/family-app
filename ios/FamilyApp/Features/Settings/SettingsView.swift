@@ -132,6 +132,8 @@ struct SettingsView: View {
                     }
                 }
             }
+            Toggle("Tasks assigned to me", isOn: taskPushBinding)
+                .accessibilityIdentifier("settings.taskPush")
         } header: {
             Text("Notifications")
         } footer: {
@@ -141,6 +143,23 @@ struct SettingsView: View {
                 Text("You get a notification when someone else adds something.")
             }
         }
+    }
+
+    /// The switch of the "assigned you a task" push. It is saved on the
+    /// server (it is per person, not per phone): the value shown is the one
+    /// the server sent, so a failed save puts the switch back.
+    private var taskPushBinding: Binding<Bool> {
+        Binding(
+            get: { session.me?.user.pushTaskAssigned ?? true },
+            set: { isOn in
+                Task {
+                    await session.run { api in
+                        let _: User = try await api.patch("me", ["pushTaskAssigned": .bool(isOn)])
+                    }
+                    await session.refreshMe()
+                }
+            }
+        )
     }
 
     private var accountSection: some View {

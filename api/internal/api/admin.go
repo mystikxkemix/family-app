@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -95,6 +96,21 @@ func (s *Server) adminStatus(w http.ResponseWriter, r *http.Request, caller prin
 type adminUser struct {
 	store.User
 	HouseholdName string `json:"householdName"`
+}
+
+// MarshalJSON is needed because the embedded User has its own MarshalJSON,
+// which would otherwise hide householdName.
+func (u adminUser) MarshalJSON() ([]byte, error) {
+	data, err := json.Marshal(u.User)
+	if err != nil {
+		return nil, err
+	}
+	var fields map[string]any
+	if err := json.Unmarshal(data, &fields); err != nil {
+		return nil, err
+	}
+	fields["householdName"] = u.HouseholdName
+	return json.Marshal(fields)
 }
 
 func (s *Server) adminUsers(w http.ResponseWriter, r *http.Request, caller principal) error {

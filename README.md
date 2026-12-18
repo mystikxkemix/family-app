@@ -26,7 +26,7 @@ Each change sends a push notification to the other members (except gifts).
 | Budget | One page per month: salaries, split ratio, and a budget for each type of shared expense (monthly, quarterly, yearly...). The app computes each person's monthly transfer (rounded up to the next €10) and what they keep, with totals for card, transfers and savings. A new month copies the previous one. You can log real card spending and see it against each line. Only accounts allowed by an admin see it. |
 | Gifts | Gift ideas for a member or for someone outside the household ("Mum"), grouped by person: title, note, link, price, occasion, and status Idea → Bought → Given. "Bought by Alex" shows who bought it, so no one buys it twice. A gift for you is never sent to your phone or browser, and gifts send no push. Gifts for a deleted account are deleted with it. |
 | Household | Invite a person with a one-time code. Rename the household. |
-| Push | A notification when someone else adds a list, an item, a title or an event. Ten groceries added in a row give one notification, not ten. |
+| Push | A notification when someone else adds a list, an item, a title or an event. Ten groceries added in a row give one notification, not ten. You also get one when someone assigns you a task in a project (tap it to open the task; switch it off in Settings > Notifications, on the iPhone or the website). |
 
 ## Website
 

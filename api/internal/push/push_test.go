@@ -126,6 +126,18 @@ func (f *fakeDevices) DevicesForHousehold(_ context.Context, _, except bson.Obje
 	return result, nil
 }
 
+func (f *fakeDevices) DevicesForUsers(_ context.Context, _ bson.ObjectID, userIDs []bson.ObjectID) ([]store.Device, error) {
+	var result []store.Device
+	for _, device := range f.devices {
+		for _, id := range userIDs {
+			if device.UserID == id {
+				result = append(result, device)
+			}
+		}
+	}
+	return result, nil
+}
+
 func (f *fakeDevices) DeleteDeviceByToken(_ context.Context, token string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -190,5 +202,43 @@ func TestDisabledNotifierDoesNothing(t *testing.T) {
 	notifier.Close()
 	if notifier.Enabled() || notifier.Supports("app.one") {
 		t.Fatal("notifier without sender must be disabled")
+	}
+}
+
+func TestNotifyUsersOnlyReachesRecipients(t *testing.T) {
+	actor, sam, kim := bson.NewObjectID(), bson.NewObjectID(), bson.NewObjectID()
+	devices := &fakeDevices{devices: []store.Device{
+		{Token: "actor", UserID: actor, Topic: "app.one"},
+		{Token: "sam", UserID: sam, Topic: "app.one"},
+		{Token: "kim", UserID: kim, Topic: "app.one"},
+	}}
+	sender := &fakeSender{}
+	notifier := NewNotifier(devices, sender, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	notifier.batchDelay = time.Hour
+	household := bson.NewObjectID()
+
+	notifier.NotifyUsers(household, []bson.ObjectID{sam}, Notification{Body: "direct"})
+	for range 3 {
+		notifier.NotifyUsersBatched("k", household, []bson.ObjectID{kim}, func(count int) Notification {
+			return Notification{Body: strings.Repeat("y", count)}
+		})
+	}
+	// An empty list must never fall back to the whole household.
+	notifier.NotifyUsers(household, nil, Notification{Body: "nobody"})
+	notifier.NotifyUsersBatched("empty", household, nil, func(int) Notification { return Notification{Body: "nobody"} })
+	// The old callers still go to the household, minus the actor.
+	notifier.Notify(household, actor, Notification{Body: "household"})
+	notifier.Close()
+
+	// household reaches sam and kim (2), plus the direct push (sam) and the batch (kim).
+	if len(sender.sent) != 4 {
+		t.Fatalf("want 4 pushes, got %d: %+v", len(sender.sent), sender.sent)
+	}
+	counts := map[string]int{}
+	for _, notification := range sender.sent {
+		counts[notification.Body]++
+	}
+	if counts["direct"] != 1 || counts["yyy"] != 1 || counts["household"] != 2 || counts["nobody"] != 0 {
+		t.Fatalf("unexpected pushes: %v", counts)
 	}
 }
