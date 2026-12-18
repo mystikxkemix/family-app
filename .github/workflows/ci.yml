@@ -1,7 +1,9 @@
 name: CI
 
+# One run per change: PR branches run on pull_request only, master runs on push.
 on:
   push:
+    branches: [master]
   pull_request:
 
 permissions:
@@ -9,7 +11,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Never cancel a master run: it may be publishing the image.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
 
 jobs:
   api:
@@ -62,6 +65,7 @@ jobs:
   ios:
     name: iOS build
     runs-on: macos-latest
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: ios

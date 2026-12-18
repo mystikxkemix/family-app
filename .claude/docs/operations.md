@@ -5,7 +5,9 @@ in `CLAUDE.local.md` (gitignored). Never write them in committed files.
 
 ## Release chain
 
-1. Push to `master` → CI (`.github/workflows/ci.yml`): API tests (MongoDB
+1. CI (`.github/workflows/ci.yml`) runs once per change: on `pull_request` for
+   PR branches, on push for `master` only (the free macOS runner pool is small,
+   two runs per push left jobs queued and cancelled). On a push to `master`: API tests (MongoDB
    service), website typecheck + build, iOS simulator build, then **Publish
    image**: `ghcr.io/mystikxkemix/family-api:2.<merges into master>` + `latest`.
 2. The store repo `mystikxkemix/zimaos-appstore` (`Apps/family-api/`) runs
