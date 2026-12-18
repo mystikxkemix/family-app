@@ -404,3 +404,36 @@ type BudgetExpense struct {
 	CreatedAt time.Time     `bson:"createdAt" json:"createdAt"`
 	UpdatedAt time.Time     `bson:"updatedAt" json:"updatedAt"`
 }
+
+// Gift statuses, in order.
+const (
+	GiftStatusIdea   = "idea"
+	GiftStatusBought = "bought"
+	GiftStatusGiven  = "given"
+)
+
+// GiftStatuses lists the allowed statuses, for validation.
+var GiftStatuses = []string{GiftStatusIdea, GiftStatusBought, GiftStatusGiven}
+
+// Gift is a gift idea for a member of the household (ForUserID) or for
+// someone outside it (ForName). A gift is never sent to the person it is for:
+// every store query hides it from them (see visibleGifts).
+type Gift struct {
+	ID          bson.ObjectID  `bson:"_id" json:"id"`
+	HouseholdID bson.ObjectID  `bson:"householdId" json:"-"`
+	ForUserID   *bson.ObjectID `bson:"forUserId,omitempty" json:"forUserId,omitempty"`
+	ForName     string         `bson:"forName,omitempty" json:"forName,omitempty"`
+	Title       string         `bson:"title" json:"title"`
+	Note        string         `bson:"note" json:"note"`
+	URL         string         `bson:"url" json:"url"`
+	// PriceCents is the price in cents of Currency; nil when not set.
+	PriceCents *int64         `bson:"priceCents,omitempty" json:"priceCents,omitempty"`
+	Currency   string         `bson:"currency" json:"currency"`
+	Occasion   string         `bson:"occasion" json:"occasion"`
+	Status     string         `bson:"status" json:"status"`
+	CreatedBy  bson.ObjectID  `bson:"createdBy" json:"createdBy"`
+	BoughtBy   *bson.ObjectID `bson:"boughtBy,omitempty" json:"boughtBy,omitempty"`
+	BoughtAt   *time.Time     `bson:"boughtAt,omitempty" json:"boughtAt,omitempty"`
+	CreatedAt  time.Time      `bson:"createdAt" json:"createdAt"`
+	UpdatedAt  time.Time      `bson:"updatedAt" json:"updatedAt"`
+}

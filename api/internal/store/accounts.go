@@ -116,13 +116,17 @@ func (s *Store) OldestUser(ctx context.Context) (*User, error) {
 	return &user, nil
 }
 
-// DeleteUser deletes an account with its sessions and push devices. What it
-// added (lists, items...) stays: it belongs to the household.
+// DeleteUser deletes an account with its sessions, push devices and the gift
+// ideas for it. What it added (lists, items, gifts for others...) stays: it
+// belongs to the household.
 func (s *Store) DeleteUser(ctx context.Context, id bson.ObjectID) error {
 	if err := deleteOne(ctx, s.users, bson.M{"_id": id}); err != nil {
 		return err
 	}
 	if _, err := s.sessions.DeleteMany(ctx, bson.M{"userId": id}); err != nil {
+		return err
+	}
+	if _, err := s.gifts.DeleteMany(ctx, bson.M{"forUserId": id}); err != nil {
 		return err
 	}
 	_, err := s.devices.DeleteMany(ctx, bson.M{"userId": id})

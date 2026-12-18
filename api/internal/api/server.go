@@ -242,6 +242,12 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("PATCH /api/v1/events/{eventId}", s.authed(s.updateEvent))
 	mux.HandleFunc("DELETE /api/v1/events/{eventId}", s.authed(s.deleteEvent))
 
+	// Gift ideas: never listed for the person they are for (gifts.go).
+	mux.HandleFunc("GET /api/v1/gifts", s.authed(s.listGifts))
+	mux.HandleFunc("POST /api/v1/gifts", s.authed(s.createGift))
+	mux.HandleFunc("PATCH /api/v1/gifts/{giftId}", s.authed(s.updateGift))
+	mux.HandleFunc("DELETE /api/v1/gifts/{giftId}", s.authed(s.deleteGift))
+
 	// Admin section of the website.
 	mux.HandleFunc("GET /api/v1/admin/status", s.adminOnly(s.adminStatus))
 	mux.HandleFunc("GET /api/v1/budget/months", s.budgetOnly(s.listBudgetMonths))

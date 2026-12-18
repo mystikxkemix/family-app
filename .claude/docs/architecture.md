@@ -23,7 +23,7 @@ ios/                      SwiftUI app, XcodeGen (project.yml), iOS 18+, Swift 6
 Everything shared belongs to a **household** and every query filters on
 `householdId` (`scoped()` helper). Collections: `households`, `users`,
 `sessions`, `invites`, `devices`, `lists`, `list_items`, `media`, `places`,
-`events`, `login_failures`, `budget_months`, `budget_expenses`. IDs are Mongo ObjectIDs (hex strings in JSON). Indexes are created at
+`events`, `login_failures`, `budget_months`, `budget_expenses`, `gifts`. IDs are Mongo ObjectIDs (hex strings in JSON). Indexes are created at
 start in `store.ensureIndexes`; TTL indexes expire sessions and invites.
 
 User flags: `mustChangePassword` (blocks everything except profile, password,
@@ -181,15 +181,31 @@ amount, date, label, createdBy). Routes:
   100 characters. A new month copies no entries; deleting a month deletes its
   entries.
 
+## Gifts (internal/api/gifts.go, internal/store/gifts.go)
+
+Issue #1. A gift is for a member (`forUserId`) or for someone outside the
+household (`forName`, max 40), never both. It is **never sent to the person
+it is for**: every store method uses `visibleGifts` (`forUserId != caller`),
+so a hidden gift answers 404 like a missing one. Add any new gift query
+through it. PATCH reads the gift first, so a hidden gift answers 404 before
+any validation. Status idea → bought → given: bought/given sets `boughtBy`
+the first time, idea clears it. `priceCents: 0` removes the price. No push,
+no admin listing. `DeleteUser` deletes the gifts for that user; the gifts
+they created stay.
+
 ## iPhone app (ios/)
 
 - `Core/`: `APIClient` (value type, `JSONBody`/`JSONValue` for PATCH bodies),
   `AppSession` (@Observable: server URL, token in Keychain, `me`, error alert,
   `run { api in ... }` helper that handles 401 and password_change_required),
   `PushManager`, `Models.swift` (mirrors the Go models), `PasswordField.swift`.
-- `Features/<Area>/`: one folder per tab (Lists, Watchlist, Places, Events,
-  Budget, Settings) + Auth (login, join, forced password change).
-- Budget tab: shown only when `me.user.canSeeBudget`. Edits stay in a local
+- `Features/<Area>/`: one folder per screen (Lists, Watchlist, Places, Events,
+  Gifts, Budget, Settings, More) + Auth (login, join, forced password change).
+- Tabs (issue #1 decision): Lists, Watchlist, Places, Events, **More**. More
+  (`Features/More/MoreView.swift`) lists Gifts, Budget and Settings; a new
+  screen is one more case of `MoreDestination`. More owns the
+  NavigationStack: the screens it opens must not add their own.
+- Budget: shown only when `me.user.canSeeBudget`. Edits stay in a local
   draft until Save (whole month via `api.put(_:encoding:)`, a typed body
   because `JSONBody` has no arrays). The summary shows the server `results`
   of the saved month. `updatedAt` is kept as the raw JSON string and sent back
@@ -213,9 +229,9 @@ amount, date, label, createdBy). Routes:
   login state, `me`, the forced password change. `src/lib/hooks.ts`: tiny
   router (`navigate`, `usePath`) and polling (on focus + every 30 s).
   `src/lib/ics.ts`: "Add to my calendar" files.
-- Pages: `src/features/{auth,lists,watchlist,places,events,budget,settings,admin}/`.
+- Pages: `src/features/{auth,lists,watchlist,places,events,gifts,budget,settings,admin}/`.
   Routes: `/lists`, `/lists/<id>`, `/watchlist`, `/places`, `/events`,
-  `/budget` (users with `canSeeBudget`), `/settings`, `/admin` (admins only).
+  `/gifts`, `/budget` (users with `canSeeBudget`), `/settings`, `/admin` (admins only).
   The budget page edits a local draft and previews the numbers with
   `features/budget/compute.ts` (a copy of `computeBudget` in Go: change both
   together); after a save it shows the server numbers. The API answers index.html for them.
