@@ -7,7 +7,7 @@ import { formatDay, formatTime, fromInput, startOfDay, toDateInput, toDateTimeIn
 import { downloadEvent } from '../../lib/ics';
 import type { FamilyEvent } from '../../lib/types';
 import { useFeedback } from '../../components/Feedback';
-import { EmptyState, Field, IconButton, Loading, Modal, PageHeader } from '../../components/ui';
+import { EmptyState, Field, IconButton, Loading, Modal, PageHeader, SwipeRow } from '../../components/ui';
 import { Icon } from '../../components/Icon';
 
 /** Upcoming shared events, grouped by day. */
@@ -44,7 +44,12 @@ export function EventsPage() {
             {dayEvents
               .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
               .map((event) => (
-                <li key={event.id} className="card row-card">
+                <SwipeRow
+                  key={event.id}
+                  chevron
+                  leading={[{ label: t('events.addCalendarShort'), icon: 'calendarAdd', tone: 'success', onClick: () => downloadEvent(event) }]}
+                  trailing={[{ label: t('common.delete'), icon: 'trash', tone: 'danger', onClick: () => remove(event) }]}
+                >
                   <button type="button" className="row-main" onClick={() => setEditing(event)}>
                     <span className="event-time muted">{event.allDay ? t('events.allDay') : formatTime(new Date(event.startsAt), locale)}</span>
                     <span className="row-text">
@@ -67,7 +72,7 @@ export function EventsPage() {
                       <Icon name="trash" size={18} />
                     </button>
                   </div>
-                </li>
+                </SwipeRow>
               ))}
           </ul>
         </div>

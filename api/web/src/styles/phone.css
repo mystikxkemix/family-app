@@ -1,0 +1,1016 @@
+/*
+ * Phone layer: on a phone (width up to 760px) the website looks like the
+ * iPhone app (issue #24). It is loaded after styles.css, every rule is inside
+ * the media query, and desktop does not change.
+ *
+ * 1. Tokens: iOS system colors and text sizes.
+ * 2. Tab bar, navigation bar, grouped lists, swipe rows.
+ * 3. Sheets (modals) and form rows.
+ * 4. Screens with their own classes (settings, gifts, meals, projects...).
+ */
+
+@media (max-width: 760px) {
+  /* ---- 1. Tokens (UIColor system colors, light) ----------------------------- */
+  :root {
+    --bg: #f2f2f7;
+    --surface: #ffffff;
+    --surface-2: rgba(118, 118, 128, 0.12);
+    --text: #000000;
+    --muted: rgba(60, 60, 67, 0.6);
+    --tertiary: rgba(60, 60, 67, 0.3);
+    --separator: rgba(60, 60, 67, 0.29);
+    --border: rgba(60, 60, 67, 0.18);
+    --danger: #ff3b30;
+    --success: #34c759;
+    --warning: #ff9500;
+    --switch-on: #34c759;
+    --bar-bg: rgba(249, 249, 249, 0.94);
+    --fill: rgba(118, 118, 128, 0.12);
+    --accent-deep: var(--accent);
+    --radius: 10px;
+    --shadow: none;
+    --tabbar-height: 49px;
+    font-size: 17px;
+    line-height: 1.29;
+  }
+
+  body {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* ---- 2. Tab bar: at most 5 items, like UITabBarController ----------------- */
+  .tabbar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    display: flex;
+    justify-content: space-around;
+    align-items: flex-start;
+    height: calc(var(--tabbar-height) + env(safe-area-inset-bottom, 0px));
+    padding: 0 4px env(safe-area-inset-bottom, 0px);
+    border-top: 0.5px solid var(--separator);
+    background: var(--bar-bg);
+    -webkit-backdrop-filter: blur(20px) saturate(1.8);
+    backdrop-filter: blur(20px) saturate(1.8);
+  }
+
+  .tabbar a {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    padding: 7px 0 0;
+    color: #999999;
+    font-size: 10px;
+    font-weight: 500;
+    line-height: 1.2;
+    text-decoration: none;
+  }
+
+  .tabbar a span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .tabbar a.active {
+    color: var(--accent);
+  }
+
+  .tabbar .icon {
+    width: 25px;
+    height: 25px;
+  }
+
+  .content {
+    padding: 0 0 calc(var(--tabbar-height) + env(safe-area-inset-bottom, 0px) + 24px);
+  }
+
+  .page,
+  .page.narrow {
+    max-width: none;
+    gap: 0;
+  }
+
+  /* ---- Navigation bar: toolbar row (back, actions) + large title ------------ */
+  .page-header {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas: 'back actions' 'title title';
+    align-items: center;
+    column-gap: 8px;
+    margin: 0;
+    padding: env(safe-area-inset-top, 0px) 16px 0;
+    min-height: 44px;
+    background: var(--bg);
+  }
+
+  .page-header h1 {
+    grid-area: title;
+    font-size: 34px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    padding: 3px 0 8px;
+  }
+
+  .page-actions {
+    grid-area: actions;
+    gap: 18px;
+    height: 44px;
+    align-items: center;
+  }
+
+  .page-header .back-button {
+    grid-area: back;
+    justify-self: start;
+    display: inline-flex;
+    width: auto;
+    height: 44px;
+    margin-left: -8px;
+    padding: 0 8px 0 0;
+    gap: 2px;
+    border-radius: 0;
+    color: var(--accent);
+    font-size: 17px;
+    background: transparent;
+  }
+
+  .page-header .back-button .icon {
+    width: 24px;
+    height: 24px;
+    stroke-width: 2.4;
+  }
+
+  .back-label {
+    display: inline;
+  }
+
+  /* An empty toolbar row (no back, no action) is still 44px: that is iOS. */
+  .page-header:not(.has-back) {
+    grid-template-areas: 'actions actions' 'title title';
+    grid-template-columns: 1fr;
+  }
+
+  .page-header:not(.has-back) .page-actions {
+    justify-self: end;
+  }
+
+  .page-header .button,
+  .page-header .icon-button:not(.back-button) {
+    width: 30px;
+    min-height: 44px;
+    height: 44px;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: none;
+    color: var(--accent);
+  }
+
+  .page-header .button .icon {
+    width: 26px;
+    height: 26px;
+    stroke-width: 2.2;
+  }
+
+  .page-header .button:disabled {
+    color: var(--tertiary);
+    opacity: 1;
+  }
+
+  .page-header .button-label {
+    display: none;
+  }
+
+  /* Detail pages: small centered title in the bar (inline title). */
+  .page-header.has-back {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    grid-template-columns: 1fr auto 1fr;
+    grid-template-areas: 'back title actions';
+    background: var(--bar-bg);
+    -webkit-backdrop-filter: blur(20px) saturate(1.8);
+    backdrop-filter: blur(20px) saturate(1.8);
+    border-bottom: 0.5px solid var(--separator);
+  }
+
+  .page-header.has-back h1 {
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: 0;
+    padding: 0;
+    text-align: center;
+    max-width: 52vw;
+  }
+
+  .page-header.has-back .page-actions {
+    justify-self: end;
+  }
+
+  /* Pages that are under "More" show "‹ More" instead of a large-title-only bar. */
+  .page-header.back-phone-only.has-back {
+    position: static;
+    grid-template-columns: 1fr auto;
+    grid-template-areas: 'back actions' 'title title';
+    background: var(--bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-bottom: none;
+  }
+
+  .page-header.back-phone-only.has-back h1 {
+    font-size: 34px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    padding: 3px 0 8px;
+    text-align: left;
+    max-width: none;
+  }
+
+  .page-header.back-phone-only .back-button {
+    display: inline-flex;
+  }
+
+  /* Page body spacing under the bar. */
+  .page > :not(.page-header) {
+    margin-left: 16px;
+    margin-right: 16px;
+  }
+
+  .page > .page-header + * {
+    margin-top: 8px;
+  }
+
+  /* ---- Grouped lists (List with .insetGrouped) ------------------------------ */
+  .section-title {
+    margin: 22px 16px 7px 32px;
+    font-size: 13px;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .section-subtitle {
+    margin: 16px 16px 6px 32px;
+    font-size: 13px;
+    font-weight: 400;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  /* A section (title + group in a div) gets its side margin from the div. */
+  .page > div > .section-title {
+    margin-left: 16px;
+  }
+
+  .page > div > .cards {
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  .cards {
+    gap: 0;
+    background: var(--surface);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  .cards > .card {
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+  }
+
+  .card {
+    border: none;
+    border-radius: var(--radius);
+    box-shadow: none;
+  }
+
+  .row-card {
+    position: relative;
+    gap: 12px;
+    min-height: 44px;
+    padding: 0 16px;
+  }
+
+  .row-main {
+    gap: 14px;
+    padding: 11px 0;
+    border-radius: 0;
+  }
+
+  .row-main:hover {
+    background: transparent;
+  }
+
+  .row-text strong {
+    font-size: 17px;
+    font-weight: 600;
+  }
+
+  .row-text .small {
+    font-size: 15px;
+  }
+
+  .row-text .tiny,
+  .tiny {
+    font-size: 12px;
+  }
+
+  .small {
+    font-size: 15px;
+  }
+
+  .emoji {
+    width: 30px;
+    font-size: 26px;
+  }
+
+  .chevron {
+    display: inline-flex;
+    flex-shrink: 0;
+    color: var(--tertiary);
+  }
+
+  .chevron .icon {
+    width: 14px;
+    height: 20px;
+    stroke-width: 2.6;
+  }
+
+  /* Separators: thin lines inset like the iOS List. */
+  .cards > li + li > .row-card::before,
+  .cards > li.row-card + li.row-card::before,
+  .more-list > li + li::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: var(--separator-inset, 16px);
+    border-top: 0.5px solid var(--separator);
+    pointer-events: none;
+  }
+
+  .cards > li + li {
+    position: relative;
+  }
+
+  .more-list > li + li::before {
+    left: 52px;
+  }
+
+  .cards > li:has(.emoji) {
+    --separator-inset: 56px;
+  }
+
+  .cards > li:has(.check) {
+    --separator-inset: 52px;
+  }
+
+  .cards > li:has(.poster) {
+    --separator-inset: 78px;
+  }
+
+  /* Check circles of list items and the "add" row. */
+  .check {
+    color: var(--accent);
+  }
+
+  .check .icon {
+    width: 24px;
+    height: 24px;
+  }
+
+  .item.checked .check {
+    color: var(--tertiary);
+  }
+
+  .add-row {
+    margin-bottom: 0;
+    padding: 0 16px;
+    gap: 12px;
+    min-height: 44px;
+    border-radius: var(--radius) var(--radius) 0 0;
+    color: var(--accent);
+  }
+
+  .add-row input {
+    padding: 11px 0;
+    font-size: 17px;
+  }
+
+  .add-row input::placeholder {
+    color: var(--tertiary);
+  }
+
+  .add-row + .cards,
+  .add-row + .card {
+    margin-top: 0;
+  }
+
+  .add-row + .cards,
+  .add-row ~ .cards:first-of-type {
+    border-radius: 0 0 var(--radius) var(--radius);
+  }
+
+  .event-time {
+    width: 72px;
+    white-space: nowrap;
+    align-self: flex-start;
+    padding-top: 2px;
+    font-size: 15px;
+  }
+
+  .page > .empty {
+    padding: 64px 32px;
+  }
+
+  /* Row buttons that a swipe action replaces. */
+  .swipe-row .row-actions > :not(.keep-on-phone) {
+    display: none;
+  }
+
+  .swipe-row .row-actions {
+    flex-shrink: 0;
+  }
+
+  .compact-select {
+    font-size: 15px;
+  }
+
+  /* ---- Swipe rows (CSS scroll-snap, no script) ------------------------------ */
+  .swipe-row {
+    display: flex;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x pan-y;
+  }
+
+  .swipe-row::-webkit-scrollbar {
+    display: none;
+  }
+
+  .swipe-content {
+    flex: 0 0 100%;
+    min-width: 100%;
+    scroll-snap-align: start;
+    background: var(--surface);
+  }
+
+  .swipe-lead,
+  .swipe-trail {
+    display: flex;
+    flex: none;
+  }
+
+  .swipe-lead {
+    scroll-snap-align: start;
+  }
+
+  .swipe-trail {
+    scroll-snap-align: end;
+  }
+
+  .swipe-action {
+    width: 74px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 0 4px;
+    border: none;
+    border-radius: 0;
+    background: var(--muted);
+    color: #fff;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.15;
+    text-align: center;
+  }
+
+  .swipe-action span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .swipe-action.danger {
+    background: var(--danger);
+  }
+
+  .swipe-action.warning {
+    background: #ff9500;
+  }
+
+  .swipe-action.success {
+    background: var(--switch-on);
+  }
+
+  .swipe-action.neutral {
+    background: #5856d6;
+  }
+
+  /* ---- Segmented control (UISegmentedControl) ------------------------------- */
+  .segmented {
+    margin-top: 8px;
+    padding: 2px;
+    border-radius: 9px;
+    background: var(--fill);
+  }
+
+  .segmented button {
+    padding: 6px 4px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .segmented button.selected {
+    background: var(--surface);
+    font-weight: 600;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 3px 1px rgba(0, 0, 0, 0.04);
+  }
+
+  /* ---- Buttons and inputs on a phone ---------------------------------------- */
+  .button {
+    min-height: 44px;
+    border-radius: var(--radius);
+    font-size: 17px;
+  }
+
+  .button-primary {
+    background: var(--accent);
+  }
+
+  input,
+  select,
+  textarea {
+    font-size: 17px; /* 16px or more: Safari does not zoom in on focus */
+    border-radius: var(--radius);
+  }
+
+  /* ---- More tab ------------------------------------------------------------- */
+  .more-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 44px;
+    padding: 11px 16px;
+    color: var(--text);
+    font-size: 17px;
+    text-decoration: none;
+  }
+
+  .more-row > .icon {
+    color: var(--accent);
+    width: 24px;
+    height: 24px;
+  }
+
+  .more-row .chevron {
+    margin-left: auto;
+  }
+
+  /* ---- 3. Sheets (Modal) ---------------------------------------------------- */
+  .backdrop {
+    align-items: flex-end;
+    padding: 0;
+    background: rgba(0, 0, 0, 0.4);
+  }
+
+  .modal {
+    width: 100%;
+    height: calc(100dvh - 54px - env(safe-area-inset-top, 0px));
+    max-height: none;
+    border-radius: 12px 12px 0 0;
+    background: var(--bg);
+    overflow: hidden;
+    box-shadow: none;
+  }
+
+  .sheet-bar {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    flex-shrink: 0;
+    min-height: 56px;
+    padding: 6px 16px 0;
+    background: var(--bg);
+  }
+
+  .sheet-bar::before {
+    content: '';
+    position: absolute;
+    top: 6px;
+    left: 50%;
+    width: 36px;
+    height: 5px;
+    margin-left: -18px;
+    border-radius: 3px;
+    background: var(--tertiary);
+  }
+
+  .sheet-bar h2,
+  .modal h2 {
+    padding: 0;
+    font-size: 17px;
+    font-weight: 600;
+    text-align: center;
+    max-width: 42vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sheet-cancel,
+  .sheet-confirm {
+    display: inline-block;
+    padding: 12px 0;
+    border: none;
+    background: none;
+    color: var(--accent);
+    font: inherit;
+    font-size: 17px;
+  }
+
+  .sheet-cancel {
+    justify-self: start;
+  }
+
+  .sheet-confirm {
+    justify-self: end;
+    font-weight: 600;
+  }
+
+  .sheet-confirm:disabled {
+    color: var(--tertiary);
+  }
+
+  .sheet-bar.read-only .sheet-cancel {
+    grid-column: 3;
+    justify-self: end;
+    font-weight: 600;
+    order: 3;
+  }
+
+  .sheet-bar.read-only h2 {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  /* The form is one grouped block of rows. */
+  .modal-body {
+    flex: 0 1 auto;
+    gap: 0;
+    margin: 8px 16px 0;
+    padding: 0;
+    overflow-y: auto;
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+
+  .modal-body > * {
+    position: relative;
+    min-height: 44px;
+    padding: 11px 16px;
+  }
+
+  .modal-body > * + *::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 16px;
+    border-top: 0.5px solid var(--separator);
+  }
+
+  .modal-body .field {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .modal-body .field-label {
+    flex: 0 0 34%;
+    font-size: 17px;
+    font-weight: 400;
+    color: var(--text);
+  }
+
+  .modal-body .field > input,
+  .modal-body .field > select,
+  .modal-body .field > textarea {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    text-align: right;
+  }
+
+  .modal-body .field > input[type='date'],
+  .modal-body .field > input[type='datetime-local'],
+  .modal-body .field > input[type='month'],
+  .modal-body .field > input[type='time'] {
+    flex: 0 1 auto;
+    margin-left: auto;
+    padding: 6px 11px;
+    border-radius: 6px;
+    background: var(--fill);
+    text-align: left;
+  }
+
+  .modal-body .field:has(textarea) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+
+  .modal-body .field > textarea {
+    text-align: left;
+    min-height: 72px;
+  }
+
+  .modal-body .field input:focus,
+  .modal-body .field select:focus,
+  .modal-body .field textarea:focus {
+    outline: none;
+  }
+
+  .modal-body .field-hint {
+    flex-basis: 100%;
+  }
+
+  .modal-body .two-columns {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .modal-body .two-columns > .field {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  /* iOS switch for the toggles. */
+  .modal-body .toggle {
+    flex-direction: row-reverse;
+    justify-content: space-between;
+    font-weight: 400;
+  }
+
+  .toggle input[type='checkbox'] {
+    appearance: none;
+    -webkit-appearance: none;
+    flex-shrink: 0;
+    width: 51px;
+    height: 31px;
+    margin: 0;
+    border-radius: 16px;
+    background: var(--fill);
+    position: relative;
+    transition: background 0.2s;
+  }
+
+  .toggle input[type='checkbox']::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 27px;
+    height: 27px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15), 0 1px 1px rgba(0, 0, 0, 0.16);
+    transition: left 0.2s;
+  }
+
+  .toggle input[type='checkbox']:checked {
+    background: var(--switch-on);
+  }
+
+  .toggle input[type='checkbox']:checked::after {
+    left: 22px;
+  }
+
+  /* Footer: the Cancel / Save buttons are in the bar; extra actions are rows. */
+  .modal-footer {
+    flex-direction: column;
+    gap: 0;
+    margin: 20px 16px 0;
+    padding: 0 0 calc(env(safe-area-inset-bottom, 0px) + 24px);
+    overflow-y: auto;
+  }
+
+  .modal-footer .spacer,
+  .modal-footer .modal-cancel,
+  .modal-footer .modal-submit {
+    display: none;
+  }
+
+  .modal-footer:not(:has(> :not(.spacer, .modal-cancel, .modal-submit))) {
+    display: none;
+  }
+
+  .modal-footer .button {
+    justify-content: flex-start;
+    width: 100%;
+    margin-top: 1px;
+    border: none;
+    border-radius: 0;
+    background: var(--surface);
+    color: var(--accent);
+    font-weight: 400;
+  }
+
+  .modal-footer .button:first-child {
+    border-radius: var(--radius) var(--radius) 0 0;
+  }
+
+  .modal-footer .button:last-of-type {
+    border-radius: 0 0 var(--radius) var(--radius);
+  }
+
+  .modal-footer .button:only-of-type {
+    border-radius: var(--radius);
+  }
+
+  .modal-footer .button-danger {
+    color: var(--danger);
+  }
+
+  .modal-footer .button-primary {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  /* ---- 4. Screens with their own classes ------------------------------------ */
+  /* Settings and admin cards: iOS Form sections (rows with thin separators). */
+  .form-card {
+    padding: 0 16px;
+    gap: 0;
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+
+  .form-card > * {
+    position: relative;
+    margin: 0;
+    padding-top: 11px;
+    padding-bottom: 11px;
+    min-height: 44px;
+  }
+
+  .form-card > * + *::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    border-top: 0.5px solid var(--separator);
+  }
+
+  .form-card > p.muted {
+    font-size: 13px;
+  }
+
+  .form-card .field {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .form-card .field-label {
+    flex: 0 0 40%;
+    font-size: 17px;
+    font-weight: 400;
+    color: var(--text);
+  }
+
+  .form-card .inline-form {
+    flex: 1;
+    align-items: center;
+    min-width: 0;
+  }
+
+  .form-card .inline-form input {
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    text-align: right;
+  }
+
+  .form-card .inline-form input:focus {
+    outline: none;
+  }
+
+  .form-card .inline-form .button {
+    min-height: 0;
+    padding: 0 0 0 8px;
+    border: none;
+    background: none;
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .form-card .inline-form .button:disabled {
+    color: var(--tertiary);
+    opacity: 1;
+  }
+
+  .form-card .members {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .form-card > .button,
+  .form-card.actions-card > .button {
+    justify-content: flex-start;
+    width: 100%;
+    padding-left: 0;
+    padding-right: 0;
+    border: none;
+    border-radius: 0;
+    background: none;
+    color: var(--accent);
+    font-weight: 400;
+  }
+
+  .form-card > .button-primary {
+    background: none;
+    color: var(--accent);
+  }
+
+  .form-card > .button-danger {
+    color: var(--danger);
+  }
+
+  .actions-card {
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+
+  .form-card .segmented {
+    margin-top: 0;
+  }
+
+  .invite-code {
+    align-items: center;
+  }
+
+  .meal-day {
+    min-height: 0;
+  }
+
+  .toasts {
+    bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom, 0px) + 12px);
+  }
+}
+
+/* ---- iOS dark colors (UIColor system colors, dark) -------------------------- */
+@media (max-width: 760px) and (prefers-color-scheme: dark) {
+  :root {
+    --bg: #000000;
+    --surface: #1c1c1e;
+    --surface-2: rgba(118, 118, 128, 0.24);
+    --text: #ffffff;
+    --muted: rgba(235, 235, 245, 0.6);
+    --tertiary: rgba(235, 235, 245, 0.3);
+    --separator: rgba(84, 84, 88, 0.65);
+    --border: rgba(84, 84, 88, 0.5);
+    --danger: #ff453a;
+    --success: #30d158;
+    --warning: #ff9f0a;
+    --switch-on: #30d158;
+    --bar-bg: rgba(22, 22, 22, 0.94);
+    --fill: rgba(118, 118, 128, 0.24);
+  }
+
+  .tabbar a {
+    color: #8e8e93;
+  }
+
+  .tabbar a.active {
+    color: var(--accent);
+  }
+}

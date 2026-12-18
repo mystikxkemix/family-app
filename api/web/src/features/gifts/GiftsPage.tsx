@@ -6,8 +6,8 @@ import { useMe, useSession } from '../../lib/session';
 import { centsToInput, parseEuros } from '../../lib/format';
 import { giftStatuses, type Gift, type GiftInput, type GiftStatus } from '../../lib/types';
 import { useFeedback } from '../../components/Feedback';
-import { EmptyState, Field, IconButton, Loading, Modal, PageHeader, Segmented } from '../../components/ui';
-import { Icon } from '../../components/Icon';
+import { EmptyState, Field, IconButton, Loading, Modal, PageHeader, Segmented, SwipeRow, type SwipeAction } from '../../components/ui';
+import { Icon, type IconName } from '../../components/Icon';
 
 const currencies = ['EUR', 'USD', 'GBP', 'CHF'];
 /** "For" select value of a gift for someone outside the household. */
@@ -81,7 +81,25 @@ export function GiftsPage() {
           <h2 className="section-title">{group.label}</h2>
           <ul className="cards">
             {group.gifts.map((gift) => (
-              <li key={gift.id} className="card row-card" data-testid="gift-row">
+              <SwipeRow
+                key={gift.id}
+                testId="gift-row"
+                chevron
+                leading={giftStatuses
+                  .filter((value) => value !== gift.status)
+                  .map((value) => ({
+                    label: t(`status.${value}`),
+                    icon: (value === 'bought' ? 'check' : value === 'given' ? 'gifts' : 'back') as IconName,
+                    tone: (value === 'bought' ? 'success' : value === 'given' ? 'warning' : 'neutral') as SwipeAction['tone'],
+                    onClick: () => update(gift, { status: value }),
+                  }))}
+                trailing={[
+                  ...(gift.url
+                    ? [{ label: t('gifts.linkShort'), icon: 'link' as const, tone: 'neutral' as const, onClick: () => window.open(gift.url, '_blank', 'noopener,noreferrer') }]
+                    : []),
+                  { label: t('common.delete'), icon: 'trash', tone: 'danger', onClick: () => remove(gift) },
+                ]}
+              >
                 <button type="button" className="row-main" onClick={() => setEditing(gift)}>
                   <span className="row-text">
                     <strong>{gift.title}</strong>
@@ -133,7 +151,7 @@ export function GiftsPage() {
                     <Icon name="trash" size={18} />
                   </button>
                 </div>
-              </li>
+              </SwipeRow>
             ))}
           </ul>
         </div>

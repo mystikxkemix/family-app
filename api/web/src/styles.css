@@ -180,58 +180,48 @@ code {
   text-transform: uppercase;
 }
 
-/* Phones: bottom tab bar instead of the sidebar. */
+/*
+ * Phones (max-width 760px): the sidebar gives way to the bottom tab bar
+ * (.tabbar). The whole iPhone-like look is in phone.css.
+ */
+.tabbar {
+  display: none;
+}
+
 @media (max-width: 760px) {
   .shell {
     grid-template-columns: 1fr;
   }
 
   .nav {
-    position: fixed;
-    top: auto;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    z-index: 20;
-    height: calc(var(--tabbar-height) + env(safe-area-inset-bottom));
-    flex-direction: row;
-    justify-content: space-around;
-    gap: 0;
-    padding: 6px 4px env(safe-area-inset-bottom);
-    border-right: none;
-    border-top: 1px solid var(--border);
-    background: color-mix(in srgb, var(--surface) 92%, transparent);
-    backdrop-filter: blur(16px);
-  }
-
-  .brand {
     display: none;
-  }
-
-  .nav a {
-    flex: 1;
-    flex-direction: column;
-    gap: 2px;
-    padding: 6px 2px;
-    font-size: 0.68rem;
-    text-align: center;
-  }
-
-  .nav a.active {
-    background: transparent;
-  }
-
-  .content {
-    padding: 18px 14px calc(var(--tabbar-height) + 28px + env(safe-area-inset-bottom));
-  }
-
-  .page-header h1 {
-    font-size: 1.6rem;
   }
 
   .button-compact .button-label {
     display: none;
   }
+}
+
+/* Only the phone layer shows these (see phone.css). */
+.chevron,
+.swipe-lead,
+.swipe-trail,
+.back-label {
+  display: none;
+}
+
+.back-phone-only .back-button {
+  display: none;
+}
+
+/* The phone sheet bar (Cancel / title / Save) is not drawn on desktop. */
+.sheet-bar {
+  display: contents;
+}
+
+.sheet-cancel,
+.sheet-confirm {
+  display: none;
 }
 
 /* ---- Buttons and inputs ---------------------------------------------------- */

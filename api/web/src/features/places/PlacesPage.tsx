@@ -6,7 +6,7 @@ import { useMe } from '../../lib/session';
 import { mapsLink } from '../../lib/format';
 import { placeCategories, placeStatuses, type Place, type PlaceCategory, type PlaceStatus } from '../../lib/types';
 import { useFeedback } from '../../components/Feedback';
-import { EmptyState, Field, IconButton, Loading, Modal, PageHeader, Segmented } from '../../components/ui';
+import { EmptyState, Field, IconButton, Loading, Modal, PageHeader, Segmented, SwipeRow } from '../../components/ui';
 import { Icon } from '../../components/Icon';
 import { InterestLine } from '../../components/InterestLine';
 
@@ -59,7 +59,22 @@ export function PlacesPage() {
         {visible.map((place) => {
           const interested = place.interestedUserIds.includes(me.user.id);
           return (
-            <li key={place.id} className="card row-card">
+            <SwipeRow
+              key={place.id}
+              chevron
+              leading={[
+                place.status === 'toTry'
+                  ? { label: t('status.tried'), icon: 'check', tone: 'success', onClick: () => update(place, { status: 'tried' }) }
+                  : { label: t('status.toTry'), icon: 'back', tone: 'warning', onClick: () => update(place, { status: 'toTry' }) },
+              ]}
+              trailing={[
+                { label: t('places.mapsShort'), icon: 'map', tone: 'neutral', onClick: () => window.open(mapsLink(place.name, place.address), '_blank', 'noreferrer') },
+                ...(place.status === 'toTry'
+                  ? [{ label: t('interest.short'), icon: 'heart' as const, tone: 'neutral' as const, onClick: () => update(place, { interested: !interested }) }]
+                  : []),
+                { label: t('common.delete'), icon: 'trash', tone: 'danger', onClick: () => remove(place) },
+              ]}
+            >
               <button type="button" className="row-main" onClick={() => setEditing(place)}>
                 <span className="emoji" aria-hidden="true">
                   {categoryEmoji[place.category]}
@@ -109,7 +124,7 @@ export function PlacesPage() {
                       <Icon name="back" size={18} />
                     </button>
                   <select
-                    className="compact-select"
+                    className="compact-select keep-on-phone"
                     aria-label={t('places.rate')}
                     value={place.rating}
                     onChange={(e) => update(place, { rating: Number(e.target.value) })}
@@ -127,7 +142,7 @@ export function PlacesPage() {
                   <Icon name="trash" size={18} />
                 </button>
               </div>
-            </li>
+            </SwipeRow>
           );
         })}
       </ul>

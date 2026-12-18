@@ -1,15 +1,42 @@
-import { useEffect, useId, useRef, type FormEvent, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, type FormEvent, type ReactNode } from 'react';
 import { Icon, type IconName } from './Icon';
 import { useI18n } from '../i18n';
+import { navigate, usePath } from '../lib/hooks';
 
-/** Page title with optional actions on the right. */
-export function PageHeader({ title, actions, onBack }: { title: string; actions?: ReactNode; onBack?: () => void }) {
+/**
+ * Paths of the pages that live under the phone "More" tab. Set by the shell.
+ * Their header gets a "‹ More" link on phones (hidden on desktop).
+ */
+export const MorePathsContext = createContext<ReadonlySet<string>>(new Set());
+
+/**
+ * Page title with optional actions on the right.
+ * On phones this is the iOS navigation bar: large title, or (with `onBack`)
+ * a small centered title and a "‹ <backLabel>" link.
+ */
+export function PageHeader({
+  title,
+  actions,
+  onBack,
+  backLabel,
+}: {
+  title: string;
+  actions?: ReactNode;
+  onBack?: () => void;
+  /** Name of the parent page, shown next to the back arrow on phones. */
+  backLabel?: string;
+}) {
   const { t } = useI18n();
+  const path = usePath();
+  const underMore = useContext(MorePathsContext).has(path);
+  const showBack = onBack ?? (underMore ? () => navigate('/more') : undefined);
+  const label = onBack ? (backLabel ?? t('common.back')) : t('nav.more');
   return (
-    <header className="page-header">
-      {onBack && (
-        <button type="button" className="icon-button" onClick={onBack} aria-label={t('common.back')}>
+    <header className={`page-header${showBack ? ' has-back' : ''}${onBack ? '' : ' back-phone-only'}`}>
+      {showBack && (
+        <button type="button" className="icon-button back-button" onClick={showBack} aria-label={label}>
           <Icon name="back" />
+          <span className="back-label">{label}</span>
         </button>
       )}
       <h1>{title}</h1>
@@ -130,7 +157,7 @@ export function Modal({
       if (event.key === 'Escape') close.current();
     };
     window.addEventListener('keydown', onKey);
-    panel.current?.querySelector<HTMLElement>('input, textarea, select, button')?.focus();
+    panel.current?.querySelector<HTMLElement>('.modal-body :is(input, textarea, select, button)')?.focus();
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
@@ -142,16 +169,27 @@ export function Modal({
   return (
     <div className="backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
       <form ref={panel} className="modal" role="dialog" aria-modal="true" aria-labelledby={titleId} onSubmit={submit}>
-        <h2 id={titleId}>{title}</h2>
+        {/* Phone sheet bar (Cancel / title / Save); hidden on desktop. */}
+        <div className={`sheet-bar${onSubmit ? '' : ' read-only'}`}>
+          <button type="button" className="sheet-cancel" onClick={onClose}>
+            {onSubmit ? t('common.cancel') : t('common.close')}
+          </button>
+          <h2 id={titleId}>{title}</h2>
+          {onSubmit && (
+            <button type="submit" className="sheet-confirm" disabled={!canSubmit || busy}>
+              {submitLabel ?? t('common.save')}
+            </button>
+          )}
+        </div>
         <div className="modal-body">{children}</div>
         <div className="modal-footer">
           {footer}
           <span className="spacer" />
-          <button type="button" className="button" onClick={onClose}>
+          <button type="button" className="button modal-cancel" onClick={onClose}>
             {onSubmit ? t('common.cancel') : t('common.close')}
           </button>
           {onSubmit && (
-            <button type="submit" className="button button-primary" disabled={!canSubmit || busy}>
+            <button type="submit" className="button button-primary modal-submit" disabled={!canSubmit || busy}>
               {submitLabel ?? t('common.save')}
             </button>
           )}
@@ -169,5 +207,99 @@ export function Field({ label, children, hint }: { label: string; children: Reac
       {children}
       {hint && <span className="field-hint">{hint}</span>}
     </label>
+  );
+}
+
+export interface SwipeAction {
+  label: string;
+  icon: IconName;
+  tone?: 'danger' | 'warning' | 'success' | 'neutral';
+  onClick: () => void;
+}
+
+/** The row that is slid open, so that opening another one closes it. */
+let openSwipeRow: HTMLElement | null = null;
+
+function swipeHome(row: HTMLElement): number {
+  return row.querySelector<HTMLElement>('.swipe-lead')?.offsetWidth ?? 0;
+}
+
+function closeSwipeRow(row: HTMLElement) {
+  row.scrollTo({ left: swipeHome(row), behavior: 'smooth' });
+  if (openSwipeRow === row) openSwipeRow = null;
+}
+
+/**
+ * A list row with iOS swipe actions: `leading` shows when swiping right,
+ * `trailing` when swiping left. It is CSS only (scroll-snap, see phone.css):
+ * on desktop the actions are hidden and the row looks like a plain card.
+ * Every action must also exist in the page (edit sheet, row buttons), so no
+ * action is swipe-only. `chevron` adds the "opens a page" arrow on phones.
+ */
+export function SwipeRow({
+  className = '',
+  leading = [],
+  trailing = [],
+  chevron = false,
+  testId,
+  children,
+}: {
+  className?: string;
+  leading?: SwipeAction[];
+  trailing?: SwipeAction[];
+  chevron?: boolean;
+  testId?: string;
+  children: ReactNode;
+}) {
+  const row = useRef<HTMLLIElement>(null);
+
+  // Start with the leading actions out of view, the row itself in view.
+  useLayoutEffect(() => {
+    if (row.current) row.current.scrollLeft = swipeHome(row.current);
+  }, [leading.length]);
+
+  const onScroll = () => {
+    const element = row.current;
+    if (!element) return;
+    if (Math.abs(element.scrollLeft - swipeHome(element)) < 8) {
+      if (openSwipeRow === element) openSwipeRow = null;
+      return;
+    }
+    if (openSwipeRow && openSwipeRow !== element) closeSwipeRow(openSwipeRow);
+    openSwipeRow = element;
+  };
+
+  const actions = (list: SwipeAction[], side: 'lead' | 'trail') => (
+    <div className={`swipe-${side}`}>
+      {list.map((action) => (
+        <button
+          key={action.label}
+          type="button"
+          className={`swipe-action ${action.tone ?? 'neutral'}`}
+          onClick={() => {
+            if (row.current) closeSwipeRow(row.current);
+            action.onClick();
+          }}
+        >
+          <Icon name={action.icon} size={22} />
+          <span>{action.label}</span>
+        </button>
+      ))}
+    </div>
+  );
+
+  return (
+    <li ref={row} className={`card swipe-row ${className}`} data-testid={testId} onScroll={onScroll}>
+      {leading.length > 0 && actions(leading, 'lead')}
+      <div className="row-card swipe-content">
+        {children}
+        {chevron && (
+          <span className="chevron" aria-hidden="true">
+            <Icon name="chevron" size={18} />
+          </span>
+        )}
+      </div>
+      {trailing.length > 0 && actions(trailing, 'trail')}
+    </li>
   );
 }

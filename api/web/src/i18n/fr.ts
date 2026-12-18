@@ -30,6 +30,7 @@ export const fr: Record<MessageKey, string> = {
   'nav.budget': 'Budget',
   'nav.settings': 'Réglages',
   'nav.admin': 'Admin',
+  'nav.more': 'Plus',
 
   'err.generic': 'Un problème est survenu.',
   'err.network': 'Impossible de joindre le serveur.',
@@ -211,6 +212,9 @@ export const fr: Record<MessageKey, string> = {
   'events.notes': 'Notes',
   'events.addedBy': 'Ajouté par {name}',
   'events.addCalendar': 'Ajouter à mon calendrier',
+  'events.addCalendarShort': 'Calendrier',
+  'places.mapsShort': 'Plans',
+  'interest.short': 'Intéressé',
   'events.deleteConfirm': 'Supprimer l’événement « {title} » ?',
 
   'gifts.title': 'Cadeaux',
@@ -231,6 +235,7 @@ export const fr: Record<MessageKey, string> = {
   'gifts.markGiven': 'Marquer comme offert',
   'gifts.markIdea': 'Remettre en idée',
   'gifts.openLink': 'Ouvrir le lien',
+  'gifts.linkShort': 'Lien',
   'gifts.deleteConfirm': 'Supprimer le cadeau « {title} » ?',
   'gifts.forField': 'Pour',
   'gifts.someoneElse': 'Quelqu’un d’autre',

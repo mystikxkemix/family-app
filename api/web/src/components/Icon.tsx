@@ -13,6 +13,8 @@ const paths: Record<string, string> = {
   admin: 'M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z M9 12l2 2 4-4',
   plus: 'M12 5v14M5 12h14',
   back: 'M15 5l-7 7 7 7',
+  chevron: 'M9 5l7 7-7 7',
+  more: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12h.01M12 12h.01M16 12h.01',
   trash: 'M5 7h14M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
   edit: 'M4 20h4L19 9l-4-4L4 16zM14 6l4 4',
   heart: 'M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10C19.5 15.4 12 20 12 20z',
@@ -50,6 +52,32 @@ export function Icon({ name, size = 20, filled = false }: { name: IconName; size
       aria-hidden="true"
     >
       <path d={paths[name]} />
+    </svg>
+  );
+}
+
+/** The round "check" mark of a list item: filled and checked, or an empty ring. */
+export function CheckCircle({ checked, size = 24 }: { checked: boolean; size?: number }) {
+  return (
+    <svg className="icon" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      {checked ? (
+        <>
+          <circle cx="12" cy="12" r="10" fill="currentColor" />
+          <path d="M7.5 12.5l3 3 6-6.5" fill="none" stroke="#fff" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+        </>
+      ) : (
+        <circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" strokeWidth={1.8} />
+      )}
+    </svg>
+  );
+}
+
+/** A filled round "plus", like the add row of the iPhone app. */
+export function PlusCircle({ size = 24 }: { size?: number }) {
+  return (
+    <svg className="icon" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="10" fill="currentColor" />
+      <path d="M12 7.5v9M7.5 12h9" fill="none" stroke="#fff" strokeWidth={2} strokeLinecap="round" />
     </svg>
   );
 }

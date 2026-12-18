@@ -29,6 +29,7 @@ export const en = {
   'nav.budget': 'Budget',
   'nav.settings': 'Settings',
   'nav.admin': 'Admin',
+  'nav.more': 'More',
 
   'err.generic': 'Something went wrong.',
   'err.network': 'Cannot reach the server.',
@@ -210,6 +211,9 @@ export const en = {
   'events.notes': 'Notes',
   'events.addedBy': 'Added by {name}',
   'events.addCalendar': 'Add to my calendar',
+  'events.addCalendarShort': 'Calendar',
+  'places.mapsShort': 'Maps',
+  'interest.short': 'Interested',
   'events.deleteConfirm': 'Delete the event "{title}"?',
 
   'gifts.title': 'Gifts',
@@ -230,6 +234,7 @@ export const en = {
   'gifts.markGiven': 'Mark as given',
   'gifts.markIdea': 'Back to ideas',
   'gifts.openLink': 'Open link',
+  'gifts.linkShort': 'Link',
   'gifts.deleteConfirm': 'Delete the gift "{title}"?',
   'gifts.forField': 'For',
   'gifts.someoneElse': 'Someone else',
