@@ -1,0 +1,11 @@
+*{box-sizing:border-box}html{width:390px;overflow:hidden}
+body{margin:0;width:390px;height:844px;overflow:hidden;position:relative;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',sans-serif;color:#fff;background:linear-gradient(160deg,#3a4a8c 0%,#7b4a9c 45%,#e07a5f 100%)}
+.status{height:47px;display:flex;justify-content:space-between;align-items:center;padding:0 30px;font-weight:600;font-size:16px}
+.lock{text-align:center;margin-top:8px}.lock .date{font-size:18px;font-weight:500;opacity:.9}.lock .time{font-size:92px;font-weight:300;line-height:1.05;letter-spacing:-2px}
+.notifs{position:absolute;left:12px;right:12px;top:290px;display:flex;flex-direction:column;gap:8px}
+.n{background:rgba(235,235,245,.72);backdrop-filter:blur(20px);border-radius:22px;padding:12px 14px;color:#000;display:flex;gap:10px}
+.icon{width:38px;height:38px;border-radius:9px;background:#f26e57;color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.n .b{flex:1;min-width:0}.n .h{display:flex;justify-content:space-between;font-size:15px;font-weight:600}.n .h i{font-style:normal;font-weight:400;color:#555;font-size:13px}
+.n .t{font-size:15px;line-height:1.25;margin-top:1px}
+.cap{color:#fff;font-size:13px;opacity:.9;padding:0 6px}
+.home{position:absolute;bottom:8px;left:50%;margin-left:-67px;width:134px;height:5px;border-radius:3px;background:#fff}
