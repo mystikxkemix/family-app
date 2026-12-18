@@ -48,7 +48,7 @@ struct ListsView: View {
                 }
             }
         } else {
-            NavigationStack {
+            TabNavigationStack {
                 decorated(
                     List {
                         rows(linked: true)

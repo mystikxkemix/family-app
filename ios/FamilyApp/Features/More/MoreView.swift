@@ -37,7 +37,8 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
 }
 
 /// The screens that do not have their own tab. This view owns the
-/// NavigationStack: the screens it opens must not add their own.
+/// NavigationStack: the screens it opens must not add their own (none, or
+/// `TabNavigationStack`, which adds none here).
 struct MoreView: View {
     @Environment(AppSession.self) private var session
 
@@ -57,6 +58,7 @@ struct MoreView: View {
             .navigationTitle("More")
             .navigationDestination(for: MoreDestination.self) { destination in
                 screen(destination)
+                    .environment(\.isInMoreTab, true)
             }
         }
     }
