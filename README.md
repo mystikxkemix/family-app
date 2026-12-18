@@ -12,6 +12,7 @@ Each change sends a push notification to the other members (except gifts).
 | Area | What you can do |
 |---|---|
 | Lists | Shared lists (groceries, to-do, other). Add items fast, tap to check, clear checked items. |
+| Projects | A project (a repair, a trip, a party) holds tasks. Each task has its people (or nobody yet) and a status: to do, done, or blocked with the reason. Blocked tasks show first. On the iPhone, Projects are in the Lists tab. |
 | Watchlist | Movies and shows, with status (to watch, watching, watched) and who wants to watch. "Pick for us" chooses a title at random, titles that everyone wants first. |
 | Details | Each title has a details page from TMDB: synopsis, genres, length, TMDB rating, director and cast, trailer. Titles typed by hand are linked to TMDB automatically when the match is safe; "Change match" fixes a wrong one. |
 | Jellyfin | The server reads the household's Jellyfin account every 15 minutes: titles we have get an "On Jellyfin" badge, titles we played move to Watched (never back; your own status change wins), and the movies and shows we watched in Jellyfin are added to the watchlist as Watched. It only reads Jellyfin. |

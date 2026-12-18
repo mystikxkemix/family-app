@@ -8,6 +8,8 @@ import { LoginPage } from './features/auth/LoginPage';
 import { ChoosePasswordPage } from './features/auth/ChoosePasswordPage';
 import { ListsPage } from './features/lists/ListsPage';
 import { ListDetailPage } from './features/lists/ListDetailPage';
+import { ProjectsPage } from './features/projects/ProjectsPage';
+import { ProjectDetailPage } from './features/projects/ProjectDetailPage';
 import { WatchlistPage } from './features/watchlist/WatchlistPage';
 import { MediaDetailPage } from './features/watchlist/MediaDetailPage';
 import { PlacesPage } from './features/places/PlacesPage';
@@ -29,6 +31,7 @@ interface Tab {
 
 const tabs: Tab[] = [
   { path: '/lists', label: 'nav.lists', icon: 'lists' },
+  { path: '/projects', label: 'nav.projects', icon: 'projects' },
   { path: '/watchlist', label: 'nav.watchlist', icon: 'watchlist' },
   { path: '/places', label: 'nav.places', icon: 'places' },
   { path: '/events', label: 'nav.events', icon: 'events' },
@@ -95,9 +98,13 @@ function Shell({ isAdmin, canSeeBudget }: { isAdmin: boolean; canSeeBudget: bool
 function Route({ path }: { path: string }) {
   const listMatch = /^\/lists\/([0-9a-f]{24})$/.exec(path);
   if (listMatch) return <ListDetailPage listId={listMatch[1]} />;
+  const projectMatch = /^\/projects\/([0-9a-f]{24})$/.exec(path);
+  if (projectMatch) return <ProjectDetailPage projectId={projectMatch[1]} />;
   const mediaMatch = /^\/watchlist\/([0-9a-f]{24})$/.exec(path);
   if (mediaMatch) return <MediaDetailPage mediaId={mediaMatch[1]} />;
   switch (path) {
+    case '/projects':
+      return <ProjectsPage />;
     case '/watchlist':
       return <WatchlistPage />;
     case '/places':

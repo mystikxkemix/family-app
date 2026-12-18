@@ -2,6 +2,7 @@
 
 const paths: Record<string, string> = {
   lists: 'M9 6h11M9 12h11M9 18h11M4.5 6.5l1 1 2-2M4.5 12.5l1 1 2-2M4.5 18.5l1 1 2-2',
+  projects: 'M3 7a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM8 13l2 2 4-4',
   watchlist: 'M4 7h16v12H4zM8 3l4 4 4-4M4 11h16',
   places: 'M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
   events: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',

@@ -215,6 +215,16 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/v1/lists/{listId}/clear-checked", s.authed(s.clearCheckedItems))
 	mux.HandleFunc("POST /api/v1/lists/{listId}/items/bulk", s.authed(s.createListItems))
 
+	// Projects and their tasks.
+	mux.HandleFunc("GET /api/v1/projects", s.authed(s.listProjects))
+	mux.HandleFunc("POST /api/v1/projects", s.authed(s.createProject))
+	mux.HandleFunc("PATCH /api/v1/projects/{projectId}", s.authed(s.updateProject))
+	mux.HandleFunc("DELETE /api/v1/projects/{projectId}", s.authed(s.deleteProject))
+	mux.HandleFunc("GET /api/v1/projects/{projectId}/tasks", s.authed(s.listProjectTasks))
+	mux.HandleFunc("POST /api/v1/projects/{projectId}/tasks", s.authed(s.createProjectTask))
+	mux.HandleFunc("PATCH /api/v1/projects/{projectId}/tasks/{taskId}", s.authed(s.updateProjectTask))
+	mux.HandleFunc("DELETE /api/v1/projects/{projectId}/tasks/{taskId}", s.authed(s.deleteProjectTask))
+
 	// Watchlist.
 	mux.HandleFunc("GET /api/v1/watchlist", s.authed(s.listMedia))
 	mux.HandleFunc("POST /api/v1/watchlist", s.authed(s.createMedia))

@@ -23,7 +23,7 @@ ios/                      SwiftUI app, XcodeGen (project.yml), iOS 18+, Swift 6
 Everything shared belongs to a **household** and every query filters on
 `householdId` (`scoped()` helper). Collections: `households`, `users`,
 `sessions`, `invites`, `devices`, `lists`, `list_items`, `media`, `places`,
-`events`, `login_failures`, `budget_months`, `budget_expenses`, `gifts`, `recipes`, `meals`. IDs are Mongo ObjectIDs (hex strings in JSON). Indexes are created at
+`events`, `login_failures`, `budget_months`, `budget_expenses`, `gifts`, `recipes`, `meals`, `projects`, `tasks`. IDs are Mongo ObjectIDs (hex strings in JSON). Indexes are created at
 start in `store.ensureIndexes`; TTL indexes expire sessions and invites.
 
 User flags: `mustChangePassword` (blocks everything except profile, password,
@@ -145,6 +145,27 @@ logout, push devices), `isAdmin` (admin section of the website) and
   badge in `WatchlistView`. Both refresh the title when the detail opens.
   Unknown states decode to "unknown" on iOS, so a new state never breaks the list.
 
+## Projects (internal/api/projects.go, issue #22)
+
+- `projects` (name, emoji) and `tasks` (title, note, `assigneeIds`, `status`,
+  `blockedReason`, `statusChangedBy/At`). Same shape as lists and list items:
+  `GET/POST /projects`, `PATCH/DELETE /projects/{projectId}`, and
+  `/projects/{projectId}/tasks[/{taskId}]`. Counts per status are computed on
+  read (one aggregation), projects sort by `updatedAt` (every task change
+  touches the project).
+- Status rules live in the API (`taskStatus`): `todo` / `blocked` / `done`;
+  `blocked` needs a reason (sent now or already on the task); any other status
+  clears the reason, and a non-empty reason on a non-blocked task is 400.
+  `statusChangedBy/At` move only when the status really changes.
+- `assigneeIds` must be members of the caller's household. `DeleteUser`
+  pulls the user from every task. Limits: 100 projects per household, 500
+  tasks per project. No push yet.
+- iOS model `ProjectTask` (not `Task`: clash with Swift concurrency). Unknown
+  statuses show as "to do" on both clients.
+- UI: iOS `Features/Projects/`, opened from the "Lists | Projects" switch at
+  the top of the Lists tab; web `features/projects/` (`/projects`,
+  `/projects/<id>`). The Done section folds above 10 tasks.
+
 ## Budget (internal/api/budget.go)
 
 One `budget_months` document per household and month (`"2026-03"`, unique
@@ -251,8 +272,8 @@ Issue #2. `recipes` (name, `ingredients` = free text lines, url, note) and
   login state, `me`, the forced password change. `src/lib/hooks.ts`: tiny
   router (`navigate`, `usePath`) and polling (on focus + every 30 s).
   `src/lib/ics.ts`: "Add to my calendar" files.
-- Pages: `src/features/{auth,lists,watchlist,places,events,gifts,meals,budget,settings,admin}/`.
-  Routes: `/lists`, `/lists/<id>`, `/watchlist`, `/places`, `/events`,
+- Pages: `src/features/{auth,lists,projects,watchlist,places,events,gifts,meals,budget,settings,admin}/`.
+  Routes: `/lists`, `/lists/<id>`, `/projects`, `/projects/<id>`, `/watchlist`, `/places`, `/events`,
   `/gifts`, `/meals`, `/budget` (users with `canSeeBudget`), `/settings`, `/admin` (admins only).
   The budget page edits a local draft and previews the numbers with
   `features/budget/compute.ts` (a copy of `computeBudget` in Go: change both

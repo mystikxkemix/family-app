@@ -55,6 +55,8 @@ enum JSONValue: Encodable, Sendable, ExpressibleByStringLiteral, ExpressibleByBo
     case bool(Bool)
     case date(Date)
     case object([String: JSONValue])
+    /// A list of values, e.g. the assignee ids of a task.
+    case array([JSONValue])
     case null
 
     init(stringLiteral value: String) { self = .string(value) }
@@ -69,6 +71,7 @@ enum JSONValue: Encodable, Sendable, ExpressibleByStringLiteral, ExpressibleByBo
         case .bool(let value): try container.encode(value)
         case .date(let value): try container.encode(value)
         case .object(let value): try container.encode(value)
+        case .array(let value): try container.encode(value)
         case .null: try container.encodeNil()
         }
     }

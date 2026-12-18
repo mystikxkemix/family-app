@@ -139,6 +139,82 @@ struct ListItem: Codable, Identifiable, Hashable, Sendable {
     var updatedAt: Date
 }
 
+// MARK: - Projects
+
+/// A family project (a repair, a trip, a party) made of tasks.
+struct Project: Codable, Identifiable, Hashable, Sendable {
+    let id: String
+    var name: String
+    var emoji: String
+    let createdBy: String
+    let createdAt: Date
+    var updatedAt: Date
+    var todoCount: Int
+    var blockedCount: Int
+    var doneCount: Int
+
+    var displayEmoji: String { emoji.isEmpty ? "📋" : emoji }
+}
+
+/// Where a task stands.
+enum TaskStatus: String, Codable, Hashable, Sendable {
+    case todo, blocked, done
+    /// A status added by a newer server: shown with the "To do" tasks.
+    case unknown
+
+    /// The statuses a user can pick (never "unknown").
+    static let choices: [TaskStatus] = [.todo, .blocked, .done]
+
+    /// An unknown status never fails the decoding of the tasks.
+    init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        self = TaskStatus(rawValue: raw) ?? .unknown
+    }
+
+    var title: LocalizedStringResource {
+        switch self {
+        case .todo, .unknown: "To do"
+        case .blocked: "Blocked"
+        case .done: "Done"
+        }
+    }
+}
+
+/// One task of a project. Named ProjectTask to avoid a clash with Swift's `Task`.
+struct ProjectTask: Codable, Identifiable, Hashable, Sendable {
+    let id: String
+    let projectId: String
+    var title: String
+    var note: String
+    var assigneeIds: [String]
+    var status: TaskStatus
+    /// Set only while the status is "blocked".
+    var blockedReason: String
+    var statusChangedBy: String?
+    var statusChangedAt: Date?
+    let createdBy: String
+    let createdAt: Date
+    var updatedAt: Date
+
+    /// The text fields and the assignees may be missing or null: they
+    /// default to empty, so one odd task never fails the whole project.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        projectId = try container.decode(String.self, forKey: .projectId)
+        title = try container.decode(String.self, forKey: .title)
+        note = try container.decodeIfPresent(String.self, forKey: .note) ?? ""
+        assigneeIds = try container.decodeIfPresent([String].self, forKey: .assigneeIds) ?? []
+        status = try container.decode(TaskStatus.self, forKey: .status)
+        blockedReason = try container.decodeIfPresent(String.self, forKey: .blockedReason) ?? ""
+        statusChangedBy = try container.decodeIfPresent(String.self, forKey: .statusChangedBy)
+        statusChangedAt = try container.decodeIfPresent(Date.self, forKey: .statusChangedAt)
+        createdBy = try container.decode(String.self, forKey: .createdBy)
+        createdAt = try container.decode(Date.self, forKey: .createdAt)
+        updatedAt = try container.decode(Date.self, forKey: .updatedAt)
+    }
+}
+
 // MARK: - Watchlist
 
 enum MediaKind: String, Codable, CaseIterable, Identifiable, Sendable {

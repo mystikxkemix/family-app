@@ -10,8 +10,19 @@ struct ListsView: View {
     @State private var editing: ListEditor.Target?
     /// The list shown in the second column on wide screens.
     @State private var selectedListID: SharedList.ID?
+    /// Lists or projects: the segmented control at the top of the tab.
+    @SceneStorage("lists.mode") private var mode: ListsMode = .lists
 
     var body: some View {
+        if mode == .projects {
+            ProjectsView(mode: $mode)
+        } else {
+            listsBody
+        }
+    }
+
+    @ViewBuilder
+    private var listsBody: some View {
         if sizeClass == .regular {
             NavigationSplitView {
                 decorated(
@@ -85,6 +96,8 @@ struct ListsView: View {
                     }
                 }
             }
+            // After the overlay, so the empty state never covers the picker.
+            .safeAreaInset(edge: .top) { ListsModePicker(mode: $mode) }
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button("New list", systemImage: "plus") { editing = .create }
@@ -119,6 +132,29 @@ struct ListsView: View {
             }
             await load()
         }
+    }
+}
+
+/// What the Lists tab shows.
+enum ListsMode: String {
+    case lists, projects
+}
+
+/// The "Lists | Projects" switch at the top of the Lists tab.
+struct ListsModePicker: View {
+    @Binding var mode: ListsMode
+
+    var body: some View {
+        Picker("Show", selection: $mode) {
+            Text("Lists").tag(ListsMode.lists)
+            Text("Projects").tag(ListsMode.projects)
+        }
+        .pickerStyle(.segmented)
+        .accessibilityIdentifier("lists.mode")
+        .padding(.horizontal)
+        .padding(.vertical, 8)
+        // No safe area: a background under the navigation bar hides the title.
+        .background(Color(.systemGroupedBackground), ignoresSafeAreaEdges: [])
     }
 }
 
