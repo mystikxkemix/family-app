@@ -1508,3 +1508,117 @@ input[aria-invalid='true'] {
     font-size: 1.7rem;
   }
 }
+
+/* ---- Meals ------------------------------------------------------------------ */
+
+.meal-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.meal-day {
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  gap: 8px;
+  padding: 8px;
+}
+
+.meal-day.today {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.meal-date {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-transform: capitalize;
+}
+
+.meal-slots {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+}
+
+.meal-slot {
+  flex: 1;
+  min-width: 0;
+  min-height: 56px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.meal-slot:hover {
+  background: var(--surface-2);
+}
+
+.meal-slot.empty {
+  border-style: dashed;
+}
+
+.meal-plus {
+  color: var(--muted);
+  font-size: 1.3rem;
+  line-height: 1;
+}
+
+.recipe-picker {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 180px;
+  overflow-y: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.recipe-pick {
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: inherit;
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.recipe-pick.selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  font-weight: 600;
+}
+
+.grocery-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 40vh;
+  overflow-y: auto;
+}
+
+.grocery-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 2px;
+  cursor: pointer;
+}
+
+.grocery-line .muted {
+  margin-left: auto;
+}

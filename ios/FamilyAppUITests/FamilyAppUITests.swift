@@ -20,8 +20,8 @@ private struct UITestSettings: Decodable {
 }
 
 /// Walks through every screen after login: first admin login with the forced
-/// password change, lists, watchlist, places, events, gifts and settings (the
-/// last two in the More tab), in English,
+/// password change, lists, watchlist, places, events, gifts, meals and settings
+/// (the last three in the More tab), in English,
 /// then checks the tabs in French.
 @MainActor
 final class FamilyAppUITests: XCTestCase {
@@ -41,6 +41,7 @@ final class FamilyAppUITests: XCTestCase {
         checkPlaces()
         checkEvents()
         checkGifts()
+        checkMeals()
         checkSettings()
         checkIPadLandscape()
         checkFrenchTabs()
@@ -218,6 +219,56 @@ final class FamilyAppUITests: XCTestCase {
         app.navigationBars.buttons.element(boundBy: 0).tap()
     }
 
+    /// A recipe with 3 ingredients, planned on Tuesday dinner of next week (never
+    /// in the past), then its ingredients sent to the Groceries list of checkLists.
+    private func checkMeals() {
+        openMore("more.meals")
+        let part = app.segmentedControls["meals.part"]
+        XCTAssertTrue(part.waitForExistence(timeout: 10), "meals screen not opened")
+        part.buttons["Recipes"].tap()
+        app.buttons["toolbar.add"].tap()
+        type("Pasta bake", into: app.textFields["editor.name"])
+        type("Pasta\nTomatoes\nCheese", into: app.textFields["recipe.ingredients"])
+        app.buttons["editor.save"].tap()
+        XCTAssertTrue(element(labelContaining: "3 ingredients").waitForExistence(timeout: 10), "recipe not saved with 3 ingredients")
+        snapshot("34-meals-recipes")
+
+        part.buttons["Week"].tap()
+        app.segmentedControls["meals.week"].buttons["Next week"].tap()
+        let tuesdayDinner = app.buttons["meal.1.dinner"]
+        XCTAssertTrue(tuesdayDinner.waitForExistence(timeout: 5), "no Tuesday dinner slot")
+        tuesdayDinner.tap()
+        let recipe = app.buttons["Pasta bake"]
+        XCTAssertTrue(recipe.waitForExistence(timeout: 5), "recipe not in the meal editor")
+        recipe.tap()
+        app.buttons["editor.save"].tap()
+        wait(for: tuesdayDinner, labelContaining: "Pasta bake")
+        // No lunch planned: the lunch rows stay hidden behind "Show lunch".
+        XCTAssertTrue(app.buttons["meals.showLunch"].exists, "lunch rows shown in a week without lunch")
+        snapshot("35-meals-week")
+
+        app.buttons["meals.addToGroceries"].tap()
+        let add = app.buttons["groceries.add"]
+        XCTAssertTrue(add.waitForExistence(timeout: 5), "groceries sheet not shown")
+        // The list items are loaded: the 3 lines are new, so all checked.
+        wait(for: add, labelContaining: "Add 3 items")
+        snapshot("36-meals-groceries")
+        add.tap()
+        XCTAssertTrue(element(labelContaining: "3 items added").waitForExistence(timeout: 10), "no confirmation")
+
+        // Back to the More list, so the next screen of More can be opened.
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        tab("Lists").tap()
+        app.staticTexts["Groceries"].firstMatch.tap()
+        for item in ["Pasta", "Tomatoes", "Cheese"] {
+            XCTAssertTrue(app.staticTexts[item].waitForExistence(timeout: 10), "\(item) not in the Groceries list")
+        }
+        snapshot("37-meals-list")
+        if !isPad {
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+        }
+    }
+
     private func checkSettings() {
         openMore("more.settings")
         let invite = app.buttons["settings.invite"]
@@ -279,6 +330,13 @@ final class FamilyAppUITests: XCTestCase {
         row.tap()
     }
 
+    /// Waits until the label of an element contains the text.
+    private func wait(for element: XCUIElement, labelContaining text: String) {
+        let predicate = NSPredicate(format: "label CONTAINS %@", text)
+        let found = XCTNSPredicateExpectation(predicate: predicate, object: element)
+        XCTAssertEqual(XCTWaiter.wait(for: [found], timeout: 10), .completed, "\(element) label: \(element.label), expected \(text)")
+    }
+
     private func type(_ text: String, into field: XCUIElement) {
         XCTAssertTrue(field.waitForExistence(timeout: 5), "missing field \(field)")
         field.tap()
@@ -323,6 +381,11 @@ final class FamilyAppUITests: XCTestCase {
     /// headers can be shown in upper case).
     private func element(containing text: String) -> XCUIElement {
         app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", text)).firstMatch
+    }
+
+    /// Any element (a button too) whose label contains the text.
+    private func element(labelContaining text: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
 
     /// Calls the test API directly (admin routes the app has no screen for)

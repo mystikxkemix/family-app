@@ -437,3 +437,43 @@ type Gift struct {
 	CreatedAt  time.Time      `bson:"createdAt" json:"createdAt"`
 	UpdatedAt  time.Time      `bson:"updatedAt" json:"updatedAt"`
 }
+
+// Recipe is a dish of the household recipe book.
+type Recipe struct {
+	ID          bson.ObjectID `bson:"_id" json:"id"`
+	HouseholdID bson.ObjectID `bson:"householdId" json:"-"`
+	Name        string        `bson:"name" json:"name"`
+	// Ingredients are free text lines, such as "2 onions".
+	Ingredients []string      `bson:"ingredients" json:"ingredients"`
+	URL         string        `bson:"url" json:"url"`
+	Note        string        `bson:"note" json:"note"`
+	CreatedBy   bson.ObjectID `bson:"createdBy" json:"createdBy"`
+	CreatedAt   time.Time     `bson:"createdAt" json:"createdAt"`
+	UpdatedAt   time.Time     `bson:"updatedAt" json:"updatedAt"`
+}
+
+// Meal slots of a day.
+const (
+	MealSlotLunch  = "lunch"
+	MealSlotDinner = "dinner"
+)
+
+// Meal is what is planned for one slot of one day. There is at most one meal
+// per household, date and slot.
+type Meal struct {
+	ID          bson.ObjectID `bson:"_id" json:"-"`
+	HouseholdID bson.ObjectID `bson:"householdId" json:"-"`
+	// Date is a calendar day, "YYYY-MM-DD", with no time zone.
+	Date     string         `bson:"date" json:"date"`
+	Slot     string         `bson:"slot" json:"slot"`
+	RecipeID *bson.ObjectID `bson:"recipeId,omitempty" json:"recipeId,omitempty"`
+	// Title is the free text meal, or the recipe name when RecipeID is set
+	// (kept when the recipe is deleted).
+	Title     string         `bson:"title" json:"title"`
+	Note      string         `bson:"note" json:"note"`
+	CookID    *bson.ObjectID `bson:"cookId,omitempty" json:"cookId,omitempty"`
+	UpdatedBy bson.ObjectID  `bson:"updatedBy" json:"updatedBy"`
+	UpdatedAt time.Time      `bson:"updatedAt" json:"updatedAt"`
+	// RecipeName is filled when reading, never stored.
+	RecipeName string `bson:"-" json:"recipeName,omitempty"`
+}

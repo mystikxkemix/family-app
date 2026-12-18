@@ -3,6 +3,8 @@
 // X-Requested-With header, which the API requires for cookie-authenticated
 // calls (a cross-site form cannot set it, so this blocks CSRF).
 
+import type { BulkItemsResult, Meal, MealSlot, Recipe } from './types';
+
 /** An error answered by the API, with its stable code (see err.* texts). */
 export class ApiError extends Error {
   readonly status: number;
@@ -85,3 +87,32 @@ export const api = {
   put: <T>(path: string, body: unknown) => request<T>('PUT', path, body),
   delete: (path: string) => request<void>('DELETE', path),
 };
+
+// --- Meals --------------------------------------------------------------------
+
+/** The meal planner calls. A meal is identified by its day (YYYY-MM-DD) and slot. */
+export const mealsApi = {
+  recipes: () => api.get<Recipe[]>('recipes'),
+  createRecipe: (body: RecipeBody) => api.post<Recipe>('recipes', body),
+  updateRecipe: (id: string, body: Partial<RecipeBody>) => api.patch<Recipe>(`recipes/${id}`, body),
+  deleteRecipe: (id: string) => api.delete(`recipes/${id}`),
+  meals: (from: string, to: string) => api.get<Meal[]>('meals', { from, to }),
+  /** Creates or replaces the slot. Send recipeId (a recipe) or title (free text). */
+  setMeal: (date: string, slot: MealSlot, body: MealBody) => api.put<Meal>(`meals/${date}/${slot}`, body),
+  clearMeal: (date: string, slot: MealSlot) => api.delete(`meals/${date}/${slot}`),
+  /** Adds several items to a list. The API skips the ones already open. */
+  addItems: (listId: string, texts: string[]) => api.post<BulkItemsResult>(`lists/${listId}/items/bulk`, { texts }),
+};
+
+export interface RecipeBody {
+  name: string;
+  ingredients: string[];
+  url?: string;
+  note?: string;
+}
+
+export interface MealBody {
+  recipeId?: string;
+  title?: string;
+  note?: string;
+}

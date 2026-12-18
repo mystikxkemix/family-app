@@ -4,11 +4,16 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
+	"strings"
+	"unicode"
 
 	"familyapp/internal/push"
 	"familyapp/internal/store"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
+	"golang.org/x/text/runes"
+	"golang.org/x/text/transform"
+	"golang.org/x/text/unicode/norm"
 )
 
 // --- Lists --------------------------------------------------------------------
@@ -181,7 +186,13 @@ func (s *Server) createListItem(w http.ResponseWriter, r *http.Request, caller p
 		return err
 	}
 
-	// One push per burst of additions, not one per item.
+	s.notifyItemAdded(caller, list, text)
+	writeJSON(w, http.StatusCreated, item)
+	return nil
+}
+
+// notifyItemAdded sends one push per burst of additions, not one per item.
+func (s *Server) notifyItemAdded(caller principal, list *store.List, text string) {
 	actor := caller.User.DisplayName
 	listName := list.Name
 	batchKey := "list-items:" + list.ID.Hex() + ":" + caller.User.ID.Hex()
@@ -201,9 +212,83 @@ func (s *Server) createListItem(w http.ResponseWriter, r *http.Request, caller p
 			Data:        map[string]string{"kind": "list", "listId": list.ID.Hex()},
 		}
 	})
-	writeJSON(w, http.StatusCreated, item)
+}
+
+// maxBulkItems is the most items POST /lists/{id}/items/bulk adds at once.
+const maxBulkItems = 100
+
+type bulkItemsRequest struct {
+	Texts []string `json:"texts"`
+}
+
+type bulkItemsResponse struct {
+	Added   []store.ListItem `json:"added"`
+	Skipped []string         `json:"skipped"`
+}
+
+// createListItems adds several items at once. Texts already open in the list
+// (case and accents ignored), and repeated texts, are skipped. The other
+// people get one push for the whole batch.
+func (s *Server) createListItems(w http.ResponseWriter, r *http.Request, caller principal) error {
+	list, err := s.requireList(r, caller)
+	if err != nil {
+		return err
+	}
+	var request bulkItemsRequest
+	if err := decodeJSON(r, &request); err != nil {
+		return err
+	}
+	if len(request.Texts) > maxBulkItems {
+		return badRequest("at most %d texts at once", maxBulkItems)
+	}
+	existing, err := s.store.ListItems(r.Context(), caller.HouseholdID, list.ID)
+	if err != nil {
+		return err
+	}
+	seen := make(map[string]bool, len(existing)+len(request.Texts))
+	for _, item := range existing {
+		if !item.Checked {
+			seen[foldText(item.Text)] = true
+		}
+	}
+	answer := bulkItemsResponse{Added: []store.ListItem{}, Skipped: []string{}}
+	for _, raw := range request.Texts {
+		text, err := cleanText("text", raw, false, 200)
+		if err != nil {
+			return err
+		}
+		if text == "" {
+			continue
+		}
+		key := foldText(text)
+		if seen[key] {
+			answer.Skipped = append(answer.Skipped, text)
+			continue
+		}
+		seen[key] = true
+		answer.Added = append(answer.Added, store.ListItem{Text: text, CreatedBy: caller.User.ID})
+	}
+	if err := s.store.CreateListItems(r.Context(), caller.HouseholdID, list.ID, answer.Added); err != nil {
+		return err
+	}
+	for _, item := range answer.Added {
+		s.notifyItemAdded(caller, list, item.Text)
+	}
+	writeJSON(w, http.StatusCreated, answer)
 	return nil
 }
+
+// foldText makes item texts comparable: lower case, no accents, single spaces.
+func foldText(text string) string {
+	folded, _, err := transform.String(foldAccents, strings.ToLower(text))
+	if err != nil {
+		folded = strings.ToLower(text)
+	}
+	return strings.Join(strings.Fields(folded), " ")
+}
+
+// foldAccents removes the accents (combining marks) of a text.
+var foldAccents = transform.Chain(norm.NFD, runes.Remove(runes.In(unicode.Mn)), norm.NFC)
 
 func (s *Server) updateListItem(w http.ResponseWriter, r *http.Request, caller principal) error {
 	list, err := s.requireList(r, caller)
