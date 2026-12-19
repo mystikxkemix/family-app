@@ -18,6 +18,8 @@ var (
 	ErrNotFound = errors.New("not found")
 	// ErrConflict means a unique value (username, token...) is already taken.
 	ErrConflict = errors.New("already exists")
+	// ErrUnknownID means a reorder named a document that is not in the set.
+	ErrUnknownID = errors.New("unknown id")
 )
 
 // Store wraps the MongoDB database and its collections.

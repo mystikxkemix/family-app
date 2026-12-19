@@ -1,6 +1,7 @@
 package api
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -93,6 +94,61 @@ func (s *Server) createList(w http.ResponseWriter, r *http.Request, caller princ
 	})
 	writeJSON(w, http.StatusCreated, list)
 	return nil
+}
+
+// orderRequest is the body of the reorder routes: ids in their new order.
+type orderRequest struct {
+	IDs []string `json:"ids"`
+}
+
+// parseOrder turns the ids of a reorder request into ObjectIDs. Invalid and
+// repeated ids are a 400. It does not check that the ids exist.
+func parseOrder(request orderRequest) ([]bson.ObjectID, error) {
+	if len(request.IDs) > maxReorderIDs {
+		return nil, badRequest("at most %d ids", maxReorderIDs)
+	}
+	ids := make([]bson.ObjectID, 0, len(request.IDs))
+	seen := make(map[bson.ObjectID]bool, len(request.IDs))
+	for _, raw := range request.IDs {
+		id, err := bson.ObjectIDFromHex(raw)
+		if err != nil {
+			return nil, badRequest("invalid id %q", raw)
+		}
+		if seen[id] {
+			return nil, badRequest("repeated id %q", raw)
+		}
+		seen[id] = true
+		ids = append(ids, id)
+	}
+	return ids, nil
+}
+
+// maxReorderIDs is the most ids a reorder request may carry.
+const maxReorderIDs = 1000
+
+// reorderLists saves the manual order of the household lists. The lists
+// named take the places they held, in the order given. No push.
+func (s *Server) reorderLists(w http.ResponseWriter, r *http.Request, caller principal) error {
+	var request orderRequest
+	if err := decodeJSON(r, &request); err != nil {
+		return err
+	}
+	ids, err := parseOrder(request)
+	if err != nil {
+		return err
+	}
+	if err := s.store.ReorderLists(r.Context(), caller.HouseholdID, ids); err != nil {
+		return orderError(err)
+	}
+	return s.listLists(w, r, caller)
+}
+
+// orderError turns an unknown id into a 400.
+func orderError(err error) error {
+	if errors.Is(err, store.ErrUnknownID) {
+		return badRequest("unknown id")
+	}
+	return err
 }
 
 func (s *Server) updateList(w http.ResponseWriter, r *http.Request, caller principal) error {
@@ -188,6 +244,66 @@ func (s *Server) createListItem(w http.ResponseWriter, r *http.Request, caller p
 
 	s.notifyItemAdded(caller, list, text)
 	writeJSON(w, http.StatusCreated, item)
+	return nil
+}
+
+// reorderListItems saves the manual order of the items of a list. The items
+// named take the places they held, in the order given. No push.
+func (s *Server) reorderListItems(w http.ResponseWriter, r *http.Request, caller principal) error {
+	list, err := s.requireList(r, caller)
+	if err != nil {
+		return err
+	}
+	var request orderRequest
+	if err := decodeJSON(r, &request); err != nil {
+		return err
+	}
+	ids, err := parseOrder(request)
+	if err != nil {
+		return err
+	}
+	if err := s.store.ReorderListItems(r.Context(), caller.HouseholdID, list.ID, ids); err != nil {
+		return orderError(err)
+	}
+	return s.listItems(w, r, caller)
+}
+
+type moveItemRequest struct {
+	ListID string `json:"listId"`
+}
+
+// moveListItem moves an item to the end of another list of the household.
+// The target list must exist in the household (404), and differ from the
+// current one (400). No push.
+func (s *Server) moveListItem(w http.ResponseWriter, r *http.Request, caller principal) error {
+	list, err := s.requireList(r, caller)
+	if err != nil {
+		return err
+	}
+	itemID, err := pathID(r, "itemId")
+	if err != nil {
+		return err
+	}
+	var request moveItemRequest
+	if err := decodeJSON(r, &request); err != nil {
+		return err
+	}
+	targetID, err := bson.ObjectIDFromHex(request.ListID)
+	if err != nil {
+		return badRequest("listId is required")
+	}
+	if targetID == list.ID {
+		return badRequest("the item is already in this list")
+	}
+	target, err := s.store.ListByID(r.Context(), caller.HouseholdID, targetID)
+	if err != nil {
+		return err
+	}
+	item, err := s.store.MoveListItem(r.Context(), caller.HouseholdID, list.ID, target.ID, itemID)
+	if err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, item)
 	return nil
 }
 

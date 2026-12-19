@@ -69,6 +69,31 @@ logout, push devices), `isAdmin` (admin section of the website) and
 - Website: `website.go` serves `internal/webui` files, SPA fallback to
   index.html, its own CSP (`websiteCSP`); `/api/*` keeps the strict API CSP.
 
+## Lists: manual order and move (issue #40)
+
+- `lists.position` and `list_items.position` (int64, 1 = first). New lists
+  go after the last one of the household, new items (single and bulk) after
+  the last of their list. Reads sort by `position`, `createdAt`, `_id`
+  (`store.manualOrder`).
+- No migration: old documents have no `position` (read as 0 and sorted first
+  by `createdAt`, so their order does not change). The first reorder writes
+  clean positions 1..n for the whole set (`store.reorder`).
+- `PUT /lists/order` and `PUT /lists/{id}/items/order`, body `{"ids": [...]}`.
+  The ids named take the places they held, in the order given; the others
+  do not move (so a client may send only the open items, and a list added
+  meanwhile is not lost). 400 on a repeated, invalid or unknown id (unknown
+  includes another household or another list). The answer is the full list
+  of lists / items. They do not touch `updatedAt`. No push.
+- `POST /lists/{id}/items/{itemId}/move`, body `{"listId": "<target>"}`: the
+  item goes to the end of the target list and keeps text, note and checked
+  state. 400 for the same list or a missing `listId`, 404 for an unknown
+  target (also another household's). Both lists get a new `updatedAt`. No push.
+- Clients reorder only the open items; the done section keeps its order
+  (most recently checked first). iOS: `EditButton` + `.onMove`, `.contextMenu`
+  "Move to…". Web: `lib/reorder.ts` (HTML5 drag and drop with a handle, hidden
+  on phones; arrow keys on the handle; `useLongPress` opens "Move to…" on touch).
+- There is no OpenAPI spec in this repo: the routes above are the contract.
+
 ## Movie details (TMDB)
 
 - `internal/tmdb`: v3 API; the key can be an API key (`api_key` param) or a

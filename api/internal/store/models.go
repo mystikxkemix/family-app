@@ -130,9 +130,12 @@ type List struct {
 	Name        string        `bson:"name" json:"name"`
 	Kind        string        `bson:"kind" json:"kind"`
 	Emoji       string        `bson:"emoji" json:"emoji"`
-	CreatedBy   bson.ObjectID `bson:"createdBy" json:"createdBy"`
-	CreatedAt   time.Time     `bson:"createdAt" json:"createdAt"`
-	UpdatedAt   time.Time     `bson:"updatedAt" json:"updatedAt"`
+	// Position is the manual order of the household lists (1 is first).
+	// Old lists have no position (0): they come first, by creation date.
+	Position  int64         `bson:"position" json:"position"`
+	CreatedBy bson.ObjectID `bson:"createdBy" json:"createdBy"`
+	CreatedAt time.Time     `bson:"createdAt" json:"createdAt"`
+	UpdatedAt time.Time     `bson:"updatedAt" json:"updatedAt"`
 	// Counts are computed when listing, never stored.
 	OpenCount  int64 `bson:"-" json:"openCount"`
 	TotalCount int64 `bson:"-" json:"totalCount"`
@@ -140,17 +143,20 @@ type List struct {
 
 // ListItem is one line of a list.
 type ListItem struct {
-	ID          bson.ObjectID  `bson:"_id" json:"id"`
-	HouseholdID bson.ObjectID  `bson:"householdId" json:"-"`
-	ListID      bson.ObjectID  `bson:"listId" json:"listId"`
-	Text        string         `bson:"text" json:"text"`
-	Note        string         `bson:"note" json:"note"`
-	Checked     bool           `bson:"checked" json:"checked"`
-	CheckedBy   *bson.ObjectID `bson:"checkedBy,omitempty" json:"checkedBy,omitempty"`
-	CheckedAt   *time.Time     `bson:"checkedAt,omitempty" json:"checkedAt,omitempty"`
-	CreatedBy   bson.ObjectID  `bson:"createdBy" json:"createdBy"`
-	CreatedAt   time.Time      `bson:"createdAt" json:"createdAt"`
-	UpdatedAt   time.Time      `bson:"updatedAt" json:"updatedAt"`
+	ID          bson.ObjectID `bson:"_id" json:"id"`
+	HouseholdID bson.ObjectID `bson:"householdId" json:"-"`
+	ListID      bson.ObjectID `bson:"listId" json:"listId"`
+	Text        string        `bson:"text" json:"text"`
+	Note        string        `bson:"note" json:"note"`
+	Checked     bool          `bson:"checked" json:"checked"`
+	// Position is the manual order inside the list (1 is first). Old items
+	// have no position (0): they come first, by creation date.
+	Position  int64          `bson:"position" json:"position"`
+	CheckedBy *bson.ObjectID `bson:"checkedBy,omitempty" json:"checkedBy,omitempty"`
+	CheckedAt *time.Time     `bson:"checkedAt,omitempty" json:"checkedAt,omitempty"`
+	CreatedBy bson.ObjectID  `bson:"createdBy" json:"createdBy"`
+	CreatedAt time.Time      `bson:"createdAt" json:"createdAt"`
+	UpdatedAt time.Time      `bson:"updatedAt" json:"updatedAt"`
 }
 
 // Task statuses.

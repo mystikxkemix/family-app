@@ -10,6 +10,8 @@ struct ListDetailView: View {
     @State private var items: [ListItem] = []
     @State private var newItemText = ""
     @State private var editingItem: ListItem?
+    /// The other lists of the household, for "Move to…".
+    @State private var otherLists: [SharedList] = []
     @FocusState private var isAddFieldFocused: Bool
 
     private var openItems: [ListItem] { items.filter { !$0.checked } }
@@ -32,8 +34,12 @@ struct ListDetailView: View {
                 ForEach(openItems) { item in
                     ItemRow(item: item, toggle: { toggle(item) })
                         .swipeActions { deleteButton(item) }
-                        .contextMenu { Button("Edit", systemImage: "pencil") { editingItem = item } }
+                        .contextMenu {
+                            Button("Edit", systemImage: "pencil") { editingItem = item }
+                            moveMenu(item)
+                        }
                 }
+                .onMove(perform: moveOpenItems)
             }
 
             if !checkedItems.isEmpty {
@@ -41,6 +47,7 @@ struct ListDetailView: View {
                     ForEach(checkedItems) { item in
                         ItemRow(item: item, toggle: { toggle(item) })
                             .swipeActions { deleteButton(item) }
+                            .contextMenu { moveMenu(item) }
                     }
                 } header: {
                     Text(list.kind == .grocery ? LocalizedStringKey("In the cart") : LocalizedStringKey("Done"))
@@ -50,9 +57,14 @@ struct ListDetailView: View {
         .navigationTitle(list.displayEmoji + " " + list.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            Menu("More", systemImage: "ellipsis.circle") {
-                Button("Remove checked items", systemImage: "trash", role: .destructive, action: clearChecked)
-                    .disabled(checkedItems.isEmpty)
+            // Edit mode shows the drag handles that reorder the open items.
+            ToolbarItemGroup(placement: .primaryAction) {
+                EditButton()
+                    .accessibilityIdentifier("toolbar.edit")
+                Menu("More", systemImage: "ellipsis.circle") {
+                    Button("Remove checked items", systemImage: "trash", role: .destructive, action: clearChecked)
+                        .disabled(checkedItems.isEmpty)
+                }
             }
         }
         .sheet(item: $editingItem) { item in
@@ -76,6 +88,43 @@ struct ListDetailView: View {
     private func load() async {
         await session.run { api in
             items = try await api.get("lists/\(list.id)/items")
+            let lists: [SharedList] = try await api.get("lists")
+            otherLists = lists.filter { $0.id != list.id }
+        }
+    }
+
+    /// "Move to…": one entry per other list, with its emoji and name.
+    private func moveMenu(_ item: ListItem) -> some View {
+        Menu("Move to…", systemImage: "arrow.right.square") {
+            ForEach(otherLists) { target in
+                Button(target.displayEmoji + " " + target.name) { move(item, to: target) }
+            }
+        }
+    }
+
+    /// The item leaves this list at once, then the API moves it to the end of the other one.
+    private func move(_ item: ListItem, to target: SharedList) {
+        withAnimation { items.removeAll { $0.id == item.id } }
+        Task {
+            let saved = await session.run { api in
+                let _: ListItem = try await api.post("lists/\(list.id)/items/\(item.id)/move", ["listId": .string(target.id)])
+            }
+            if !saved { await load() }
+            await onChange?()
+        }
+    }
+
+    /// Drag and drop of the open items. The checked ones keep their places.
+    /// Shows the new order at once, then saves it. A failure reloads the truth.
+    private func moveOpenItems(from source: IndexSet, to destination: Int) {
+        var ids = openItems.map(\.id)
+        ids.move(fromOffsets: source, toOffset: destination)
+        items = items.applyingOrder(ids)
+        Task {
+            let saved = await session.run { api in
+                let _: [ListItem] = try await api.put("lists/\(list.id)/items/order", encoding: OrderBody(ids: ids))
+            }
+            if !saved { await load() }
         }
     }
 

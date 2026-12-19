@@ -87,6 +87,7 @@ struct ListsView: View {
             }
         }
         .onDelete(perform: delete)
+        .onMove(perform: move)
     }
 
     /// Title, toolbar, sheets and loading, shared by both layouts.
@@ -113,6 +114,11 @@ struct ListsView: View {
                         .accessibilityIdentifier("toolbar.add")
                         .keyboardShortcut("n", modifiers: .command)
                 }
+                // Edit mode shows the drag handles that reorder the lists.
+                ToolbarItem(placement: .topBarLeading) {
+                    EditButton()
+                        .accessibilityIdentifier("toolbar.edit")
+                }
                 ToolbarItem(placement: .secondaryAction) {
                     WideRefreshButton { await load() }
                 }
@@ -129,6 +135,18 @@ struct ListsView: View {
         await session.run { api in
             lists = try await api.get("lists")
             hasLoaded = true
+        }
+    }
+
+    /// Shows the new order at once, then saves it. A failure reloads the truth.
+    private func move(from source: IndexSet, to destination: Int) {
+        lists.move(fromOffsets: source, toOffset: destination)
+        let ids = lists.map(\.id)
+        Task {
+            let saved = await session.run { api in
+                let _: [SharedList] = try await api.put("lists/order", encoding: OrderBody(ids: ids))
+            }
+            if !saved { await load() }
         }
     }
 
