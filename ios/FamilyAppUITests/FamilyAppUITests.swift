@@ -52,6 +52,87 @@ final class FamilyAppUITests: XCTestCase {
         try checkOneBarUnderMore()
     }
 
+    /// Sorts two lists and their items by drag and drop in edit mode, checks
+    /// the orders survive a relaunch (they come from the server), then moves an
+    /// item to the other list with the long-press menu.
+    /// Runs after testScreensAfterLogin (alphabetical order): the admin
+    /// password may already be changed, so the login handles both cases.
+    func testSortAndMoveLists() throws {
+        continueAfterFailure = false
+        settings = try UITestSettings.load()
+        app.launchArguments = ["-uiTesting", "-uiTestReset", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        loginAllowingChangedPassword()
+
+        // Two lists, "Sort A" then "Sort B", with items.
+        tab("Lists").tap()
+        for name in ["Sort A", "Sort B"] {
+            app.buttons["toolbar.add"].tap()
+            type(name, into: app.textFields["editor.name"])
+            app.buttons["editor.save"].tap()
+            XCTAssertTrue(app.staticTexts[name].firstMatch.waitForExistence(timeout: 10), "\(name) not created")
+        }
+        addItems(["Apple", "Banana", "Cherry"], toList: "Sort A")
+        addItems(["Zed"], toList: "Sort B")
+        XCTAssertTrue(isAbove("Sort A", "Sort B"), "new lists must start as A, B")
+        snapshot("50-sort-lists-before")
+
+        // Lists: edit mode, drag B above A.
+        app.buttons["toolbar.edit"].tap()
+        dragHandle(ofRowNamed: "Sort B", to: app.staticTexts["Sort A"].firstMatch)
+        app.buttons["toolbar.edit"].tap()
+        snapshot("51-sort-lists-after-drag")
+        XCTAssertTrue(isAbove("Sort B", "Sort A"), "list drag did not reorder")
+
+        // Persisted: a new launch (still logged in) reads the order from the server.
+        relaunchKeepingSession()
+        tab("Lists").tap()
+        XCTAssertTrue(app.staticTexts["Sort A"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(isAbove("Sort B", "Sort A"), "list order not persisted")
+        snapshot("52-sort-lists-persisted")
+
+        // Items: edit mode in "Sort A", drag Cherry above Apple.
+        app.staticTexts["Sort A"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Cherry"].waitForExistence(timeout: 10))
+        XCTAssertTrue(isAbove("Apple", "Banana") && isAbove("Banana", "Cherry"), "items must start as Apple, Banana, Cherry")
+        app.buttons["toolbar.edit"].tap()
+        dragHandle(ofRowNamed: "Cherry", to: app.staticTexts["Apple"])
+        app.buttons["toolbar.edit"].tap()
+        snapshot("53-sort-items-after-drag")
+        XCTAssertTrue(isAbove("Cherry", "Apple") && isAbove("Apple", "Banana"), "item drag did not reorder")
+
+        relaunchKeepingSession()
+        tab("Lists").tap()
+        app.staticTexts["Sort A"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Cherry"].waitForExistence(timeout: 10))
+        XCTAssertTrue(isAbove("Cherry", "Apple") && isAbove("Apple", "Banana"), "item order not persisted")
+        snapshot("54-sort-items-persisted")
+
+        // Move: long press Apple > Move to… > Sort B.
+        app.staticTexts["Apple"].press(forDuration: 1.2)
+        let moveTo = app.buttons["Move to…"]
+        XCTAssertTrue(moveTo.waitForExistence(timeout: 5), "no Move to… in the long-press menu")
+        snapshot("55-move-menu")
+        moveTo.tap()
+        let target = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Sort B")).firstMatch
+        XCTAssertTrue(target.waitForExistence(timeout: 5), "Sort B not offered in Move to…")
+        snapshot("56-move-submenu")
+        target.tap()
+        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: app.staticTexts["Apple"])
+        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 10), .completed, "Apple still in Sort A")
+        XCTAssertTrue(app.staticTexts["Banana"].exists && app.staticTexts["Cherry"].exists)
+        snapshot("57-move-source-list")
+
+        // The item is at the end of the other list.
+        if !isPad {
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+        }
+        app.staticTexts["Sort B"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Apple"].waitForExistence(timeout: 10), "Apple not in Sort B")
+        XCTAssertTrue(isAbove("Zed", "Apple"), "moved item must be at the end of Sort B")
+        snapshot("58-move-target-list")
+    }
+
     // MARK: Steps
 
     private func firstAdminLogin() {
@@ -458,6 +539,70 @@ final class FamilyAppUITests: XCTestCase {
         let row = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5), "no \(identifier) row in More")
         row.tap()
+    }
+
+    /// Login that also works when an earlier test already changed the admin
+    /// password: tries the initial password (forced change), then "password-1".
+    private func loginAllowingChangedPassword() {
+        type(settings.serverURL, into: app.textFields["auth.server"])
+        type(settings.adminUsername, into: app.textFields["auth.username"])
+        typeSecure(settings.adminPassword, into: app.secureTextFields["auth.password"])
+        app.buttons["auth.submit"].tap()
+        let newPassword = app.secureTextFields["password.new"]
+        if newPassword.waitForExistence(timeout: 10) {
+            Thread.sleep(forTimeInterval: 1.0)
+            typeSecure("password-1", into: newPassword)
+            typeSecure("password-1", into: app.secureTextFields["password.confirm"])
+            app.buttons["password.save"].tap()
+        } else if !tab("Lists").exists {
+            typeSecure("password-1", into: app.secureTextFields["auth.password"])
+            app.buttons["auth.submit"].tap()
+        }
+        XCTAssertTrue(tab("Lists").waitForExistence(timeout: 15), "login failed")
+    }
+
+    /// Opens a list by name and adds items, then goes back to the lists.
+    private func addItems(_ items: [String], toList name: String) {
+        app.staticTexts[name].firstMatch.tap()
+        let addField = app.textFields["list.addItem"]
+        XCTAssertTrue(addField.waitForExistence(timeout: 5))
+        for item in items {
+            addField.tap()
+            addField.typeText(item + "\n")
+            XCTAssertTrue(app.staticTexts[item].waitForExistence(timeout: 5), "\(item) not added")
+        }
+        if !isPad {
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+        }
+    }
+
+    /// True when the first text is shown higher on screen than the second.
+    private func isAbove(_ first: String, _ second: String) -> Bool {
+        let a = app.staticTexts[first].firstMatch
+        let b = app.staticTexts[second].firstMatch
+        return a.exists && b.exists && a.frame.minY < b.frame.minY
+    }
+
+    /// In edit mode: drags the reorder handle of the row to the target
+    /// (the row ends up at the target's place).
+    private func dragHandle(ofRowNamed name: String, to target: XCUIElement) {
+        let row = app.cells.containing(.staticText, identifier: name).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "no row \(name)")
+        let handle = row.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Reorder")).firstMatch
+        XCTAssertTrue(handle.waitForExistence(timeout: 5), "no reorder handle on \(name)")
+        let from = handle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let to = target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: -0.4))
+        from.press(forDuration: 1.0, thenDragTo: to)
+        Thread.sleep(forTimeInterval: 1.0)
+    }
+
+    /// Restarts the app without logging out (no -uiTestReset): what it shows
+    /// then comes from the server.
+    private func relaunchKeepingSession() {
+        app.terminate()
+        app.launchArguments = app.launchArguments.filter { $0 != "-uiTestReset" }
+        app.launch()
+        XCTAssertTrue(tab("Lists").waitForExistence(timeout: 15), "session lost after relaunch")
     }
 
     /// Waits until the label of an element contains the text.
