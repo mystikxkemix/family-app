@@ -12,11 +12,18 @@ struct ListDetailView: View {
     @State private var editingItem: ListItem?
     /// The other lists of the household, for "Move to…".
     @State private var otherLists: [SharedList] = []
+    /// Drag to reorder only in edit mode: outside it, a long press opens the item menu.
+    @State private var editMode: EditMode = .inactive
     @FocusState private var isAddFieldFocused: Bool
 
     private var openItems: [ListItem] { items.filter { !$0.checked } }
     private var checkedItems: [ListItem] {
         items.filter(\.checked).sorted { ($0.checkedAt ?? .distantPast) > ($1.checkedAt ?? .distantPast) }
+    }
+
+    /// The drag-and-drop handler, only while editing.
+    private var moveAction: ((IndexSet, Int) -> Void)? {
+        editMode.isEditing ? { moveOpenItems(from: $0, to: $1) } : nil
     }
 
     var body: some View {
@@ -39,7 +46,7 @@ struct ListDetailView: View {
                             moveMenu(item)
                         }
                 }
-                .onMove(perform: moveOpenItems)
+                .onMove(perform: moveAction)
             }
 
             if !checkedItems.isEmpty {
@@ -73,6 +80,7 @@ struct ListDetailView: View {
         .refreshable { await load() }
         .task { await load() }
         .onFamilyDataChanged { await load() }
+        .environment(\.editMode, $editMode)
     }
 
     private func deleteButton(_ item: ListItem) -> some View {
