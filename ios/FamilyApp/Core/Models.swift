@@ -132,6 +132,8 @@ struct SharedList: Codable, Identifiable, Hashable, Sendable {
     var name: String
     var kind: ListKind
     var emoji: String
+    /// Manual order of the household lists (1 is first).
+    var position: Int
     let createdBy: String
     let createdAt: Date
     var updatedAt: Date
@@ -147,11 +149,32 @@ struct ListItem: Codable, Identifiable, Hashable, Sendable {
     var text: String
     var note: String
     var checked: Bool
+    /// Manual order inside the list (1 is first).
+    var position: Int
     var checkedBy: String?
     var checkedAt: Date?
     let createdBy: String
     let createdAt: Date
     var updatedAt: Date
+}
+
+/// Body of the reorder routes (`lists/order`, `lists/{id}/items/order`).
+struct OrderBody: Encodable, Sendable {
+    let ids: [String]
+}
+
+extension Array where Element: Identifiable, Element.ID == String {
+    /// Puts the elements named in `ids` in that order, in the places they
+    /// already hold. The other elements do not move (the API does the same).
+    func applyingOrder(_ ids: [String]) -> [Element] {
+        let byID = Dictionary(uniqueKeysWithValues: map { ($0.id, $0) })
+        let places = indices.filter { ids.contains(self[$0].id) }
+        var result = self
+        for (place, id) in zip(places, ids) {
+            if let element = byID[id] { result[place] = element }
+        }
+        return result
+    }
 }
 
 // MARK: - Projects

@@ -84,6 +84,7 @@ export const fr: Record<MessageKey, string> = {
   'lists.type': 'Type',
   'lists.emoji': 'Emoji (facultatif)',
   'lists.deleteConfirm': 'Supprimer la liste « {name} » et tous ses articles ?',
+  'lists.reorder': 'Glisser pour réorganiser (ou flèches haut et bas)',
   'projects.title': 'Projets',
   'projects.new': 'Nouveau projet',
   'projects.rename': 'Renommer le projet',
@@ -135,6 +136,10 @@ export const fr: Record<MessageKey, string> = {
   'items.done': 'Fait',
   'items.removeChecked': 'Retirer les articles cochés',
   'items.edit': 'Modifier l’article',
+  'items.reorder': 'Glisser pour réorganiser (ou flèches haut et bas)',
+  'items.move': 'Déplacer vers…',
+  'items.moveTitle': 'Déplacer « {name} » vers…',
+  'items.moveNoLists': 'Il n’y a pas d’autre liste.',
   'items.item': 'Article',
   'items.note': 'Note (quantité, marque…)',
 

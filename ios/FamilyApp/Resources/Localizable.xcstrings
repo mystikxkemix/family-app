@@ -2127,6 +2127,16 @@
         }
       }
     },
+    "Move to…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déplacer vers…"
+          }
+        }
+      }
+    },
     "Movie": {
       "localizations": {
         "fr": {

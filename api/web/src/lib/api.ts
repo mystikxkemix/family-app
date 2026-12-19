@@ -3,7 +3,7 @@
 // X-Requested-With header, which the API requires for cookie-authenticated
 // calls (a cross-site form cannot set it, so this blocks CSRF).
 
-import type { BulkItemsResult, HistoryEntry, JellyfinMember, Meal, MealSlot, MediaKind, Recipe, Suggestion } from './types';
+import type { BulkItemsResult, HistoryEntry, JellyfinMember, ListItem, Meal, MealSlot, MediaKind, Recipe, SharedList, Suggestion } from './types';
 
 /** An error answered by the API, with its stable code (see err.* texts). */
 export class ApiError extends Error {
@@ -86,6 +86,19 @@ export const api = {
   patch: <T>(path: string, body: unknown) => request<T>('PATCH', path, body),
   put: <T>(path: string, body: unknown) => request<T>('PUT', path, body),
   delete: (path: string) => request<void>('DELETE', path),
+};
+
+// --- Lists --------------------------------------------------------------------
+
+/** Manual order and moves of the shared lists. No push is sent for them. */
+export const listsApi = {
+  /** Saves the order of the lists (ids in their new order). */
+  reorderLists: (ids: string[]) => api.put<SharedList[]>('lists/order', { ids }),
+  /** Saves the order of the items of a list (ids in their new order). */
+  reorderItems: (listId: string, ids: string[]) => api.put<ListItem[]>(`lists/${listId}/items/order`, { ids }),
+  /** Moves an item to the end of another list. */
+  moveItem: (listId: string, itemId: string, targetListId: string) =>
+    api.post<ListItem>(`lists/${listId}/items/${itemId}/move`, { listId: targetListId }),
 };
 
 // --- Meals --------------------------------------------------------------------

@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"errors"
+	"sort"
 	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -15,7 +16,7 @@ import (
 // Lists returns the household lists with their open and total item counts.
 func (s *Store) Lists(ctx context.Context, householdID bson.ObjectID) ([]List, error) {
 	lists, err := findAll[List](ctx, s.lists, bson.M{"householdId": householdID},
-		options.Find().SetSort(bson.D{{Key: "createdAt", Value: 1}}))
+		manualOrder())
 	if err != nil || len(lists) == 0 {
 		return lists, err
 	}
@@ -58,8 +59,13 @@ func (s *Store) ListByID(ctx context.Context, householdID, id bson.ObjectID) (*L
 	return findOne[List](ctx, s.lists, scoped(householdID, id))
 }
 
-// CreateList inserts a list and fills its ID and dates.
+// CreateList inserts a list at the end of the order and fills its ID and dates.
 func (s *Store) CreateList(ctx context.Context, list *List) error {
+	position, err := nextPosition(ctx, s.lists, bson.M{"householdId": list.HouseholdID})
+	if err != nil {
+		return err
+	}
+	list.Position = position
 	now := Now()
 	list.ID = bson.NewObjectID()
 	list.CreatedAt = now
@@ -71,6 +77,12 @@ func (s *Store) CreateList(ctx context.Context, list *List) error {
 func (s *Store) UpdateList(ctx context.Context, householdID, id bson.ObjectID, set bson.M) (*List, error) {
 	set["updatedAt"] = Now()
 	return updateOne[List](ctx, s.lists, scoped(householdID, id), bson.M{"$set": set})
+}
+
+// ReorderLists puts the given lists in the given order, in the places they
+// already take. Lists not named keep their places.
+func (s *Store) ReorderLists(ctx context.Context, householdID bson.ObjectID, ids []bson.ObjectID) error {
+	return reorder(ctx, s.lists, bson.M{"householdId": householdID}, ids)
 }
 
 // DeleteList deletes a list and all its items.
@@ -90,14 +102,109 @@ func (s *Store) touchList(ctx context.Context, householdID, id bson.ObjectID) er
 
 // --- List items ---------------------------------------------------------------
 
-// ListItems returns the items of a list, oldest first.
-func (s *Store) ListItems(ctx context.Context, householdID, listID bson.ObjectID) ([]ListItem, error) {
-	return findAll[ListItem](ctx, s.listItems, bson.M{"householdId": householdID, "listId": listID},
-		options.Find().SetSort(bson.D{{Key: "createdAt", Value: 1}}))
+// manualOrder sorts by the manual position, then oldest first. Documents
+// with no position (old data) count as 0, so they keep their creation order.
+func manualOrder() *options.FindOptionsBuilder {
+	return options.Find().SetSort(bson.D{{Key: "position", Value: 1}, {Key: "createdAt", Value: 1}, {Key: "_id", Value: 1}})
 }
 
-// CreateListItem inserts an item and fills its ID and dates.
+// nextPosition returns the position after the last document matching filter.
+func nextPosition(ctx context.Context, collection *mongo.Collection, filter bson.M) (int64, error) {
+	var last struct {
+		Position int64 `bson:"position"`
+	}
+	opts := options.FindOne().SetSort(bson.D{{Key: "position", Value: -1}}).SetProjection(bson.M{"position": 1})
+	err := collection.FindOne(ctx, filter, opts).Decode(&last)
+	if errors.Is(err, mongo.ErrNoDocuments) {
+		return 1, nil
+	}
+	if err != nil {
+		return 0, err
+	}
+	return last.Position + 1, nil
+}
+
+// reorder moves the documents named in ids (of the documents matching filter)
+// into that order. They take the places the same documents held, so the
+// others do not move. Then every document of the filter gets a clean position
+// (1, 2, 3...), which also gives a position to old documents.
+// It returns ErrUnknownID when an id is not in the filter.
+func reorder(ctx context.Context, collection *mongo.Collection, filter bson.M, ids []bson.ObjectID) error {
+	type row struct {
+		ID bson.ObjectID `bson:"_id"`
+	}
+	rows, err := findAll[row](ctx, collection, filter, manualOrder().SetProjection(bson.M{"_id": 1}))
+	if err != nil {
+		return err
+	}
+	order := make([]bson.ObjectID, len(rows))
+	slots := make(map[bson.ObjectID]int, len(rows))
+	for i, current := range rows {
+		order[i] = current.ID
+		slots[current.ID] = i
+	}
+	places := make([]int, 0, len(ids))
+	for _, id := range ids {
+		slot, ok := slots[id]
+		if !ok {
+			return ErrUnknownID
+		}
+		places = append(places, slot)
+	}
+	sort.Ints(places)
+	for i, place := range places {
+		order[place] = ids[i]
+	}
+	if len(order) == 0 {
+		return nil
+	}
+	models := make([]mongo.WriteModel, len(order))
+	for i, id := range order {
+		models[i] = mongo.NewUpdateOneModel().
+			SetFilter(bson.M{"_id": id}).
+			SetUpdate(bson.M{"$set": bson.M{"position": int64(i + 1)}})
+	}
+	_, err = collection.BulkWrite(ctx, models)
+	return err
+}
+
+// ListItems returns the items of a list in their manual order.
+func (s *Store) ListItems(ctx context.Context, householdID, listID bson.ObjectID) ([]ListItem, error) {
+	return findAll[ListItem](ctx, s.listItems, bson.M{"householdId": householdID, "listId": listID}, manualOrder())
+}
+
+// ReorderListItems puts the given items of a list in the given order, in the
+// places they already take. Items not named keep their places.
+func (s *Store) ReorderListItems(ctx context.Context, householdID, listID bson.ObjectID, ids []bson.ObjectID) error {
+	return reorder(ctx, s.listItems, bson.M{"householdId": householdID, "listId": listID}, ids)
+}
+
+// MoveListItem moves an item to the end of another list of the household. It
+// keeps its text, note and checked state. Both lists get a new "updated" date.
+func (s *Store) MoveListItem(ctx context.Context, householdID, fromID, toID, id bson.ObjectID) (*ListItem, error) {
+	position, err := nextPosition(ctx, s.listItems, bson.M{"householdId": householdID, "listId": toID})
+	if err != nil {
+		return nil, err
+	}
+	filter := bson.M{"_id": id, "householdId": householdID, "listId": fromID}
+	update := withUpdatedAt(bson.M{"$set": bson.M{"listId": toID, "position": position}})
+	item, err := updateOne[ListItem](ctx, s.listItems, filter, update)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.touchList(ctx, householdID, fromID); err != nil {
+		return nil, err
+	}
+	return item, s.touchList(ctx, householdID, toID)
+}
+
+// CreateListItem inserts an item at the end of its list and fills its ID and dates.
 func (s *Store) CreateListItem(ctx context.Context, item *ListItem) error {
+	position, err := nextPosition(ctx, s.listItems, bson.M{"householdId": item.HouseholdID, "listId": item.ListID})
+	if err != nil {
+		return err
+	}
+	item.Position = position
 	now := Now()
 	item.ID = bson.NewObjectID()
 	item.CreatedAt = now
@@ -115,9 +222,14 @@ func (s *Store) CreateListItems(ctx context.Context, householdID, listID bson.Ob
 	if len(items) == 0 {
 		return nil
 	}
+	first, err := nextPosition(ctx, s.listItems, bson.M{"householdId": householdID, "listId": listID})
+	if err != nil {
+		return err
+	}
 	now := Now()
 	documents := make([]any, len(items))
 	for i := range items {
+		items[i].Position = first + int64(i)
 		items[i].ID = bson.NewObjectID()
 		items[i].HouseholdID = householdID
 		items[i].ListID = listID

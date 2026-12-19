@@ -444,6 +444,17 @@
     flex-shrink: 0;
   }
 
+  /* No drag handle on a phone (a long press on an item opens "Move to"). */
+  .drag-handle {
+    display: none;
+  }
+
+  .item .row-main {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
   .compact-select {
     font-size: 15px;
   }

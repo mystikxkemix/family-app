@@ -1851,3 +1851,42 @@ input[aria-invalid='true'] {
   gap: 12px;
   padding: 10px 14px;
 }
+
+/* ---- Manual order (drag handle) and move menu ----------------------------- */
+
+.drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: grab;
+}
+
+.drag-handle:hover,
+.drag-handle:focus-visible {
+  background: var(--surface-2);
+  color: inherit;
+}
+
+.drag-handle:active {
+  cursor: grabbing;
+}
+
+.swipe-row.dragging {
+  opacity: 0.4;
+}
+
+.swipe-row.drop-before {
+  box-shadow: 0 -3px 0 0 var(--accent-deep);
+}
+
+.swipe-row.drop-after {
+  box-shadow: 0 3px 0 0 var(--accent-deep);
+}

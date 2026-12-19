@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, type FormEvent, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, type FormEvent, type HTMLAttributes, type ReactNode } from 'react';
 import { Icon, type IconName } from './Icon';
 import { useI18n } from '../i18n';
 import { navigate, usePath } from '../lib/hooks';
@@ -242,6 +242,7 @@ export function SwipeRow({
   trailing = [],
   chevron = false,
   testId,
+  rowProps,
   children,
 }: {
   className?: string;
@@ -249,6 +250,8 @@ export function SwipeRow({
   trailing?: SwipeAction[];
   chevron?: boolean;
   testId?: string;
+  /** Extra props of the row, for example the drop target of a reorder. */
+  rowProps?: HTMLAttributes<HTMLLIElement>;
   children: ReactNode;
 }) {
   const row = useRef<HTMLLIElement>(null);
@@ -289,7 +292,7 @@ export function SwipeRow({
   );
 
   return (
-    <li ref={row} className={`card swipe-row ${className}`} data-testid={testId} onScroll={onScroll}>
+    <li ref={row} className={`card swipe-row ${className}`} data-testid={testId} onScroll={onScroll} {...rowProps}>
       {leading.length > 0 && actions(leading, 'lead')}
       <div className="row-card swipe-content">
         {children}

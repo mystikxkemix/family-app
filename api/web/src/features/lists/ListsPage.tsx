@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useI18n } from '../../i18n';
-import { api } from '../../lib/api';
+import { api, listsApi } from '../../lib/api';
 import { navigate, useLoader } from '../../lib/hooks';
+import { applyOrder, useReorder } from '../../lib/reorder';
 import { listKinds, type ListKind, type SharedList } from '../../lib/types';
 import { useFeedback } from '../../components/Feedback';
 import { EmptyState, Field, IconButton, Loading, Modal, PageHeader, SwipeRow } from '../../components/ui';
@@ -26,6 +27,15 @@ export function ListsPage() {
     void run(() => api.delete(`lists/${list.id}`)).then(() => lists.reload());
   };
 
+  /** Shows the new order at once, then saves it. A failure reloads the truth. */
+  const reorder = (ids: string[]) => {
+    lists.setData((current) => current && applyOrder(current, ids));
+    void run(() => listsApi.reorderLists(ids)).then((ok) => {
+      if (!ok) void lists.reload();
+    });
+  };
+  const dnd = useReorder(lists.data?.map((list) => list.id) ?? [], reorder);
+
   return (
     <section className="page">
       <PageHeader title={t('lists.title')} actions={<IconButton icon="plus" label={t('lists.new')} kind="primary" onClick={() => setEditing('new')} />} />
@@ -37,10 +47,21 @@ export function ListsPage() {
         {lists.data?.map((list) => (
           <SwipeRow
             key={list.id}
+            className={dnd.rowClass(list.id).trim()}
+            rowProps={dnd.rowProps(list.id)}
             chevron
             leading={[{ label: t('common.edit'), icon: 'edit', tone: 'warning', onClick: () => setEditing(list) }]}
             trailing={[{ label: t('common.delete'), icon: 'trash', tone: 'danger', onClick: () => remove(list) }]}
           >
+            <button
+              type="button"
+              className="drag-handle"
+              aria-label={t('lists.reorder')}
+              title={t('lists.reorder')}
+              {...dnd.handleProps(list.id)}
+            >
+              <Icon name="grip" size={18} />
+            </button>
             <button type="button" className="row-main" onClick={() => navigate(`/lists/${list.id}`)}>
               <span className="emoji" aria-hidden="true">
                 {listEmoji(list)}

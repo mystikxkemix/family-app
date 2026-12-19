@@ -59,6 +59,8 @@ export interface SharedList {
   name: string;
   kind: ListKind;
   emoji: string;
+  /** Manual order of the household lists (1 is first). */
+  position: number;
   createdBy: string;
   createdAt: string;
   updatedAt: string;
@@ -72,6 +74,8 @@ export interface ListItem {
   text: string;
   note: string;
   checked: boolean;
+  /** Manual order inside the list (1 is first). */
+  position: number;
   checkedBy?: string;
   checkedAt?: string;
   createdBy: string;

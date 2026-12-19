@@ -83,6 +83,7 @@ export const en = {
   'lists.type': 'Type',
   'lists.emoji': 'Emoji (optional)',
   'lists.deleteConfirm': 'Delete the list "{name}" and all its items?',
+  'lists.reorder': 'Drag to reorder (or use the up and down arrows)',
   'projects.title': 'Projects',
   'projects.new': 'New project',
   'projects.rename': 'Rename project',
@@ -134,6 +135,10 @@ export const en = {
   'items.done': 'Done',
   'items.removeChecked': 'Remove checked items',
   'items.edit': 'Edit item',
+  'items.reorder': 'Drag to reorder (or use the up and down arrows)',
+  'items.move': 'Move to…',
+  'items.moveTitle': 'Move "{name}" to…',
+  'items.moveNoLists': 'There is no other list.',
   'items.item': 'Item',
   'items.note': 'Note (quantity, brand...)',
 

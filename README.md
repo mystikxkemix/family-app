@@ -11,7 +11,7 @@ Each change sends a push notification to the other members (except gifts).
 
 | Area | What you can do |
 |---|---|
-| Lists | Shared lists (groceries, to-do, other). Add items fast, tap to check, clear checked items. |
+| Lists | Shared lists (groceries, to-do, other). Add items fast, tap to check, clear checked items. The order of the lists and of the open items is yours: on the iPhone tap Edit and drag the handles, on the website drag the handle on the left (or use its up and down arrow keys). New lists and items go to the end, and everyone sees the same order. "Move to…" sends an item to another list (long press on the iPhone and on a phone browser, the arrow icon or a swipe on the website); it keeps its text, note and checked state. No push for reordering or moving. |
 | Projects | A project (a repair, a trip, a party) holds tasks. Each task has its people (or nobody yet) and a status: to do, done, or blocked with the reason. Blocked tasks show first. On the iPhone, Projects are in the Lists tab. |
 | Watchlist | Movies and shows, with status (to watch, watching, watched) and who wants to watch. "Pick for us" chooses a title at random, titles that everyone wants first. |
 | Details | Each title has a details page from TMDB: synopsis, genres, length, TMDB rating, director and cast, trailer. Titles typed by hand are linked to TMDB automatically when the match is safe; "Change match" fixes a wrong one. |
