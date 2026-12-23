@@ -179,7 +179,7 @@ logout, push devices), `isAdmin` (admin section of the website) and
 
 - `internal/api/library.go`, issue #17. One loop (`startLibrarySync`):
   - full sync at start, every 15 min (`librarySyncInterval`) and on
-    `triggerLibrary()` (settings saved, household linked, download requested,
+    `triggerLibrary()` (settings saved, household linked, title added from the app,
     download finished): Radarr `GET /api/v3/movie` + Sonarr `GET /api/v3/series`
     and both `GET /api/v3/queue`, then import, then the Jellyfin sync, then the
     state of every movie and show (`updateLibraryStates`);
@@ -199,13 +199,20 @@ logout, push devices), `isAdmin` (admin section of the website) and
   with a TMDB (movie) / TVDB (show) id adds `movie:tmdb:<id>` / `show:tvdb:<id>`
   to `households.arrIgnoredItems`. Posters come from Radarr/Sonarr, else TMDB.
 - Push `push.library.ready.*` once per title, when it becomes `inJellyfin` after
-  being in another state, only if it was sent to download from the app
-  (`downloadRequestedAt`).
+  being in another state, only if it was added to Radarr/Sonarr from
+  the app (`downloadRequestedAt`).
 - Routes: `POST /watchlist/{id}/library/refresh` (live read of that tool, 1 per
   5 s per user, then the stored title), `POST /watchlist/{id}/search` (Radarr
   `MoviesSearch` / Sonarr `SeriesSearch`, 202; 409 `not_in_library`),
   `GET /admin/library`, `POST /admin/library/sync`.
-- Radarr/Sonarr are only read, except the search command the user asks for.
+- Radarr/Sonarr are only read, except two user actions: the search command and
+  `POST /watchlist/{id}/download`.
+- `POST /watchlist/{id}/download` only adds the title (`arr.Library.Add`): not
+  monitored (shows: every season too, and `monitorNewItems: none`), no search,
+  no download. The user starts the download by hand. The route and the fields
+  `downloadRequestedAt` / `alreadyInLibrary` keep their names for installed
+  iPhone apps. Radarr/Sonarr skip the automatic search for titles that are not
+  monitored, so "add unmonitored + `searchForMovie`" would do nothing.
 - UI: web `features/watchlist/Library.tsx` (list badge + detail block) and
   `features/admin/LibrarySyncSection.tsx` (was the Jellyfin section, test ids
   `library-sync-<tool>`); iOS `MediaDetailView` "Library" section and the

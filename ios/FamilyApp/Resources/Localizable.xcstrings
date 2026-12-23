@@ -697,6 +697,26 @@
         }
       }
     },
+    "Add to Radarr": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter à Radarr"
+          }
+        }
+      }
+    },
+    "Add to Sonarr": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter à Sonarr"
+          }
+        }
+      }
+    },
     "Add to watchlist": {
       "localizations": {
         "fr": {
@@ -733,6 +753,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ajouté depuis Jellyfin"
+          }
+        }
+      }
+    },
+    "Added to Radarr/Sonarr": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouté à Radarr/Sonarr"
+          }
+        }
+      }
+    },
+    "Added to Radarr/Sonarr on %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouté à Radarr/Sonarr le %@"
+          }
+        }
+      }
+    },
+    "Added, not monitored. Start the download yourself.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouté, non surveillé. Lancez le téléchargement vous-même."
           }
         }
       }
@@ -1347,52 +1397,12 @@
         }
       }
     },
-    "Download requested": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Téléchargement demandé"
-          }
-        }
-      }
-    },
-    "Download requested on %@": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Téléchargement demandé le %@"
-          }
-        }
-      }
-    },
     "Download this release?": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Télécharger cette version ?"
-          }
-        }
-      }
-    },
-    "Download with Radarr": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Télécharger avec Radarr"
-          }
-        }
-      }
-    },
-    "Download with Sonarr": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Télécharger avec Sonarr"
           }
         }
       }

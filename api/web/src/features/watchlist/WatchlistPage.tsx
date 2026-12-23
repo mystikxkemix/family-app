@@ -125,7 +125,7 @@ export function WatchlistPage() {
                       {/* Before the first library sync, the request is all we know. */}
                       {!media.library && media.downloadRequestedAt && (
                         <span className="badge success">
-                          <Icon name="download" size={14} /> {t('wl.downloadRequested')}
+                          <Icon name="plus" size={14} /> {t('wl.downloadRequested')}
                         </span>
                       )}
                     </span>

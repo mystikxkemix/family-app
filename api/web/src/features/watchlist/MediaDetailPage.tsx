@@ -113,7 +113,7 @@ export function MediaDetailPage({ mediaId }: { mediaId: string }) {
   const download = () =>
     void run(async () => {
       const response = await api.post<DownloadResponse>(`watchlist/${mediaId}/download`);
-      showInfo(response.alreadyInLibrary ? t('wl.alreadyInLibrary') : t('wl.downloadSent'));
+      showInfo(response.alreadyInLibrary ? t('wl.alreadyInLibrary') : t('wl.addedUnmonitored'));
       await items.reload();
     });
 
@@ -133,7 +133,7 @@ export function MediaDetailPage({ mediaId }: { mediaId: string }) {
   const hasLibrary = media.kind === 'movie' ? integrations.radarr : integrations.sonarr;
   const library = media.library;
   const canSearchAgain = hasLibrary && (library?.state === 'wanted' || library?.state === 'downloadIssue');
-  // "Download" adds the title to Radarr/Sonarr: only when it is not there yet.
+  // "Add to Radarr/Sonarr" adds the title to Radarr/Sonarr: only when it is not there yet.
   const canDownload = hasLibrary && (!library || library.state === 'none');
   const showLibrary = hasLibrary || integrations.jellyfin || integrations.prowlarr || Boolean(library || media.jellyfin);
   const interested = media.interestedUserIds.includes(me.user.id);
@@ -292,7 +292,7 @@ export function MediaDetailPage({ mediaId }: { mediaId: string }) {
                 )}
                 {canDownload && (
                   <button type="button" className="button" onClick={download}>
-                    <Icon name="download" size={18} /> {media.kind === 'movie' ? t('wl.downloadRadarr') : t('wl.downloadSonarr')}
+                    <Icon name="plus" size={18} /> {media.kind === 'movie' ? t('wl.downloadRadarr') : t('wl.downloadSonarr')}
                   </button>
                 )}
                 {canSearchAgain && (

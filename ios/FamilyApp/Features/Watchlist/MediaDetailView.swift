@@ -322,7 +322,7 @@ struct MediaDetailView: View {
     /// Radarr for a movie, Sonarr for a show, when the server has it.
     private var hasLibraryTool: Bool { integrations?.library(for: media.kind) ?? false }
 
-    /// Where the title is (Jellyfin, Radarr/Sonarr) and the download actions.
+    /// Where the title is (Jellyfin, Radarr/Sonarr) and the add and search actions.
     @ViewBuilder
     private var librarySection: some View {
         let showsJellyfin = (integrations?.jellyfin ?? false) || media.jellyfin != nil || media.jellyfinItemId != nil
@@ -340,8 +340,8 @@ struct MediaDetailView: View {
                     toolRow
                 }
                 if hasLibraryTool && canDownload {
-                    Button(media.kind == .movie ? LocalizedStringKey("Download with Radarr") : LocalizedStringKey("Download with Sonarr"),
-                           systemImage: "arrow.down.circle", action: download)
+                    Button(media.kind == .movie ? LocalizedStringKey("Add to Radarr") : LocalizedStringKey("Add to Sonarr"),
+                           systemImage: "plus.circle", action: download)
                 }
                 if hasLibraryTool && media.library?.state.canSearchAgain == true {
                     Button("Search again", systemImage: "arrow.clockwise", action: searchAgain)
@@ -363,7 +363,7 @@ struct MediaDetailView: View {
         }
     }
 
-    /// "Download with Radarr/Sonarr" while the tool does not have the title.
+    /// "Add to Radarr/Sonarr" while the tool does not have the title.
     private var canDownload: Bool {
         guard let library = media.library else { return true }
         return library.tool == nil || library.state == .none
@@ -483,7 +483,7 @@ struct MediaDetailView: View {
         return parts.joined(separator: " · ")
     }
 
-    /// "Requested on 2 Dec" and "Checked 3 min ago".
+    /// "Added to Radarr/Sonarr on 2 Dec" and "Checked 3 min ago".
     @ViewBuilder
     private var libraryFooter: some View {
         let requestedAt = media.downloadRequestedAt
@@ -491,7 +491,7 @@ struct MediaDetailView: View {
         if requestedAt != nil || checkedAt != nil {
             VStack(alignment: .leading, spacing: 2) {
                 if let requestedAt {
-                    Text("Download requested on \(requestedAt.formatted(date: .abbreviated, time: .omitted))")
+                    Text("Added to Radarr/Sonarr on \(requestedAt.formatted(date: .abbreviated, time: .omitted))")
                 }
                 if let checkedAt {
                     Text("Checked \(Text(checkedAt, style: .relative)) ago")
@@ -560,7 +560,7 @@ struct MediaDetailView: View {
                 media = response.media
                 downloadMessage = response.alreadyInLibrary
                     ? String(localized: "This title is already in the library.")
-                    : String(localized: "Sent. The download will start soon.")
+                    : String(localized: "Added, not monitored. Start the download yourself.")
             }
             await onChange()
         }
