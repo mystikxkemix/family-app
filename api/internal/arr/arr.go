@@ -122,7 +122,7 @@ type SearchResult struct {
 	InLibrary bool `json:"inLibrary"`
 }
 
-// Library is Radarr or Sonarr: both search titles and add them for download.
+// Library is Radarr or Sonarr: both search titles and add them.
 type Library struct {
 	client *client
 	kind   string // store.MediaKindMovie or store.MediaKindShow
@@ -166,8 +166,9 @@ func (l *Library) Search(ctx context.Context, term string) ([]SearchResult, erro
 	return results, nil
 }
 
-// Add asks the tool to monitor and download a title, found by its TMDB id
-// (movies) or TVDB id (shows). It does nothing when the title is already there.
+// Add adds a title to the tool, found by its TMDB id (movies) or TVDB id
+// (shows): not monitored, without any search or download. The user starts the
+// download by hand. It does nothing when the title is already there.
 func (l *Library) Add(ctx context.Context, ids store.ExternalIDs) (alreadyThere bool, err error) {
 	var term string
 	switch {
@@ -196,15 +197,28 @@ func (l *Library) Add(ctx context.Context, ids store.ExternalIDs) (alreadyThere 
 	body := raw[0]
 	body["qualityProfileId"] = profileID
 	body["rootFolderPath"] = rootFolder
-	body["monitored"] = true
+	body["monitored"] = false
 	if l.kind == store.MediaKindMovie {
 		body["minimumAvailability"] = "released"
-		body["addOptions"] = map[string]any{"searchForMovie": true}
+		body["addOptions"] = map[string]any{"monitor": "none", "searchForMovie": false}
 	} else {
 		body["seasonFolder"] = true
-		body["addOptions"] = map[string]any{"monitor": "all", "searchForMissingEpisodes": true}
+		body["addOptions"] = map[string]any{"monitor": "none", "searchForMissingEpisodes": false}
+		body["monitorNewItems"] = "none"
+		unmonitorSeasons(body)
 	}
 	return false, l.client.do(ctx, http.MethodPost, l.resourcePath(), nil, body, nil)
+}
+
+// unmonitorSeasons turns monitoring off on every season of a looked up show:
+// the lookup JSON we post back may have them on.
+func unmonitorSeasons(show map[string]any) {
+	seasons, _ := show["seasons"].([]any)
+	for _, entry := range seasons {
+		if season, ok := entry.(map[string]any); ok {
+			season["monitored"] = false
+		}
+	}
 }
 
 // ErrMissingID means the watchlist entry has no TMDB/TVDB id to send.

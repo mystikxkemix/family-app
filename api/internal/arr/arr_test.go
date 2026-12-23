@@ -38,7 +38,8 @@ func (f *fakeArr) handler(t *testing.T) http.Handler {
 		}
 	})
 	mux.HandleFunc("GET /api/v3/series/lookup", func(w http.ResponseWriter, r *http.Request) {
-		reply(w, []map[string]any{{"title": "Severance", "tvdbId": 5, "images": []map[string]string{{"coverType": "poster", "remoteUrl": "https://img/s.jpg"}}}})
+		reply(w, []map[string]any{{"title": "Severance", "tvdbId": 5, "images": []map[string]string{{"coverType": "poster", "remoteUrl": "https://img/s.jpg"}},
+			"seasons": []map[string]any{{"seasonNumber": 0, "monitored": false}, {"seasonNumber": 1, "monitored": true}}}})
 	})
 	mux.HandleFunc("GET /api/v3/qualityprofile", func(w http.ResponseWriter, r *http.Request) {
 		reply(w, []map[string]any{{"id": 4}, {"id": 6}})
@@ -116,12 +117,12 @@ func TestAddPostsLookupWithDestination(t *testing.T) {
 		t.Fatalf("add: already=%v err=%v", already, err)
 	}
 	body := fake.posted
-	if body["qualityProfileId"] != float64(4) || body["rootFolderPath"] != "/movies" || body["extra"] != "kept" || body["monitored"] != true {
+	if body["qualityProfileId"] != float64(4) || body["rootFolderPath"] != "/movies" || body["extra"] != "kept" || body["monitored"] != false {
 		t.Fatalf("bad posted body: %v", body)
 	}
 	options, _ := body["addOptions"].(map[string]any)
-	if options["searchForMovie"] != true {
-		t.Fatalf("movie must be searched right away: %v", body)
+	if options["searchForMovie"] != false || options["monitor"] != "none" || body["minimumAvailability"] != "released" {
+		t.Fatalf("movie must be added without monitoring or search: %v", body)
 	}
 
 	fake.posted = nil
@@ -136,8 +137,23 @@ func TestAddPostsLookupWithDestination(t *testing.T) {
 	if _, err := services.Sonarr.Add(context.Background(), store.ExternalIDs{TVDB: 5}); err != nil {
 		t.Fatal(err)
 	}
-	if fake.posted["seasonFolder"] != true {
-		t.Fatalf("bad series body: %v", fake.posted)
+	show := fake.posted
+	if show["seasonFolder"] != true || show["monitored"] != false || show["monitorNewItems"] != "none" {
+		t.Fatalf("bad series body: %v", show)
+	}
+	options, _ = show["addOptions"].(map[string]any)
+	if options["searchForMissingEpisodes"] != false || options["monitor"] != "none" {
+		t.Fatalf("show must be added without monitoring or search: %v", show)
+	}
+	seasons, _ := show["seasons"].([]any)
+	if len(seasons) != 2 {
+		t.Fatalf("seasons must be kept: %v", show)
+	}
+	for number, entry := range seasons {
+		season, _ := entry.(map[string]any)
+		if season["monitored"] != false || season["seasonNumber"] != float64(number) {
+			t.Fatalf("season must be unmonitored and otherwise unchanged: %v", show)
+		}
 	}
 }
 

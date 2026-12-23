@@ -416,7 +416,7 @@ struct LibraryBadge: View {
             if media.jellyfin?.available == true {
                 JellyfinBadge()
             } else if media.downloadRequestedAt != nil && media.library == nil {
-                Label("Download requested", systemImage: "arrow.down.circle")
+                Label("Added to Radarr/Sonarr", systemImage: "plus.circle")
                     .font(.caption)
                     .foregroundStyle(.green)
             }

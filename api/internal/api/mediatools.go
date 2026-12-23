@@ -96,7 +96,9 @@ func (s *Server) searchMedia(w http.ResponseWriter, r *http.Request, caller prin
 	return nil
 }
 
-// downloadMedia sends a watchlist entry to Radarr or Sonarr.
+// downloadMedia adds a watchlist entry to Radarr or Sonarr, not monitored and
+// without download. The route and field names keep "download": installed
+// iPhone apps use them.
 func (s *Server) downloadMedia(w http.ResponseWriter, r *http.Request, caller principal) error {
 	mediaID, err := pathID(r, "mediaId")
 	if err != nil {
