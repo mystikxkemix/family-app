@@ -1,20 +1,20 @@
-// Every torrent of the household. The ones without a title come first: someone
-// picks the title by hand.
+// The Downloads tab: every torrent of the household. The ones without a title
+// come first: someone picks the title by hand.
 import { useState } from 'react';
 import { useI18n } from '../../i18n';
 import { api, downloadsApi } from '../../lib/api';
 import { navigate, useLoader } from '../../lib/hooks';
 import type { Media, MediaDownload } from '../../lib/types';
 import { useErrorText, useFeedback } from '../../components/Feedback';
-import { EmptyState, Loading, Modal, PageHeader } from '../../components/ui';
+import { EmptyState, Loading, Modal } from '../../components/ui';
 import { Icon } from '../../components/Icon';
 import { Poster } from './Poster';
+import { LoadError } from './LoadError';
 import { DownloadDetails, TorrentName } from './Torrent';
 
-export function DownloadsPage() {
+export function DownloadsTab() {
   const { t } = useI18n();
   const { run } = useFeedback();
-  const errorText = useErrorText();
   const downloads = useLoader(downloadsApi.all);
   const [linking, setLinking] = useState<MediaDownload>();
 
@@ -50,17 +50,9 @@ export function DownloadsPage() {
   );
 
   return (
-    <section className="page narrow">
-      <PageHeader title={t('downloads.title')} onBack={() => navigate('/watchlist')} backLabel={t('wl.title')} />
+    <>
       {downloads.loading && <Loading />}
-      {!downloads.data && downloads.error !== undefined && (
-        <div className="card form-card">
-          <p className="warning">{errorText(downloads.error)}</p>
-          <button type="button" className="button" onClick={() => void downloads.reload()}>
-            {t('downloads.retry')}
-          </button>
-        </div>
-      )}
+      {!downloads.data && downloads.error !== undefined && <LoadError error={downloads.error} onRetry={downloads.reload} />}
       {downloads.data?.length === 0 && <EmptyState icon="download" title={t('downloads.emptyTitle')} body={t('downloads.emptyBody')} />}
       {unlinked.length > 0 && (
         <>
@@ -84,7 +76,7 @@ export function DownloadsPage() {
           }}
         />
       )}
-    </section>
+    </>
   );
 }
 

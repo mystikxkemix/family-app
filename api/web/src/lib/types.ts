@@ -132,6 +132,64 @@ export interface ExternalIds {
   imdb?: string;
 }
 
+/** `date` is a calendar day (YYYY-MM-DD). */
+export interface NextEpisode {
+  date: string;
+  season: number;
+  episode: number;
+  name?: string;
+}
+
+/** What to watch next of one title. */
+export interface WatchNext {
+  media: Media;
+  season?: number;
+  episode?: number;
+  episodeName?: string;
+  /** 0 to 1. */
+  progress?: number;
+  /** The exact episode or movie to open in Jellyfin. */
+  jellyfinItemId: string;
+}
+
+/** GET tonight. */
+export interface Tonight {
+  continue: WatchNext[];
+  nextEpisodes: Media[];
+  ready: Media[];
+}
+
+/** ready: the file is on the disk. missing: out, no file. */
+export type EpisodeState = 'ready' | 'downloading' | 'missing' | 'notOut';
+
+export interface Episode {
+  season: number;
+  episode: number;
+  name?: string;
+  airDate?: string;
+  state: EpisodeState;
+  /** Download, 0 to 1. */
+  progress?: number;
+  /** By the caller. */
+  watched?: boolean;
+  jellyfinItemId?: string;
+}
+
+export interface SeasonSummary {
+  season: number;
+  total: number;
+  out: number;
+  ready: number;
+}
+
+/** GET watchlist/{id}/episodes. */
+export interface ShowEpisodes {
+  seasons: SeasonSummary[];
+  season: number;
+  episodes: Episode[];
+  next?: WatchNext;
+}
+
 export interface Media {
   id: string;
   kind: MediaKind;
@@ -158,6 +216,10 @@ export interface Media {
   seen?: SeenBy[];
   /** The title's id in our Jellyfin, when it is there. */
   jellyfinItemId?: string;
+  /** Shows only: the next episode to air (today or later), from TMDB. */
+  nextEpisode?: NextEpisode;
+  /** Shows only; "ended" also covers canceled ones. */
+  showStatus?: 'returning' | 'ended' | 'unknown';
   createdAt: string;
   updatedAt: string;
 }

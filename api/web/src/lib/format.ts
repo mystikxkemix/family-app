@@ -156,3 +156,37 @@ export function downloadFile(name: string, content: string, type: string) {
   document.body.removeChild(link);
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+/** Whole days from today to a calendar day (YYYY-MM-DD), read as local time. */
+function daysFromToday(day: string): number {
+  // Rounded: a day with a clock change is not 24 hours long.
+  return Math.round((fromInput(day).getTime() - startOfDay(new Date()).getTime()) / 86_400_000);
+}
+
+/**
+ * The day of an episode: "Today", "Tomorrow", the weekday within 6 days, else
+ * a short date. `long` is used for that date (with the year when it is not
+ * this one).
+ */
+export function formatEpisodeDay(
+  day: string,
+  locale: string,
+  words: { today: string; tomorrow: string },
+  long: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' },
+): string {
+  const days = daysFromToday(day);
+  if (days === 0) return words.today;
+  if (days === 1) return words.tomorrow;
+  const date = fromInput(day);
+  const options: Intl.DateTimeFormatOptions =
+    days > 1 && days <= 6
+      ? { weekday: 'long' }
+      : { ...long, year: date.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' };
+  const text = new Intl.DateTimeFormat(locale, options).format(date);
+  return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
+}
+
+/** Text without accents and case, to compare what people type. */
+export function searchKey(text: string): string {
+  return text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase().trim();
+}

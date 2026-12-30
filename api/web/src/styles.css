@@ -7,6 +7,8 @@
   --bg: #f6f3f1;
   --surface: #ffffff;
   --surface-2: #f1edea;
+  /* The selected part of a segmented control: always lighter than its track. */
+  --selected: #ffffff;
   --text: #1d1b1a;
   --muted: #74706d;
   --border: rgba(0, 0, 0, 0.08);
@@ -33,6 +35,7 @@
     --bg: #141212;
     --surface: #1f1c1b;
     --surface-2: #2a2625;
+    --selected: #4a4441;
     --text: #f2eeec;
     --muted: #a19b97;
     --border: rgba(255, 255, 255, 0.09);
@@ -400,7 +403,7 @@ textarea {
 }
 
 .segmented button.selected {
-  background: var(--surface);
+  background: var(--selected);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
 }
 
@@ -1360,6 +1363,7 @@ textarea {
   flex-direction: column;
   gap: 6px;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .detail-title {
@@ -2154,7 +2158,6 @@ input[aria-invalid='true'] {
   display: flex;
   align-items: center;
   gap: 10px;
-  width: 100%;
   padding: 12px 16px;
   color: inherit;
   font: inherit;
@@ -2177,4 +2180,283 @@ input[aria-invalid='true'] {
 .link-actions .button {
   justify-content: center;
   white-space: normal;
+}
+
+/* ---- Movies and TV: Tonight, Library and a show's episodes ----------------- */
+
+/* In the page column these stretch by themselves: a 100% width would add to
+   the side margins of the phone layout. */
+.page > input,
+.page > .button-block {
+  width: auto;
+}
+
+.area-tabs {
+  max-width: 480px;
+}
+
+.poster-grid,
+.watch-grid,
+.next-list,
+.episodes ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.poster-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 16px 12px;
+}
+
+.poster-grid li {
+  min-width: 0;
+}
+
+.poster-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.poster-card strong {
+  font-size: 0.9rem;
+}
+
+.poster-art {
+  position: relative;
+}
+
+.poster-card .poster.large {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 3;
+}
+
+/* Where the title is, on the poster. Solid, to stay readable on any picture. */
+.where {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  max-width: calc(100% - 12px);
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.3;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+}
+
+.where.success {
+  color: var(--success);
+}
+
+.where.accent {
+  color: var(--accent-deep);
+}
+
+.where.warning {
+  color: var(--warning);
+}
+
+.pick.poster-card {
+  align-items: center;
+  text-align: center;
+}
+
+.pick .poster.large {
+  width: 120px;
+}
+
+.watch-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 10px;
+}
+
+.watch-card {
+  display: flex;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px;
+}
+
+.watch-poster,
+.watch-title {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.watch-poster {
+  align-self: flex-start;
+}
+
+.watch-poster .poster {
+  width: 64px;
+  height: 96px;
+}
+
+.watch-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.watch-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+.watch-body .button {
+  align-self: flex-start;
+}
+
+.next-list li + li,
+.episodes li {
+  border-top: 1px solid var(--border);
+}
+
+.next-list .row-main {
+  width: 100%;
+}
+
+.grow-text {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.next-list .badge,
+.episode-row .badge {
+  flex-shrink: 0;
+  align-self: center;
+}
+
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.library-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.library-filters .segmented {
+  flex: 0 1 300px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  padding: 5px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.chip[aria-pressed='true'] {
+  border-color: transparent;
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+  font-weight: 600;
+}
+
+.button.wrap {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.next-episode {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px 16px;
+  overflow-wrap: anywhere;
+}
+
+.next-episode strong {
+  font-size: 1.3rem;
+}
+
+.episodes-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 16px;
+}
+
+.episodes > p {
+  padding: 12px 16px;
+}
+
+.episode-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 16px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+
+a.episode-row,
+button.episode-row {
+  cursor: pointer;
+}
+
+a.episode-row:hover,
+button.episode-row:hover {
+  background: var(--surface-2);
+}
+
+.watched-mark {
+  display: inline-flex;
+  color: var(--success);
+}
+
+.detail-end {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
 }

@@ -3,7 +3,7 @@
 // X-Requested-With header, which the API requires for cookie-authenticated
 // calls (a cross-site form cannot set it, so this blocks CSRF).
 
-import type { BulkItemsResult, HistoryEntry, JellyfinMember, ListItem, Meal, MealSlot, MediaKind, Recipe, SharedList, Suggestion, Chore, ChoreEvery, ChoresResponse, MediaDownload, MediaRelease, TitleDownloads, TitleLink, ExternalIds } from './types';
+import type { BulkItemsResult, HistoryEntry, JellyfinMember, ListItem, Meal, MealSlot, MediaKind, Recipe, SharedList, Suggestion, Chore, ChoreEvery, ShowEpisodes, Tonight, ChoresResponse, MediaDownload, MediaRelease, TitleDownloads, TitleLink, ExternalIds } from './types';
 
 /** An error answered by the API, with its stable code (see err.* texts). */
 export class ApiError extends Error {
@@ -86,6 +86,24 @@ export const api = {
   patch: <T>(path: string, body: unknown) => request<T>('PATCH', path, body),
   put: <T>(path: string, body: unknown) => request<T>('PUT', path, body),
   delete: (path: string) => request<void>('DELETE', path),
+};
+
+// --- Tonight and episodes -----------------------------------------------------
+
+/** Null on a 404: a server without the route. */
+async function orNull<T>(answer: Promise<T>): Promise<T | null> {
+  try {
+    return await answer;
+  } catch (failure) {
+    if (failure instanceof ApiError && failure.status === 404) return null;
+    throw failure;
+  }
+}
+
+export const watchApi = {
+  tonight: () => orNull(api.get<Tonight>('tonight')),
+  /** Without a season, the server chooses the one to show. */
+  episodes: (mediaId: string, season?: number) => orNull(api.get<ShowEpisodes>(`watchlist/${mediaId}/episodes`, { season })),
 };
 
 // --- Lists --------------------------------------------------------------------
