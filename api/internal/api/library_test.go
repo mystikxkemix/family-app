@@ -49,6 +49,10 @@ func newFakeArrTool(t *testing.T, resource, titles, queue string) (*fakeArrTool,
 		case r.Method == http.MethodGet && r.URL.Path == "/api/v3/queue":
 			fake.queueHit++
 			_, _ = w.Write([]byte(`{"records":` + fake.queue + `}`))
+		case r.Method == http.MethodGet && r.URL.Path == "/api/v3/history":
+			_, _ = w.Write([]byte(`{"records":[]}`))
+		case r.Method == http.MethodGet && r.URL.Path == "/api/v3/history/since":
+			_, _ = w.Write([]byte(`[]`))
 		case r.Method == http.MethodPost && r.URL.Path == "/api/v3/command":
 			var command map[string]any
 			_ = json.NewDecoder(r.Body).Decode(&command)

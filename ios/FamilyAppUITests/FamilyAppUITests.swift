@@ -312,6 +312,13 @@ final class FamilyAppUITests: XCTestCase {
         let movie = app.staticTexts["Arrival"]
         XCTAssertTrue(movie.waitForExistence(timeout: 10))
 
+        // Nothing was sent to a download tool in the test API.
+        app.buttons["watchlist.downloads"].tap()
+        let noDownloads = app.descendants(matching: .any).matching(identifier: "downloads.empty").firstMatch
+        XCTAssertTrue(noDownloads.waitForExistence(timeout: 10), "no empty state in Downloads")
+        snapshot("05-downloads-empty")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
         app.buttons["watchlist.pick"].tap()
         XCTAssertTrue(app.alerts.staticTexts["Arrival"].waitForExistence(timeout: 5), "pick for us did not pick")
         snapshot("03-watchlist-pick")

@@ -24,7 +24,8 @@ Everything shared belongs to a **household** and every query filters on
 `householdId` (`scoped()` helper). Collections: `households`, `users`,
 `sessions`, `invites`, `devices`, `lists`, `list_items`, `media`, `places`,
 `events`, `login_failures`, `budget_months`, `budget_expenses`, `gifts`, `recipes`,
-`meals`, `chores`, `projects`, `tasks`, `viewings`, `library`, `dismissed_suggestions`. IDs are Mongo ObjectIDs (hex strings in JSON). Indexes are created at
+`meals`, `chores`, `projects`, `tasks`, `viewings`, `library`, `dismissed_suggestions`,
+`downloads`, `download_syncs`. IDs are Mongo ObjectIDs (hex strings in JSON). Indexes are created at
 start in `store.ensureIndexes`; TTL indexes expire sessions and invites.
 
 User flags: `mustChangePassword` (blocks everything except profile, password,
@@ -399,3 +400,43 @@ rotation is empty), `dueDate` (`YYYY-MM-DD`), `lastDoneAt/By`, `version`.
 - To look at it: run the binary with a throwaway MongoDB and drive Chrome with
   `puppeteer-core` (installed outside the repo), log in through the form, add
   data with `fetch` in the page, screenshot each route.
+
+## Releases and downloads ("which torrent did I download?")
+
+- Routes (`downloads.go`): `POST /watchlist/{id}/releases/search` and `.../grab`,
+  `GET /watchlist/{id}/downloads` (files on disk + past downloads),
+  `GET /downloads`, `PUT /downloads/{id}/link`. Radarr/Sonarr search and grab
+  (so they import and rename); Prowlarr only when the tool is not set up.
+- Search in steps (`releasesearch.go`): a proxy cuts long answers and
+  `WriteTimeout` is 30 s. The search runs in the background (3 min limit), one
+  per household + title + season + episode. After 15 s the answer is 202
+  `{"searching": true}` and the client sends the same request again. A result is
+  given once (kept 2 min at most). `Server.Close` cancels and waits.
+- Indexer guids are often links with keys: `publicGUID` answers `ref:<hash>` and
+  the real one stays in memory for 1 h (restart = 409 `release_expired`, as
+  after Radarr's 30 min). `arr.Scrub` removes links and server paths from every
+  tool text that is stored, logged or returned.
+- `downloads` collection (`downloadsync.go`), last part of the library sync:
+  Radarr/Sonarr history (all pages the first time, then `history/since` with
+  1 h overlap; watermarks in `download_syncs`), then Prowlarr history (it keeps
+  30 days only). Households linked to Jellyfin get every download; others only
+  news of what they sent from the app.
+- Identity: tool + lower-case `downloadId`, or the Prowlarr history id. Without
+  them, the normalized release title (`titleKey`): Radarr's grab answer has no
+  `downloadId`, so the next sync adds it to the app's record.
+  `Server.downloadsMu` covers each find + save (sync against grab).
+- The sync never removes `source: app`, `requestedBy` or a link made by hand
+  (`linkedByHand`, also for an unlink). Deleting a title keeps its downloads,
+  unlinked.
+- A download without a Radarr/Sonarr id (Prowlarr grab of a title the tools do
+  not have) is linked by name, at each sync and without calls to the tools
+  (`namematch.go`): movie = title + exact year, show = title (+ year) + season
+  word. Accents and apostrophes are ignored; the longest title wins, two equal
+  matches link nothing. The stored `titleKey` (dedupe) is not changed.
+- `POST /releases/grab` (old apps) sends only the guid: the title comes from the
+  cache of `GET /releases`. After a restart, Prowlarr's history gives the trace.
+- Old grabs often have no import or failure event. After each Radarr/Sonarr
+  history sync, a `downloading` record grabbed more than 1 h ago and not in the
+  tool's queue becomes `unknown` (`checkQueued`; only with a complete queue of
+  one page). It is `downloading` again if the queue shows it again.
+

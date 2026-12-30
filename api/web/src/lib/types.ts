@@ -297,7 +297,8 @@ export interface DownloadResponse {
   alreadyInLibrary: boolean;
 }
 
-export interface Release {
+/** One search result for a title (POST watchlist/{id}/releases/search). */
+export interface MediaRelease {
   guid: string;
   indexerId: number;
   indexer?: string;
@@ -307,6 +308,64 @@ export interface Release {
   leechers?: number;
   protocol: string;
   publishDate: string;
+  quality?: string;
+  languages?: string[];
+  score?: number;
+  approved: boolean;
+  /** Why Radarr/Sonarr would not take it. */
+  rejections: string[];
+}
+
+export type DownloadState = 'downloading' | 'imported' | 'failed' | 'unknown';
+
+/** One torrent sent from the app, Radarr, Sonarr or Prowlarr. */
+export interface MediaDownload {
+  id: string;
+  /** Absent when not linked to a title. */
+  mediaId?: string;
+  mediaTitle?: string;
+  mediaPosterUrl?: string;
+  kind?: MediaKind;
+  /** The torrent name. */
+  releaseTitle: string;
+  season?: number;
+  /** Absent for a season pack. */
+  episode?: number;
+  quality?: string;
+  languages?: string[];
+  size?: number;
+  indexer?: string;
+  source: 'app' | 'radarr' | 'sonarr' | 'prowlarr';
+  /** User id, only when sent from the app. */
+  requestedBy?: string;
+  grabbedAt: string;
+  finishedAt?: string;
+  /** unknown: Prowlarr sent it, the result is not known. */
+  state: DownloadState;
+  message?: string;
+  /** 0 to 1, from the live queue. */
+  progress?: number;
+  /** Seconds. */
+  timeLeft?: number;
+}
+
+/** A video file on the disk. */
+export interface MediaFile {
+  /** File name only. */
+  name: string;
+  releaseTitle?: string;
+  season?: number;
+  episode?: number;
+  quality?: string;
+  languages?: string[];
+  size: number;
+  addedAt?: string;
+}
+
+/** GET watchlist/{id}/downloads, newest first. */
+export interface TitleDownloads {
+  files: MediaFile[];
+  downloads: MediaDownload[];
 }
 
 // --- Places -------------------------------------------------------------------

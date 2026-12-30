@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strings"
@@ -147,6 +148,13 @@ func (s *Server) searchReleases(w http.ResponseWriter, r *http.Request, caller p
 	if err != nil {
 		return arrError(err)
 	}
+	// Remembered for the trace of a grab (traceOldGrab).
+	s.releases.prune()
+	for _, release := range releases {
+		s.releases.put(releaseKey{caller.HouseholdID, release.GUID, release.IndexerID}, cachedRelease{
+			guid: release.GUID, kind: kind, title: release.Title, indexer: release.Indexer, size: release.Size,
+		})
+	}
 	writeJSON(w, http.StatusOK, releases)
 	return nil
 }
@@ -173,6 +181,10 @@ func (s *Server) grabRelease(w http.ResponseWriter, r *http.Request, caller prin
 		return arrError(err)
 	}
 	s.log.Info("release grabbed", "user", caller.User.Username, "indexerId", request.IndexerID)
+	// The release is sent: a failed trace must not look like a failed grab.
+	if err := s.traceOldGrab(context.WithoutCancel(r.Context()), caller, request.GUID, request.IndexerID); err != nil {
+		s.log.Warn("release trace failed", "error", err)
+	}
 	noContent(w)
 	return nil
 }

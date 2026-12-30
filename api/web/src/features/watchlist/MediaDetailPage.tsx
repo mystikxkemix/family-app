@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useI18n } from '../../i18n';
-import { ApiError, api } from '../../lib/api';
+import { ApiError, api, downloadsApi } from '../../lib/api';
 import { formatDate } from '../../lib/format';
 import { navigate, useLoader } from '../../lib/hooks';
 import { useMe } from '../../lib/session';
@@ -15,6 +15,7 @@ import { LibraryBlock } from './Library';
 import { Poster } from './Poster';
 import { jellyfinLink, SeenLine, watchedFromJellyfin } from './Seen';
 import { ReleasesDialog } from './ReleasesDialog';
+import { TitleFiles } from './TitleFiles';
 
 /** What the details call answered. */
 type DetailsState =
@@ -36,6 +37,7 @@ export function MediaDetailPage({ mediaId }: { mediaId: string }) {
   // There is no single-title endpoint: the watchlist is small, read it all.
   const items = useLoader(() => api.get<Media[]>('watchlist'), [mediaId]);
   const media = items.data?.find((item) => item.id === mediaId);
+  const torrents = useLoader(() => downloadsApi.ofTitle(mediaId), [mediaId]);
   const [details, setDetails] = useState<DetailsState>({ kind: 'loading' });
   const [editing, setEditing] = useState(false);
   const [matching, setMatching] = useState(false);
@@ -136,10 +138,11 @@ export function MediaDetailPage({ mediaId }: { mediaId: string }) {
   // "Add to Radarr/Sonarr" adds the title to Radarr/Sonarr: only when it is not there yet.
   const canDownload = hasLibrary && (!library || library.state === 'none');
   const showLibrary = hasLibrary || integrations.jellyfin || integrations.prowlarr || Boolean(library || media.jellyfin);
+  // Radarr/Sonarr search the releases, else Prowlarr.
+  const canFindDownload = hasLibrary || integrations.prowlarr;
   const interested = media.interestedUserIds.includes(me.user.id);
   const info = details.kind === 'ready' ? details.details : undefined;
   const openInJellyfin = jellyfinLink(media, integrations.jellyfinUrl);
-  const releaseQuery = media.kind === 'movie' && media.year ? `${media.title} ${media.year}` : media.title;
 
   return (
     <section className="page narrow media-detail">
@@ -283,7 +286,7 @@ export function MediaDetailPage({ mediaId }: { mediaId: string }) {
                 {errorText(refreshError)}
               </p>
             )}
-            {(canDownload || canSearchAgain || integrations.prowlarr || openInJellyfin) && (
+            {(canDownload || canSearchAgain || canFindDownload || openInJellyfin) && (
               <div className="tool-buttons">
                 {openInJellyfin && (
                   <a className="button" href={openInJellyfin} target="_blank" rel="noopener noreferrer" data-testid="open-in-jellyfin">
@@ -300,7 +303,7 @@ export function MediaDetailPage({ mediaId }: { mediaId: string }) {
                     <Icon name="search" size={18} /> {t('library.searchAgain')}
                   </button>
                 )}
-                {integrations.prowlarr && (
+                {canFindDownload && (
                   <button type="button" className="button" onClick={() => setShowReleases(true)}>
                     <Icon name="search" size={18} /> {t('wl.releases')}
                   </button>
@@ -311,6 +314,8 @@ export function MediaDetailPage({ mediaId }: { mediaId: string }) {
         </>
       )}
 
+      <TitleFiles media={media} data={torrents.data} error={torrents.error} onRetry={() => void torrents.reload()} />
+
       {info && (
         <p className="center">
           <button type="button" className="button" onClick={() => setMatching(true)}>
@@ -320,7 +325,19 @@ export function MediaDetailPage({ mediaId }: { mediaId: string }) {
       )}
 
       {editing && <MediaEditor media={media} onClose={() => setEditing(false)} onSaved={items.reload} />}
-      {showReleases && <ReleasesDialog kind={media.kind} initialQuery={releaseQuery} onClose={() => setShowReleases(false)} />}
+      {showReleases && (
+        <ReleasesDialog
+          media={media}
+          seasons={info?.seasons}
+          toolName={hasLibrary ? (media.kind === 'movie' ? 'Radarr' : 'Sonarr') : 'Prowlarr'}
+          onGrabbed={() => void torrents.reload()}
+          onClose={() => {
+            setShowReleases(false);
+            // A search can add the title to Radarr/Sonarr.
+            void items.reload();
+          }}
+        />
+      )}
       {matching && (
         <Modal title={info ? t('details.changeMatch') : t('details.find')} onClose={() => setMatching(false)}>
           <p className="muted small">{t('details.matchHint')}</p>

@@ -11,6 +11,7 @@ struct WatchlistView: View {
     @State private var pick: Media?
     /// "Downloading" filter: the titles being downloaded, whatever their status.
     @State private var downloadingOnly = false
+    @State private var showingDownloads = false
     /// "For you" (Jellyfin history). Empty when the call fails: no alert.
     @State private var suggestions: [Suggestion] = []
 
@@ -36,6 +37,9 @@ struct WatchlistView: View {
             .navigationDestination(for: Media.self) { media in
                 MediaDetailView(media: media) { await load() }
             }
+            .navigationDestination(isPresented: $showingDownloads) {
+                DownloadsView()
+            }
             .overlay {
                 if hasLoaded && visibleItems.isEmpty {
                     ContentUnavailableView {
@@ -50,6 +54,10 @@ struct WatchlistView: View {
                     Button("Pick for us", systemImage: "dice", action: pickRandom)
                         .accessibilityIdentifier("watchlist.pick")
                         .disabled(items.allSatisfy { $0.status != .toWatch })
+                }
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Downloads", systemImage: "tray.and.arrow.down") { showingDownloads = true }
+                        .accessibilityIdentifier("watchlist.downloads")
                 }
                 ToolbarItem(placement: .primaryAction) {
                     Button("Add", systemImage: "plus") { editing = .create }

@@ -60,6 +60,10 @@ type Store struct {
 	library *mongo.Collection
 	// dismissedSuggestions are the suggestions hidden with "Not interested".
 	dismissedSuggestions *mongo.Collection
+	// downloads are the releases sent to the download client; downloadSyncs
+	// remembers how far each history was read.
+	downloads     *mongo.Collection
+	downloadSyncs *mongo.Collection
 }
 
 // Open connects to MongoDB, checks the connection and creates the indexes.
@@ -99,6 +103,8 @@ func Open(ctx context.Context, uri, database string) (*Store, error) {
 		projects:             db.Collection("projects"),
 		tasks:                db.Collection("tasks"),
 		chores:               db.Collection("chores"),
+		downloads:            db.Collection("downloads"),
+		downloadSyncs:        db.Collection("download_syncs"),
 	}
 	if err := s.ensureIndexes(ctx); err != nil {
 		_ = client.Disconnect(context.Background())
@@ -207,6 +213,17 @@ func (s *Store) ensureIndexes(ctx context.Context) error {
 		s.dismissedSuggestions: {
 			{Keys: bson.D{{Key: "householdId", Value: 1}, {Key: "kind", Value: 1}, {Key: "tmdbId", Value: 1}}, Options: unique()},
 		},
+	}
+	// Unique only on the documents that have the field.
+	uniqueWhenSet := func(field string) *options.IndexOptionsBuilder {
+		return unique().SetPartialFilterExpression(bson.M{field: bson.M{"$exists": true}})
+	}
+	indexes[s.downloads] = []mongo.IndexModel{
+		{Keys: bson.D{{Key: "householdId", Value: 1}, {Key: "grabbedAt", Value: -1}}},
+		{Keys: bson.D{{Key: "householdId", Value: 1}, {Key: "mediaId", Value: 1}, {Key: "grabbedAt", Value: -1}}},
+		{Keys: bson.D{{Key: "householdId", Value: 1}, {Key: "titleKey", Value: 1}}},
+		{Keys: bson.D{{Key: "householdId", Value: 1}, {Key: "tool", Value: 1}, {Key: "downloadId", Value: 1}}, Options: uniqueWhenSet("downloadId")},
+		{Keys: bson.D{{Key: "householdId", Value: 1}, {Key: "prowlarrIds", Value: 1}}, Options: uniqueWhenSet("prowlarrIds")},
 	}
 	for collection, models := range indexes {
 		if _, err := collection.Indexes().CreateMany(ctx, models); err != nil {

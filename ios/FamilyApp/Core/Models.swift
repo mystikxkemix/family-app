@@ -502,6 +502,128 @@ struct Release: Codable, Hashable, Identifiable, Sendable {
     var id: String { "\(indexerId)-\(guid)" }
 }
 
+// MARK: - Torrents and downloads
+
+/// One result of a release search for a title (POST watchlist/{id}/releases/search).
+struct MediaRelease: Codable, Hashable, Identifiable, Sendable {
+    let guid: String
+    let indexerId: Int
+    let indexer: String?
+    let title: String
+    let size: Int64
+    let seeders: Int?
+    let leechers: Int?
+    let `protocol`: String
+    let publishDate: Date?
+    var quality: String?
+    var languages: [String]?
+    var score: Int?
+    /// False when Radarr/Sonarr would not take it by itself.
+    let approved: Bool
+    var rejections: [String]?
+
+    var id: String { "\(indexerId)-\(guid)" }
+}
+
+/// Answer of the release search: the releases, or "still searching" (202).
+enum ReleaseSearchAnswer: Decodable, Sendable {
+    case found([MediaRelease])
+    case searching
+
+    private struct Progress: Decodable {
+        let searching: Bool
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        if (try? container.decode(Progress.self))?.searching == true {
+            self = .searching
+        } else {
+            self = .found(try container.decode([MediaRelease].self))
+        }
+    }
+}
+
+/// Body of POST watchlist/{id}/releases/grab.
+struct ReleaseGrab: Encodable, Sendable {
+    struct Info: Encodable, Sendable {
+        let title: String
+        let quality: String?
+        let languages: [String]?
+        let size: Int64
+        let indexer: String?
+    }
+
+    let guid: String
+    let indexerId: Int
+    let season: Int?
+    let episode: Int?
+    let release: Info
+}
+
+enum DownloadState: String, Codable, Hashable, Sendable {
+    case downloading, imported, failed
+    /// Sent through Prowlarr (nobody knows the result), or a state added by
+    /// a newer server.
+    case unknown
+
+    /// A new state never fails the decoding of the list.
+    init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        self = DownloadState(rawValue: raw) ?? .unknown
+    }
+}
+
+/// One torrent sent from the app, Radarr, Sonarr or Prowlarr.
+struct MediaDownload: Codable, Hashable, Identifiable, Sendable {
+    let id: String
+    /// Nil when it is not linked to a title.
+    var mediaId: String?
+    var mediaTitle: String?
+    var mediaPosterUrl: String?
+    var kind: MediaKind?
+    /// The torrent name.
+    let releaseTitle: String
+    var season: Int?
+    /// Nil for a season pack.
+    var episode: Int?
+    var quality: String?
+    var languages: [String]?
+    var size: Int64?
+    var indexer: String?
+    /// "app", "radarr", "sonarr" or "prowlarr": who started it.
+    let source: String
+    /// Only when sent from the app.
+    var requestedBy: String?
+    let grabbedAt: Date
+    var finishedAt: Date?
+    var state: DownloadState
+    var message: String?
+    /// From 0 to 1, while it downloads.
+    var progress: Double?
+    /// Seconds.
+    var timeLeft: Int?
+}
+
+/// A file of a title on the disk.
+struct MediaFile: Codable, Hashable, Sendable {
+    /// The file name, without the path.
+    let name: String
+    var releaseTitle: String?
+    var season: Int?
+    var episode: Int?
+    var quality: String?
+    var languages: [String]?
+    let size: Int64
+    var addedAt: Date?
+}
+
+/// Answer of GET watchlist/{id}/downloads.
+struct MediaDownloadRecord: Codable, Hashable, Sendable {
+    var files: [MediaFile]
+    var downloads: [MediaDownload]
+}
+
 // MARK: - History and suggestions
 
 /// One person who watched a history entry.
