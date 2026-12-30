@@ -10,6 +10,7 @@ in `CLAUDE.local.md` (gitignored). Never write them in committed files.
    two runs per push left jobs queued and cancelled). On a push to `master`: API tests (MongoDB
    service), website typecheck + build, iOS simulator build, then **Publish
    image**: `ghcr.io/mystikxkemix/family-api:2.<first-parent commits on master>` + `latest`.
+   **Tag release** then puts the git tag `v2.<N>` on that commit.
    The iOS build runs on Mike's Mac (runner tag `family-mac`, managed with the
    Runner Control app; skill `runner-control`). Mac off or app closed: the job
    waits, but the image is still published. The repo is public, so keep both
