@@ -63,6 +63,8 @@ hard way:
 - The app runs with `-uiTesting`: AutoFill hints are removed
   (`UITextContentType.autoFill`), else the simulator's strong-password AutoFill
   swallows keys and "Save password?" sheets cover the app.
+  iOS can still show the "Save password?" alert just after a login:
+  `dismissSavePasswordAlert` closes it, else the next tap is lost.
 - `-uiTestReset` (Debug only) starts logged out.
 - Secure fields can still drop keys on a fresh simulator: the test types one
   character at a time and checks the length.

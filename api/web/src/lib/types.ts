@@ -16,6 +16,8 @@ export interface User {
 export interface Household {
   id: string;
   name: string;
+  /** IANA time zone. It decides which day "today" is for the chores. */
+  timezone: string;
   createdAt: string;
 }
 
@@ -751,4 +753,39 @@ export interface BulkItemsResult {
   added: ListItem[];
   /** Texts not added: already open in the list, or repeated. */
   skipped: string[];
+}
+
+export type ChoreUnit = 'day' | 'week' | 'month';
+export const choreUnits: ChoreUnit[] = ['day', 'week', 'month'];
+
+export interface ChoreEvery {
+  unit: ChoreUnit;
+  count: number;
+  /** 1 = Monday ... 7 = Sunday (week only). */
+  weekday?: number;
+  /** 1..31 (month only). Short months use their last day. */
+  monthDay?: number;
+}
+
+export interface Chore {
+  id: string;
+  name: string;
+  emoji: string;
+  every: ChoreEvery;
+  /** Member ids, in turn order. */
+  rotation: string[];
+  /** Whose turn it is. Null when the rotation is empty. */
+  assigneeId: string | null;
+  /** Calendar day, YYYY-MM-DD. */
+  dueDate: string;
+  lastDoneAt?: string;
+  lastDoneBy?: string;
+  /** Sent back with done and skip: a stale value is refused with 409. */
+  version: number;
+}
+
+/** Answer of GET chores. `today` is the day in the household time zone. */
+export interface ChoresResponse {
+  today: string;
+  chores: Chore[];
 }

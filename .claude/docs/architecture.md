@@ -24,7 +24,7 @@ Everything shared belongs to a **household** and every query filters on
 `householdId` (`scoped()` helper). Collections: `households`, `users`,
 `sessions`, `invites`, `devices`, `lists`, `list_items`, `media`, `places`,
 `events`, `login_failures`, `budget_months`, `budget_expenses`, `gifts`, `recipes`,
-`meals`, `projects`, `tasks`, `viewings`, `library`, `dismissed_suggestions`. IDs are Mongo ObjectIDs (hex strings in JSON). Indexes are created at
+`meals`, `chores`, `projects`, `tasks`, `viewings`, `library`, `dismissed_suggestions`. IDs are Mongo ObjectIDs (hex strings in JSON). Indexes are created at
 start in `store.ensureIndexes`; TTL indexes expire sessions and invites.
 
 User flags: `mustChangePassword` (blocks everything except profile, password,
@@ -315,6 +315,29 @@ Issue #2. `recipes` (name, `ingredients` = free text lines, url, note) and
   (`notifyItemAdded`, shared with the single add).
 - No push for meal changes in v1 (push postponed, issue #4).
 
+## Chores (internal/api/chores.go, chore_schedule.go)
+
+Issue #3. `chores`: name, emoji, `every` (unit day/week/month, count, weekday
+1=Monday, monthDay), `rotation` (member ids), `assigneeId` (null when the
+rotation is empty), `dueDate` (`YYYY-MM-DD`), `lastDoneAt/By`, `version`.
+
+- "Today" is the day in `households.timezone` (IANA, default `Europe/Paris`,
+  also for old documents). `GET /chores` answers `{today, chores}`: clients use
+  that `today` for late / due, never their own clock.
+- Next date on Done: `nextDue` (the rule is in its comment). Days count from the
+  day it was done; weeks and months keep the rhythm of the due date (first
+  date of it after today): a Sunday chore done on Monday is due next Sunday.
+  `monthDay` is kept: 31 Jan, 28 Feb, 31 Mar.
+- `done` and `skip` send `{"version": n}`; a stale one is 409 `stale_chore`.
+  `version` is used (not date + assignee) because with a one-person rotation a
+  double tap would not change the assignee. Every change goes through
+  `store.ChangeChore` (read, apply, replace only if the version is the same).
+- A PATCH without `dueDate` keeps the date, also when the frequency changes.
+  The clients move the date in the form when the day of week or month changes.
+- `DeleteUser` removes the member from the rotations (`Chore.SetRotation`
+  keeps a valid turn).
+- No push, no reminder, no statistics (decided for v1).
+
 ## iPhone app (ios/)
 
 - `Core/`: `APIClient` (value type, `JSONBody`/`JSONValue` for PATCH bodies),
@@ -322,9 +345,9 @@ Issue #2. `recipes` (name, `ingredients` = free text lines, url, note) and
   `run { api in ... }` helper that handles 401 and password_change_required),
   `PushManager`, `Models.swift` (mirrors the Go models), `PasswordField.swift`.
 - `Features/<Area>/`: one folder per screen (Lists, Watchlist, Places, Events,
-  Gifts, Meals, Budget, Settings, More) + Auth (login, join, forced password change).
+  Gifts, Meals, Chores, Budget, Settings, More) + Auth (login, join, forced password change).
 - Tabs (issue #1 decision): Lists, Watchlist, Places, Events, **More**. More
-  (`Features/More/MoreView.swift`) lists Gifts, Meals, Budget and Settings; a new
+  (`Features/More/MoreView.swift`) lists Gifts, History, Meals, Chores, Budget and Settings; a new
   screen is one more case of `MoreDestination`. More owns the
   NavigationStack: the screens it opens must not add their own. A screen
   root uses `TabNavigationStack` (`App/TabNavigationStack.swift`), never
@@ -365,9 +388,9 @@ Issue #2. `recipes` (name, `ingredients` = free text lines, url, note) and
   login state, `me`, the forced password change. `src/lib/hooks.ts`: tiny
   router (`navigate`, `usePath`) and polling (on focus + every 30 s).
   `src/lib/ics.ts`: "Add to my calendar" files.
-- Pages: `src/features/{auth,lists,projects,watchlist,places,events,gifts,meals,budget,settings,admin}/`.
+- Pages: `src/features/{auth,lists,projects,watchlist,places,events,gifts,meals,chores,budget,settings,admin}/`.
   Routes: `/lists`, `/lists/<id>`, `/projects`, `/projects/<id>`, `/watchlist`, `/places`, `/events`,
-  `/gifts`, `/meals`, `/budget` (users with `canSeeBudget`), `/settings`, `/admin` (admins only).
+  `/gifts`, `/meals`, `/chores`, `/budget` (users with `canSeeBudget`), `/settings`, `/admin` (admins only).
   The budget page edits a local draft and previews the numbers with
   `features/budget/compute.ts` (a copy of `computeBudget` in Go: change both
   together); after a save it shows the server numbers. The API answers index.html for them.

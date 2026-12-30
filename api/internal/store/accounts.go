@@ -24,9 +24,9 @@ func (s *Store) HouseholdByID(ctx context.Context, id bson.ObjectID) (*Household
 	return findOne[Household](ctx, s.households, bson.M{"_id": id})
 }
 
-// RenameHousehold changes the household name.
-func (s *Store) RenameHousehold(ctx context.Context, id bson.ObjectID, name string) (*Household, error) {
-	return updateOne[Household](ctx, s.households, bson.M{"_id": id}, bson.M{"$set": bson.M{"name": name}})
+// UpdateHousehold sets fields on a household (name, time zone) and returns it.
+func (s *Store) UpdateHousehold(ctx context.Context, id bson.ObjectID, set bson.M) (*Household, error) {
+	return updateOne[Household](ctx, s.households, bson.M{"_id": id}, bson.M{"$set": set})
 }
 
 // SetHouseholdJellyfinUser links a household to a Jellyfin account ("" removes
@@ -133,6 +133,10 @@ func (s *Store) DeleteUser(ctx context.Context, id bson.ObjectID) error {
 		return err
 	}
 	if _, err := s.devices.DeleteMany(ctx, bson.M{"userId": id}); err != nil {
+		return err
+	}
+	// Nobody who is gone keeps a turn in a chore.
+	if err := s.removeFromRotations(ctx, id); err != nil {
 		return err
 	}
 	// No task stays assigned to someone who is gone.

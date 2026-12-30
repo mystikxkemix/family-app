@@ -32,6 +32,17 @@ export function SettingsPage() {
     });
   };
 
+  // The zones this browser knows, plus the saved one when it is not in the list.
+  const timeZones = Intl.supportedValuesOf('timeZone');
+  if (!timeZones.includes(me.household.timezone)) timeZones.unshift(me.household.timezone);
+
+  const saveTimeZone = (timezone: string) =>
+    void run(async () => {
+      await api.patch('household', { timezone });
+      await refreshMe();
+      showInfo(t('common.saved'));
+    });
+
   const saveHousehold = (event: FormEvent) => {
     event.preventDefault();
     void run(async () => {
@@ -82,6 +93,16 @@ export function SettingsPage() {
             </button>
           </div>
         </Field>
+        <Field label={t('settings.timeZone')}>
+          <select className="timezone-select" value={me.household.timezone} onChange={(e) => saveTimeZone(e.target.value)}>
+            {timeZones.map((zone) => (
+              <option key={zone} value={zone}>
+                {zone}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <p className="muted small">{t('settings.timeZoneHint')}</p>
         <p className="field-label">{t('settings.members')}</p>
         <ul className="members">
           {me.members.map((member) => (

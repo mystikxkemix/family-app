@@ -40,6 +40,7 @@ enum APIError: LocalizedError, Equatable {
         case "invalid_credentials": String(localized: "Wrong username or password.")
         case "invalid_code": String(localized: "This code is not valid or has expired.")
         case "conflict": String(localized: "This username is already taken.")
+        case "stale_chore": String(localized: "This chore was just changed. The list is up to date now.")
         case "not_found": String(localized: "This item no longer exists.")
         case "same_password": String(localized: "The new password must be different from the current one.")
         default: nil

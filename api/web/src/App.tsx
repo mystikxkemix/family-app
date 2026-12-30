@@ -17,6 +17,7 @@ import { PlacesPage } from './features/places/PlacesPage';
 import { EventsPage } from './features/events/EventsPage';
 import { GiftsPage } from './features/gifts/GiftsPage';
 import { MealsPage } from './features/meals/MealsPage';
+import { ChoresPage } from './features/chores/ChoresPage';
 import { BudgetPage } from './features/budget/BudgetPage';
 import { SettingsPage } from './features/settings/SettingsPage';
 import { AdminPage } from './features/admin/AdminPage';
@@ -39,6 +40,7 @@ const tabs: Tab[] = [
   { path: '/events', label: 'nav.events', icon: 'events' },
   { path: '/gifts', label: 'nav.gifts', icon: 'gifts' },
   { path: '/meals', label: 'nav.meals', icon: 'meals' },
+  { path: '/chores', label: 'nav.chores', icon: 'chores' },
   { path: '/budget', label: 'nav.budget', icon: 'budget', budgetOnly: true },
   { path: '/settings', label: 'nav.settings', icon: 'settings' },
   { path: '/admin', label: 'nav.admin', icon: 'admin', adminOnly: true },
@@ -48,7 +50,7 @@ const tabs: Tab[] = [
  * Phone tab order, the same as the iPhone app: the first four stay in the tab
  * bar, the others go under "More". Desktop keeps the order of `tabs`.
  */
-const phoneOrder = ['/lists', '/watchlist', '/places', '/events', '/gifts', '/projects', '/history', '/meals', '/budget', '/settings', '/admin'];
+const phoneOrder = ['/lists', '/watchlist', '/places', '/events', '/gifts', '/projects', '/history', '/meals', '/chores', '/budget', '/settings', '/admin'];
 /** A tab bar has at most 5 items (UITabBarController): 4 tabs + "More" above that. */
 const maxPhoneTabs = 5;
 
@@ -194,6 +196,8 @@ function Route({ path, moreTabs }: { path: string; moreTabs: Tab[] }) {
       return <GiftsPage />;
     case '/meals':
       return <MealsPage />;
+    case '/chores':
+      return <ChoresPage />;
     case '/budget':
       return <BudgetPage />;
     case '/settings':
