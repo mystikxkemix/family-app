@@ -10,6 +10,11 @@ in `CLAUDE.local.md` (gitignored). Never write them in committed files.
    two runs per push left jobs queued and cancelled). On a push to `master`: API tests (MongoDB
    service), website typecheck + build, iOS simulator build, then **Publish
    image**: `ghcr.io/mystikxkemix/family-api:2.<first-parent commits on master>` + `latest`.
+   The iOS build runs on Mike's Mac (runner tag `family-mac`, managed with the
+   Runner Control app; skill `runner-control`). Mac off or app closed: the job
+   waits, but the image is still published. The repo is public, so keep both
+   protections: PRs from forks use `macos-latest` (see `runs-on`), and every
+   outside contributor needs an approval before CI runs (Actions settings).
 2. The store repo `mystikxkemix/zimaos-appstore` (`Apps/family-api/`) runs
    "Publish store" hourly and on push: `scripts/bump_images.py` raises the image
    tag and `x-casaos.version`, then GitHub Pages redeploys the store.

@@ -64,19 +64,22 @@ jobs:
 
   ios:
     name: iOS build
-    runs-on: macos-latest
+    # Our own Mac, for master and for PRs from this repo. A PR from a fork never
+    # goes there: the repo is public, and that code would run on a personal Mac.
+    runs-on: ${{ (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) && 'family-mac' || 'macos-latest' }}
     timeout-minutes: 30
     defaults:
       run:
         working-directory: ios
     steps:
       - uses: actions/checkout@v7
-      - run: brew install xcodegen
+      - run: command -v xcodegen || brew install xcodegen
       - run: xcodegen generate
       # Simulator build: no signing, so no team id is needed in CI.
       - run: |
           xcodebuild build -project FamilyApp.xcodeproj -scheme FamilyApp \
             -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
             CODE_SIGNING_ALLOWED=NO | tail -n 50
           test "${PIPESTATUS[0]}" -eq 0
 
