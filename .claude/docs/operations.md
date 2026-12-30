@@ -9,7 +9,7 @@ in `CLAUDE.local.md` (gitignored). Never write them in committed files.
    PR branches, on push for `master` only (the free macOS runner pool is small,
    two runs per push left jobs queued and cancelled). On a push to `master`: API tests (MongoDB
    service), website typecheck + build, iOS simulator build, then **Publish
-   image**: `ghcr.io/mystikxkemix/family-api:2.<merges into master>` + `latest`.
+   image**: `ghcr.io/mystikxkemix/family-api:2.<first-parent commits on master>` + `latest`.
 2. The store repo `mystikxkemix/zimaos-appstore` (`Apps/family-api/`) runs
    "Publish store" hourly and on push: `scripts/bump_images.py` raises the image
    tag and `x-casaos.version`, then GitHub Pages redeploys the store.
