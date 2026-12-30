@@ -51,9 +51,10 @@ export function useLoader<T>(load: () => Promise<T>, deps: unknown[] = []) {
 const navigationEvent = 'family:navigate';
 
 /** Goes to an in-app path without reloading the page. */
-export function navigate(path: string) {
+export function navigate(path: string, options: { replace?: boolean } = {}) {
   if (window.location.pathname === path) return;
-  window.history.pushState(null, '', path);
+  if (options.replace) window.history.replaceState(null, '', path);
+  else window.history.pushState(null, '', path);
   window.dispatchEvent(new Event(navigationEvent));
   window.scrollTo(0, 0);
 }

@@ -32,14 +32,22 @@ type LibraryTitle struct {
 	EpisodeFiles int
 	Episodes     int
 	AddedAt      time.Time
+	// Folder is the base name of the title's folder, FileName the one of the
+	// movie file (Radarr). Full paths are not kept.
+	Folder   string
+	FileName string
 }
 
 // libraryItem holds the fields read from GET /movie and GET /series.
 type libraryItem struct {
 	lookupItem
-	Monitored  bool      `json:"monitored"`
-	HasFile    bool      `json:"hasFile"`
-	Added      time.Time `json:"added"`
+	Monitored bool      `json:"monitored"`
+	HasFile   bool      `json:"hasFile"`
+	Added     time.Time `json:"added"`
+	Path      string    `json:"path"`
+	MovieFile struct {
+		RelativePath string `json:"relativePath"`
+	} `json:"movieFile"`
 	Statistics struct {
 		EpisodeFileCount int `json:"episodeFileCount"`
 		EpisodeCount     int `json:"episodeCount"`
@@ -68,6 +76,8 @@ func (l *Library) Titles(ctx context.Context) ([]LibraryTitle, error) {
 			EpisodeFiles: item.Statistics.EpisodeFileCount,
 			Episodes:     item.Statistics.EpisodeCount,
 			AddedAt:      item.Added,
+			Folder:       fileName(strings.TrimRight(item.Path, `/\`)),
+			FileName:     fileName(item.MovieFile.RelativePath),
 		})
 	}
 	return titles, nil

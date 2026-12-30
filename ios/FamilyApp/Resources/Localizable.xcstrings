@@ -11,6 +11,16 @@
         }
       }
     },
+    "%@ does not have this title.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ n’a pas ce titre."
+          }
+        }
+      }
+    },
     "%@ is not set up on the server.": {
       "localizations": {
         "fr": {
@@ -27,6 +37,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ cherche ce titre maintenant."
+          }
+        }
+      }
+    },
+    "%@ is wrong too": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ se trompe aussi"
           }
         }
       }
@@ -57,6 +77,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ de trop"
+          }
+        }
+      }
+    },
+    "%@ says": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selon %@"
+          }
+        }
+      }
+    },
+    "%@ still says %@. Correct it in %@.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ indique toujours %2$@. Corrigez-le dans %3$@."
           }
         }
       }
@@ -97,6 +137,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@/10 · %2$@ votes"
+          }
+        }
+      }
+    },
+    "%@: %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ : %2$@"
           }
         }
       }
@@ -1127,6 +1177,26 @@
         }
       }
     },
+    "Choose the right film": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir le bon film"
+          }
+        }
+      }
+    },
+    "Choose the right show": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir la bonne série"
+          }
+        }
+      }
+    },
     "Choose the title": {
       "localizations": {
         "fr": {
@@ -1333,6 +1403,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Poste supprimé"
+          }
+        }
+      }
+    },
+    "Different": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Différent"
           }
         }
       }
@@ -1707,6 +1787,16 @@
         }
       }
     },
+    "File on the disk": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fichier sur le disque"
+          }
+        }
+      }
+    },
     "Find a download": {
       "localizations": {
         "fr": {
@@ -1733,6 +1823,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Première fois ? Connectez-vous avec le compte admin défini sur le serveur, puis choisissez votre mot de passe."
+          }
+        }
+      }
+    },
+    "Fix the link": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corriger le lien"
           }
         }
       }
@@ -1803,6 +1903,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cadeaux"
+          }
+        }
+      }
+    },
+    "Give Jellyfin the %@ film": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Donner à Jellyfin le film de %@"
+          }
+        }
+      }
+    },
+    "Give Jellyfin the %@ show": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Donner à Jellyfin la série de %@"
           }
         }
       }
@@ -1967,6 +2087,126 @@
         }
       }
     },
+    "Jellyfin does not recognise this film.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jellyfin ne reconnaît pas ce film."
+          }
+        }
+      }
+    },
+    "Jellyfin does not recognise this show.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jellyfin ne reconnaît pas cette série."
+          }
+        }
+      }
+    },
+    "Jellyfin is loading the new poster and text. This can take a minute.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jellyfin charge la nouvelle affiche et le texte. Cela peut prendre une minute."
+          }
+        }
+      }
+    },
+    "Jellyfin is updating…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jellyfin se met à jour…"
+          }
+        }
+      }
+    },
+    "Jellyfin kept the old title. An old info file (NFO) or the folder name forces it.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jellyfin a gardé l’ancien titre. Un ancien fichier d’infos (NFO) ou le nom du dossier l’impose."
+          }
+        }
+      }
+    },
+    "Jellyfin refused the change: %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jellyfin a refusé le changement : %@"
+          }
+        }
+      }
+    },
+    "Jellyfin says": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selon Jellyfin"
+          }
+        }
+      }
+    },
+    "Jellyfin shows another film: %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jellyfin affiche un autre film : %@"
+          }
+        }
+      }
+    },
+    "Jellyfin shows another show: %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jellyfin affiche une autre série : %@"
+          }
+        }
+      }
+    },
+    "Jellyfin takes too long. Try again later.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jellyfin met trop de temps. Réessayez plus tard."
+          }
+        }
+      }
+    },
+    "Jellyfin: %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jellyfin : %@"
+          }
+        }
+      }
+    },
+    "Jellyfin: Not recognised": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jellyfin : non reconnu"
+          }
+        }
+      }
+    },
     "Join": {
       "localizations": {
         "fr": {
@@ -2043,6 +2283,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lien (facultatif)"
+          }
+        }
+      }
+    },
+    "Link fixed": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lien corrigé"
+          }
+        }
+      }
+    },
+    "Links to fix": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liens à corriger"
           }
         }
       }
@@ -2567,6 +2827,26 @@
         }
       }
     },
+    "Not on the watchlist": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas dans la liste à voir"
+          }
+        }
+      }
+    },
+    "Not recognised": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non reconnu"
+          }
+        }
+      }
+    },
     "Not set up": {
       "localizations": {
         "fr": {
@@ -2643,6 +2923,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rien ici"
+          }
+        }
+      }
+    },
+    "Nothing to fix": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien à corriger"
           }
         }
       }
@@ -3057,6 +3347,16 @@
         }
       }
     },
+    "Reference": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Référence"
+          }
+        }
+      }
+    },
     "Refresh": {
       "localizations": {
         "fr": {
@@ -3153,6 +3453,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Salaire"
+          }
+        }
+      }
+    },
+    "Same": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identique"
           }
         }
       }
@@ -3557,6 +3867,16 @@
         }
       }
     },
+    "The app says": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selon l’app"
+          }
+        }
+      }
+    },
     "The search takes too long. Try again later.": {
       "localizations": {
         "fr": {
@@ -3803,6 +4123,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ce titre est déjà dans la bibliothèque."
+          }
+        }
+      }
+    },
+    "This title is already on your list. Remove one of the two entries first.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce titre est déjà dans votre liste. Supprimez d’abord l’une des deux entrées."
           }
         }
       }
@@ -4193,6 +4523,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pourquoi est-elle bloquée ? Obligatoire."
+          }
+        }
+      }
+    },
+    "Wrong film? Fix the link": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mauvais film ? Corriger le lien"
+          }
+        }
+      }
+    },
+    "Wrong show? Fix the link": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mauvaise série ? Corriger le lien"
           }
         }
       }
@@ -4843,6 +5193,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Jour de la semaine"
+          }
+        }
+      }
+    },
+    "Your video files are not changed.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos fichiers vidéo ne sont pas modifiés."
           }
         }
       }

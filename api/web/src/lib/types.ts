@@ -848,3 +848,32 @@ export interface ChoresResponse {
   today: string;
   chores: Chore[];
 }
+
+// --- Wrong title in Jellyfin --------------------------------------------------
+
+/** A title as one of the sources describes it. */
+export interface LinkTitle {
+  title: string;
+  year?: number;
+  externalIds: ExternalIds;
+  posterUrl?: string;
+}
+
+/** `unrecognized`: the Jellyfin item has no id. `noReference`: not in Radarr/Sonarr. */
+export type LinkStatus = 'same' | 'different' | 'unrecognized' | 'noReference' | 'notInJellyfin';
+
+/** What the file, Radarr/Sonarr (the reference), Jellyfin and the app say about one title. */
+export interface TitleLink {
+  jellyfinItemId?: string;
+  kind: MediaKind;
+  mediaId?: string;
+  /** Name only, never a full path. */
+  fileName?: string;
+  tool?: 'radarr' | 'sonarr';
+  /** Absent when Radarr/Sonarr does not have the title. */
+  reference?: LinkTitle;
+  jellyfin?: LinkTitle;
+  /** Absent when the title is not on the watchlist. */
+  app?: LinkTitle;
+  status: LinkStatus;
+}

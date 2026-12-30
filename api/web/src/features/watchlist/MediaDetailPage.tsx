@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useI18n } from '../../i18n';
-import { ApiError, api, downloadsApi } from '../../lib/api';
+import { ApiError, api, downloadsApi, linksApi } from '../../lib/api';
 import { formatDate } from '../../lib/format';
 import { navigate, useLoader } from '../../lib/hooks';
 import { useMe } from '../../lib/session';
-import { mediaStatuses, type DownloadResponse, type Media, type MediaDetails, type MediaSearchResult } from '../../lib/types';
+import { mediaStatuses, type DownloadResponse, type Media, type MediaDetails, type MediaSearchResult, type TitleLink } from '../../lib/types';
 import { useErrorText, useFeedback } from '../../components/Feedback';
 import { IconButton, Loading, Modal, PageHeader, Segmented } from '../../components/ui';
 import { Icon } from '../../components/Icon';
@@ -16,6 +16,7 @@ import { Poster } from './Poster';
 import { jellyfinLink, SeenLine, watchedFromJellyfin } from './Seen';
 import { ReleasesDialog } from './ReleasesDialog';
 import { TitleFiles } from './TitleFiles';
+import { canFix, FixLinkDialog, LinkNotice } from './FixLink';
 
 /** What the details call answered. */
 type DetailsState =
@@ -38,6 +39,9 @@ export function MediaDetailPage({ mediaId }: { mediaId: string }) {
   const items = useLoader(() => api.get<Media[]>('watchlist'), [mediaId]);
   const media = items.data?.find((item) => item.id === mediaId);
   const torrents = useLoader(() => downloadsApi.ofTitle(mediaId), [mediaId]);
+  // Only for households linked to Jellyfin. An error (404...) hides the feature.
+  const linkState = useLoader(async () => (me.integrations.jellyfin ? linksApi.ofTitle(mediaId) : undefined), [mediaId]);
+  const [fixing, setFixing] = useState<TitleLink>();
   const [details, setDetails] = useState<DetailsState>({ kind: 'loading' });
   const [editing, setEditing] = useState(false);
   const [matching, setMatching] = useState(false);
@@ -143,6 +147,21 @@ export function MediaDetailPage({ mediaId }: { mediaId: string }) {
   const interested = media.interestedUserIds.includes(me.user.id);
   const info = details.kind === 'ready' ? details.details : undefined;
   const openInJellyfin = jellyfinLink(media, integrations.jellyfinUrl);
+  // With a Jellyfin item, "Fix the link" replaces the app-only "Change match".
+  const link = canFix(linkState.data) ? linkState.data : undefined;
+
+  const linkChanged = (updated?: TitleLink) => {
+    // The wrong title was merged into the right one: show that one.
+    if (updated?.mediaId && updated.mediaId !== mediaId) {
+      setFixing(undefined);
+      showInfo(t('link.fixed'));
+      navigate(`/watchlist/${updated.mediaId}`, { replace: true });
+      return;
+    }
+    void items.reload();
+    void linkState.reload();
+    void loadDetails();
+  };
 
   return (
     <section className="page narrow media-detail">
@@ -152,6 +171,8 @@ export function MediaDetailPage({ mediaId }: { mediaId: string }) {
         backLabel={t('wl.title')}
         actions={<IconButton icon="edit" label={t('common.edit')} onClick={() => setEditing(true)} compact />}
       />
+
+      {link && <LinkNotice link={link} onFix={() => setFixing(link)} />}
 
       {info?.backdropUrl && (
         <div className="backdrop-image">
@@ -276,7 +297,7 @@ export function MediaDetailPage({ mediaId }: { mediaId: string }) {
         )}
       </div>
 
-      {showLibrary && (
+      {(showLibrary || link) && (
         <>
           <h2 className="section-title">{t('library.title')}</h2>
           <div className="card form-card">
@@ -310,13 +331,18 @@ export function MediaDetailPage({ mediaId }: { mediaId: string }) {
                 )}
               </div>
             )}
+            {link && (
+              <button type="button" className="text-button" onClick={() => setFixing(link)} data-testid="fix-link">
+                {t(`link.quiet.${link.kind}`)}
+              </button>
+            )}
           </div>
         </>
       )}
 
       <TitleFiles media={media} data={torrents.data} error={torrents.error} onRetry={() => void torrents.reload()} />
 
-      {info && (
+      {info && !link && (
         <p className="center">
           <button type="button" className="button" onClick={() => setMatching(true)}>
             {t('details.changeMatch')}
@@ -338,6 +364,7 @@ export function MediaDetailPage({ mediaId }: { mediaId: string }) {
           }}
         />
       )}
+      {fixing && <FixLinkDialog link={fixing} onChanged={linkChanged} onClose={() => setFixing(undefined)} />}
       {matching && (
         <Modal title={info ? t('details.changeMatch') : t('details.find')} onClose={() => setMatching(false)}>
           <p className="muted small">{t('details.matchHint')}</p>

@@ -114,7 +114,8 @@ logout, push devices), `isAdmin` (admin section of the website) and
 
 ## Jellyfin sync
 
-- `internal/jellyfin`: read-only client (`Authorization: MediaBrowser Token="<key>"`).
+- `internal/jellyfin`: client (`Authorization: MediaBrowser Token="<key>"`). It only
+  reads, except `identify.go` (see "Wrong titles in Jellyfin").
   `Library(userID)` reads `/Items` (Movie, Series; pages of 500) and the played
   episodes: a show has no `LastPlayedDate`, its date is the one of its last
   played episode. Items without a TMDB and a TVDB id are skipped (YouTube
@@ -133,6 +134,7 @@ logout, push devices), `isAdmin` (admin section of the website) and
 - Import: fully played items not in the watchlist are added as Watched with
   `source: "jellyfin"`, no interested people, empty `addedBy`. Their poster
   comes from TMDB after the sync (`fillImportedPosters`, sets `matchCheckedAt`).
+  Items with the same TMDB/TVDB id make one title only.
   Deleting a title linked to Jellyfin adds its item to
   `households.jellyfinIgnoredItems`: it is never imported again.
 - Tests turn the loop off (`libraryAutoSync = false`) and call the sync
@@ -142,6 +144,45 @@ logout, push devices), `isAdmin` (admin section of the website) and
 - A Go binary built on this Mac may get "no route to host" to LAN addresses
   (macOS Local Network privacy), while curl works: check the real Jellyfin
   with curl, not with `go run`.
+
+## Wrong titles in Jellyfin (internal/api/links.go)
+
+Radarr (movies) and Sonarr (shows) are the reference: Jellyfin must say the
+same. A fix only changes the identification of a Jellyfin item. Never a video
+file, never Radarr/Sonarr, never a Jellyfin delete.
+
+- Routes: `GET /watchlist/{id}/link`, `GET /links/problems`,
+  `POST /links/{jellyfinItemId}/fix` (202 steps, same `jobs` helper as the
+  release search). Only households linked to Jellyfin.
+- Matching item to Radarr/Sonarr uses **names, never ids** (the ids are what is
+  wrong, and the tools mount the disk at different paths): video file name of a
+  movie, else folder name; series folder name. A name counts only when one item
+  and one title have it. Paths never leave `internal/jellyfin` and `internal/arr`.
+- `different` = the first id both sides have disagrees (movie: TMDB, IMDb; show:
+  TVDB, TMDB, IMDb); without a common id, title + year. `unrecognized` = the
+  item has no id. `GET /links/problems` leaves out an unrecognized item
+  without a reference (YouTube and home videos).
+- Fix: every refusal comes before the first change. It also renames the linked
+  watchlist title (status and dates kept). Another title with the target ids:
+  the wrong one is merged into it when nobody touched it (`madeByImport`:
+  from the Jellyfin import, no note, no status by a user, nobody interested,
+  not sent to Radarr/Sonarr). Played state and downloads (the only records
+  with a media id) move, and the delete comes last, without ignoring anything.
+  Else 409 `already_listed` (the user removes one). A chosen title that is not the
+  reference adds the reference to `arrIgnoredItems`, else the next sync brings
+  it back. `jellyfinMu` keeps fixes and imports apart.
+- Jellyfin 12.4 behaviour (checked on a real server):
+  - `POST /Items/RemoteSearch/Movie|Series` with `{ItemId, SearchInfo:{Name,
+    Year, ProviderIds}}`. It also answers near matches by name, even for an id
+    that does not exist: always check the ids.
+  - `POST /Items/RemoteSearch/Apply/{id}?replaceAllImages=true` with one result
+    as received answers 204 when the item is updated (1 to 3 s for a movie, 11 s
+    for a series). An API key is enough; a non-admin user gets 403.
+  - Watched state and favorite are kept, also after a scan and a restart. Video
+    files are not changed.
+  - An NFO file with another title loses against Apply (with the "Nfo" saver on,
+    Jellyfin rewrites it). An NFO with `<lockdata>true</lockdata>` wins: the
+    search returns `[]`. A `[tmdbid-N]` folder name loses against Apply.
 
 ## Jellyfin history and suggestions (issue #6)
 

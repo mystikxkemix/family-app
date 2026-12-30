@@ -1,8 +1,10 @@
 // Package jellyfin reads a Jellyfin server: its users, the movies and shows of
-// a user, and what that user played. It only reads; it never changes Jellyfin.
+// a user, and what that user played. The only write is the identification of
+// an item (identify.go).
 package jellyfin
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -32,6 +34,9 @@ type Client struct {
 	baseURL string
 	key     string
 	http    *http.Client
+	// slow is for the identification calls, which ask the metadata providers
+	// and refresh an item: their context limits them.
+	slow *http.Client
 }
 
 // New returns a client for the server at baseURL (for example
@@ -42,6 +47,7 @@ func New(baseURL, key string) *Client {
 		baseURL: strings.TrimRight(strings.TrimSpace(baseURL), "/"),
 		key:     strings.TrimSpace(key),
 		http:    &http.Client{Timeout: 30 * time.Second},
+		slow:    &http.Client{},
 	}
 }
 
@@ -105,6 +111,8 @@ type rawItem struct {
 	ProductionYear int               `json:"ProductionYear"`
 	ProviderIDs    map[string]string `json:"ProviderIds"`
 	Genres         []string          `json:"Genres"`
+	Path           string            `json:"Path"`
+	ImageTags      map[string]string `json:"ImageTags"`
 	SeriesID       string            `json:"SeriesId"`
 	UserData       struct {
 		Played           bool       `json:"Played"`
@@ -409,18 +417,34 @@ func (c *Client) items(ctx context.Context, userID string, filter url.Values) ([
 }
 
 func (c *Client) get(ctx context.Context, path string, query url.Values, out any) error {
+	return c.send(ctx, c.http, http.MethodGet, path, query, nil, out)
+}
+
+// send calls Jellyfin. body and out may be nil.
+func (c *Client) send(ctx context.Context, client *http.Client, method, path string, query url.Values, body, out any) error {
 	address := c.baseURL + path
 	if len(query) > 0 {
 		address += "?" + query.Encode()
 	}
-	request, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
+	var reader io.Reader
+	if body != nil {
+		data, err := json.Marshal(body)
+		if err != nil {
+			return err
+		}
+		reader = bytes.NewReader(data)
+	}
+	request, err := http.NewRequestWithContext(ctx, method, address, reader)
 	if err != nil {
 		return fmt.Errorf("%w: bad address: %v", ErrUpstream, err)
 	}
 	request.Header.Set("Authorization", `MediaBrowser Token="`+c.key+`"`)
 	request.Header.Set("Accept", "application/json")
+	if body != nil {
+		request.Header.Set("Content-Type", "application/json")
+	}
 
-	response, err := c.http.Do(request)
+	response, err := client.Do(request)
 	if err != nil {
 		return fmt.Errorf("%w: Jellyfin is not reachable", ErrUpstream)
 	}
@@ -430,10 +454,15 @@ func (c *Client) get(ctx context.Context, path string, query url.Values, out any
 		return fmt.Errorf("%w: read answer: %v", ErrUpstream, err)
 	}
 	switch {
+	case response.StatusCode == http.StatusForbidden && method != http.MethodGet:
+		return fmt.Errorf("%w: Jellyfin answered 403: the API key has no admin right", ErrUpstream)
 	case response.StatusCode == http.StatusUnauthorized || response.StatusCode == http.StatusForbidden:
 		return fmt.Errorf("%w: Jellyfin answered %d: the API key is not valid", ErrUpstream, response.StatusCode)
-	case response.StatusCode != http.StatusOK:
+	case response.StatusCode != http.StatusOK && response.StatusCode != http.StatusNoContent:
 		return fmt.Errorf("%w: Jellyfin answered %d", ErrUpstream, response.StatusCode)
+	}
+	if out == nil {
+		return nil
 	}
 	if err := json.Unmarshal(data, out); err != nil {
 		return fmt.Errorf("%w: unexpected answer: %v", ErrUpstream, err)

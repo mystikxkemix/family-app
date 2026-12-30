@@ -15,6 +15,11 @@ struct MediaDetailView: View {
     @State private var downloadMessage: String?
     @State private var isSearchingAgain = false
     @State private var record = RecordState.loading
+    /// Nil on an older server, or when the household has no Jellyfin.
+    @State private var link: TitleLink?
+    @State private var hasLoadedLink = false
+    /// The link to fix, while the fix screen is open.
+    @State private var fixing: TitleLink?
 
     init(media: Media, onChange: @escaping () async -> Void) {
         _media = State(initialValue: media)
@@ -44,6 +49,8 @@ struct MediaDetailView: View {
 
     var body: some View {
         List {
+            linkNotice
+
             switch state {
             case .loading:
                 Section {
@@ -76,12 +83,7 @@ struct MediaDetailView: View {
             librarySection
             recordSections
 
-            if hasDetails {
-                Section {
-                    Button("Change match", systemImage: "arrow.triangle.2.circlepath") { showingMatch = true }
-                        .accessibilityIdentifier("details.changeMatch")
-                }
-            }
+            matchSection
         }
         .readableContentWidth()
         .navigationTitle(media.title)
@@ -94,10 +96,15 @@ struct MediaDetailView: View {
             MediaEditor(target: .edit(media)) { await reloadMedia() }
         }
         .sheet(isPresented: $showingMatch) {
-            MatchSearchSheet(media: media) { matched in
-                media = matched
-                await onChange()
+            MatchSearchSheet(kind: media.kind, initialQuery: media.title, canPick: { $0.tmdb != nil }, onPick: match)
+        }
+        .navigationDestination(item: $fixing) { link in
+            FixLinkView(link: link) { fixed in
+                // The wrong title may be merged into the right one: show that one.
+                await reloadMedia(id: fixed.mediaId)
                 await loadDetails()
+                await loadLink()
+                await loadRecord()
             }
         }
         .alert(
@@ -111,16 +118,94 @@ struct MediaDetailView: View {
             await refreshLibrary()
             await loadRecord()
             await loadDetails()
+            await loadLink()
         }
         .task {
             // The library state is refreshed live on open, so the download
             // progress is fresh without waiting for the background sync.
             async let library: Void = refreshLibrary()
             async let downloads: Void = loadRecord()
+            async let jellyfinLink: Void = loadLink()
             await loadDetails()
             await library
             await downloads
+            await jellyfinLink
         }
+    }
+
+    // MARK: Jellyfin link
+
+    /// The link of a title that is in Jellyfin: only then it can be fixed there.
+    private var fixableLink: TitleLink? {
+        guard let link, link.jellyfinItemId != nil, link.status != .notInJellyfin else { return nil }
+        return link
+    }
+
+    /// Near the top, when Jellyfin is wrong.
+    @ViewBuilder
+    private var linkNotice: some View {
+        if let link = fixableLink, link.isWrong {
+            Section {
+                Label {
+                    linkProblemText(link)
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange)
+                }
+                .accessibilityIdentifier("link.notice")
+                Button("Fix the link", systemImage: "link") { fixing = link }
+                    .accessibilityIdentifier("link.noticeFix")
+            }
+        }
+    }
+
+    /// One entry to correct a wrong title: the Jellyfin fix when the title is
+    /// there, else the change of the app's own match.
+    @ViewBuilder
+    private var matchSection: some View {
+        if let link = fixableLink {
+            Section {
+                Button(media.kind == .movie
+                       ? LocalizedStringKey("Wrong film? Fix the link")
+                       : LocalizedStringKey("Wrong show? Fix the link"),
+                       systemImage: "link") { fixing = link }
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("details.fixLink")
+            }
+        } else if hasDetails && hasLoadedLink {
+            Section {
+                Button("Change match", systemImage: "arrow.triangle.2.circlepath") { showingMatch = true }
+                    .accessibilityIdentifier("details.changeMatch")
+            }
+        }
+    }
+
+    private func linkProblemText(_ link: TitleLink) -> Text {
+        let isMovie = media.kind == .movie
+        if link.status == .different, let name = link.jellyfin?.displayName {
+            return isMovie ? Text("Jellyfin shows another film: \(name)") : Text("Jellyfin shows another show: \(name)")
+        }
+        return isMovie ? Text("Jellyfin does not recognise this film.") : Text("Jellyfin does not recognise this show.")
+    }
+
+    /// An older server answers 404: the feature stays hidden. Other failures
+    /// are silent too and keep what we show.
+    private func loadLink() async {
+        guard let api = session.api else { return }
+        do {
+            link = try await api.get("watchlist/\(media.id)/link")
+        } catch is CancellationError {
+            return
+        } catch APIError.server(404, _, _) {
+            link = nil
+        } catch APIError.unauthorized {
+            // Let the session log out, as for any other call.
+            await session.run { _ in throw APIError.unauthorized }
+        } catch {
+            // Keep what we have.
+        }
+        hasLoadedLink = true
     }
 
     // MARK: TMDB sections
@@ -610,14 +695,31 @@ struct MediaDetailView: View {
         }
     }
 
-    private func reloadMedia() async {
+    /// `id` is given when this title may have become another one.
+    private func reloadMedia(id: String? = nil) async {
+        let wanted = id ?? media.id
         await session.run { api in
             let all: [Media] = try await api.get("watchlist")
-            if let fresh = all.first(where: { $0.id == media.id }) {
+            if let fresh = all.first(where: { $0.id == wanted }) {
                 media = fresh
             }
         }
         await onChange()
+    }
+
+    /// Changes the TMDB entry of the title, in the app only.
+    private func match(_ ids: ExternalIDs) async -> Bool {
+        guard let tmdbId = ids.tmdb else { return false }
+        var matched: Media?
+        await session.run { api in
+            matched = try await api.post("watchlist/\(media.id)/match", ["tmdbId": .int(tmdbId)])
+        }
+        guard let matched else { return false }
+        media = matched
+        await onChange()
+        await loadDetails()
+        await loadLink()
+        return true
     }
 
     private func update(_ body: JSONBody) {
@@ -745,11 +847,15 @@ private struct CastCard: View {
     }
 }
 
-/// Search sheet to link a title to the right TMDB entry ("Find the details"
-/// and "Change match").
+/// Search sheet to pick the right title ("Find the details", "Change match"
+/// and the Jellyfin fix screen).
 struct MatchSearchSheet: View {
-    let media: Media
-    let onMatched: (Media) async -> Void
+    let kind: MediaKind
+    let initialQuery: String
+    /// False for a result that lacks the id the caller needs.
+    let canPick: (ExternalIDs) -> Bool
+    /// The sheet closes when this returns true.
+    let onPick: (ExternalIDs) async -> Bool
 
     @Environment(AppSession.self) private var session
     @Environment(\.dismiss) private var dismiss
@@ -782,7 +888,7 @@ struct MatchSearchSheet: View {
                     } label: {
                         SearchResultRow(result: result)
                     }
-                    .disabled(result.externalIds.tmdb == nil || isSaving)
+                    .disabled(!canPick(result.externalIds) || isSaving)
                 }
             }
             .navigationTitle("Pick the right title")
@@ -799,7 +905,7 @@ struct MatchSearchSheet: View {
             }
             .task {
                 if query.isEmpty {
-                    query = media.title
+                    query = initialQuery
                     await search()
                 }
             }
@@ -812,7 +918,7 @@ struct MatchSearchSheet: View {
         isSearching = true
         await session.run { api in
             results = try await api.get("search/media", query: [
-                URLQueryItem(name: "kind", value: media.kind.rawValue),
+                URLQueryItem(name: "kind", value: kind.rawValue),
                 URLQueryItem(name: "q", value: term),
                 AppLanguage.queryItem,
             ])
@@ -822,17 +928,10 @@ struct MatchSearchSheet: View {
     }
 
     private func choose(_ result: MediaSearchResult) async {
-        guard let tmdbId = result.externalIds.tmdb else { return }
         isSaving = true
-        var matched: Media?
-        await session.run { api in
-            matched = try await api.post("watchlist/\(media.id)/match", ["tmdbId": .int(tmdbId)])
-        }
+        let picked = await onPick(result.externalIds)
         isSaving = false
-        if let matched {
-            await onMatched(matched)
-            dismiss()
-        }
+        if picked { dismiss() }
     }
 }
 

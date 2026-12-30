@@ -371,7 +371,7 @@ final class FamilyAppUITests: XCTestCase {
             Thread.sleep(forTimeInterval: 1)
         }
         let linked = (sync["matched"] as? Int ?? 0) + (sync["imported"] as? Int ?? 0)
-        XCTAssertEqual(linked, 2, "sync result: \(sync)")
+        XCTAssertEqual(linked, 3, "sync result: \(sync)")
 
         // Back from the background, the app reloads its data.
         XCUIDevice.shared.press(.home)
@@ -392,12 +392,47 @@ final class FamilyAppUITests: XCTestCase {
         snapshot("09-jellyfin-details")
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
+        checkJellyfinFix()
+
         // The History screen (a row of the More tab).
         openMore("more.history")
         let heat = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier == %@ AND label CONTAINS %@", "history.entry", "Heat")).firstMatch
         XCTAssertTrue(heat.waitForExistence(timeout: 10), "Heat is not in the history")
         snapshot("10-history")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+    }
+
+    /// Jellyfin says "Solaris" (2002), Radarr says 1972 for the same file.
+    private func checkJellyfinFix() {
+        let problems = app.descendants(matching: .any).matching(identifier: "watchlist.linkProblems").firstMatch
+        XCTAssertTrue(problems.waitForExistence(timeout: 10), "no Links to fix entry")
+        problems.tap()
+        XCTAssertTrue(element(containing: "Radarr: Solaris").waitForExistence(timeout: 10), "Solaris is not in the links to fix")
+        snapshot("09-link-problems")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        // The title Jellyfin gave us, on the Watched filter.
+        app.staticTexts["Solaris"].firstMatch.tap()
+        let notice = app.buttons["link.noticeFix"].firstMatch
+        XCTAssertTrue(notice.waitForExistence(timeout: 10), "no notice about the wrong film")
+        snapshot("09-link-notice")
+        notice.tap()
+        let useReference = app.buttons["link.useReference"].firstMatch
+        for _ in 1...3 where !useReference.isHittable { app.swipeUp() }
+        snapshot("09-link-fix")
+        useReference.tap()
+        for _ in 1...3 { app.swipeDown() }
+        let fixed = app.descendants(matching: .any).matching(identifier: "link.fixed").firstMatch
+        XCTAssertTrue(fixed.waitForExistence(timeout: 20), "the link was not fixed")
+        snapshot("09-link-fixed")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        // The wrong title was merged into the right one: the page shows that one.
+        // (The fake Jellyfin keeps no state: it still lists the 2002 film, so
+        // the notice stays.)
+        XCTAssertTrue(app.staticTexts["1972"].firstMatch.waitForExistence(timeout: 10), "the page does not show the right film")
+        snapshot("09-link-after")
         app.navigationBars.buttons.element(boundBy: 0).tap()
     }
 

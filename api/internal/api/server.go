@@ -82,7 +82,12 @@ type Server struct {
 	downloadsMu sync.Mutex
 	releases    releaseCache
 	// searches are the release searches in the background.
-	searches *searchJobs
+	searches *jobs[searchKey, []arr.MediaRelease]
+	// fixes are the Jellyfin identifications in the background (links.go).
+	fixes *jobs[fixKey, *titleLink]
+	// jellyfinMu is held by the Jellyfin sync, the Radarr/Sonarr import and a
+	// fix: they must not see each other's half-done changes.
+	jellyfinMu sync.Mutex
 	// refreshLimiter limits the live library refresh per user.
 	refreshLimiter *auth.Limiter
 
@@ -122,7 +127,8 @@ func New(ctx context.Context, st *store.Store, notifier *push.Notifier, log *slo
 		accountLimiter: auth.NewLimiter(6, 10),
 		refreshLimiter: auth.NewLimiter(12, 1),
 		now:            store.Now,
-		searches:       newSearchJobs(),
+		searches:       newJobs[searchKey, []arr.MediaRelease](searchLimit),
+		fixes:          newJobs[fixKey, *titleLink](fixLimit),
 	}
 	sender, err := newSender(options.Settings.APNs)
 	if err != nil {
@@ -268,6 +274,11 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/v1/watchlist/{mediaId}/downloads", s.authed(s.listMediaDownloads))
 	mux.HandleFunc("GET /api/v1/downloads", s.authed(s.listDownloads))
 	mux.HandleFunc("PUT /api/v1/downloads/{downloadId}/link", s.authed(s.linkDownloadByHand))
+
+	// Wrong titles in Jellyfin (links.go).
+	mux.HandleFunc("GET /api/v1/watchlist/{mediaId}/link", s.authed(s.mediaLink))
+	mux.HandleFunc("GET /api/v1/links/problems", s.authed(s.linkProblems))
+	mux.HandleFunc("POST /api/v1/links/{jellyfinItemId}/fix", s.authed(s.fixLink))
 
 	// Jellyfin history and suggestions.
 	mux.HandleFunc("GET /api/v1/history", s.authed(s.listHistory))

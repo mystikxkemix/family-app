@@ -174,6 +174,23 @@ func (s *Store) Library(ctx context.Context, householdID bson.ObjectID) ([]Libra
 		options.Find().SetSort(bson.D{{Key: "addedAt", Value: -1}, {Key: "_id", Value: 1}}))
 }
 
+// --- Identification ------------------------------------------------------------------
+
+// RelabelJellyfinItem gives the new title, year and ids of a Jellyfin item to
+// its viewings and library entries (all households: the item is the same).
+// Who watched it and when does not change.
+func (s *Store) RelabelJellyfinItem(ctx context.Context, itemID, title string, year int, ids ExternalIDs) error {
+	filter := bson.M{"jellyfinItemId": itemID}
+	set := bson.M{"title": title, "year": year, "externalIds": ids}
+	// The poster was the one of the old title.
+	update := bson.M{"$set": set, "$unset": bson.M{"posterUrl": "", "posterCheckedAt": ""}}
+	if _, err := s.viewings.UpdateMany(ctx, filter, update); err != nil {
+		return err
+	}
+	_, err := s.library.UpdateMany(ctx, filter, bson.M{"$set": set})
+	return err
+}
+
 // --- Suggestions ---------------------------------------------------------------------
 
 // DismissSuggestion hides a suggestion for good (no error if already hidden).
