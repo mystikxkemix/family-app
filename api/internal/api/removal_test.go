@@ -20,15 +20,23 @@ import (
 // removalTool is a Radarr (resource "movie") or Sonarr ("series") that
 // deletes, and writes down the order of the calls about files.
 type removalTool struct {
-	mu         sync.Mutex
-	titles     map[int]string
-	files      map[int]removalFile
-	queue      map[int]int // queue record id → title id
-	recycleBin string
+	mu     sync.Mutex
+	titles map[int]string
+	files  map[int]removalFile
+	queue  map[int]int // queue record id → title id
+	// seasonQueue gives a queue record its season and download id. Without it
+	// a record has no season, and the download of its title.
+	seasonQueue map[int]removalDownload
+	recycleBin  string
 	// failDelete refuses the file deletions, keepFiles accepts them and
 	// deletes nothing, allFiles ignores the title filter.
 	failDelete, keepFiles, allFiles, failRemove bool
 	calls                                       []string
+}
+
+type removalDownload struct {
+	season int // -1: unknown
+	id     string
 }
 
 type removalFile struct {
@@ -75,7 +83,7 @@ func newRemovalTool(t *testing.T, resource string, titles map[int]string, files 
 		if len(body) > 0 {
 			call += " " + string(body)
 		}
-		if r.Method == http.MethodDelete || path == fileResource {
+		if r.Method != http.MethodGet || path == fileResource || strings.HasPrefix(path, resource+"/") {
 			fake.calls = append(fake.calls, call)
 		}
 		switch {
@@ -99,9 +107,30 @@ func newRemovalTool(t *testing.T, resource string, titles map[int]string, files 
 		case r.Method == http.MethodGet && path == "queue":
 			records := []map[string]any{}
 			for id, title := range fake.queue {
-				records = append(records, map[string]any{"id": id, owner: title, "downloadId": "pack-" + strconv.Itoa(title), "status": "downloading"})
+				record := map[string]any{"id": id, owner: title, "downloadId": "pack-" + strconv.Itoa(title), "status": "downloading"}
+				if download, found := fake.seasonQueue[id]; found {
+					record["downloadId"] = download.id
+					if download.season >= 0 {
+						record["seasonNumber"] = download.season
+					}
+				}
+				records = append(records, record)
 			}
 			_ = json.NewEncoder(w).Encode(map[string]any{"totalRecords": len(records), "records": records})
+		case r.Method == http.MethodGet && path == "episode":
+			list := []map[string]any{}
+			for id, file := range fake.files {
+				list = append(list, map[string]any{"id": id + 1000, "seasonNumber": file.season, "episodeNumber": id,
+					"episodeFileId": id, "hasFile": true})
+			}
+			_ = json.NewEncoder(w).Encode(list)
+		case r.Method == http.MethodGet && strings.HasPrefix(path, resource+"/"):
+			id, _ := strconv.Atoi(strings.TrimPrefix(path, resource+"/"))
+			_, _ = w.Write([]byte(fake.titles[id]))
+		case r.Method == http.MethodPut && strings.HasPrefix(path, resource+"/"):
+			id, _ := strconv.Atoi(strings.TrimPrefix(path, resource+"/"))
+			fake.titles[id] = string(body)
+			w.WriteHeader(http.StatusAccepted)
 		case r.Method == http.MethodGet && path == "config/mediamanagement":
 			_ = json.NewEncoder(w).Encode(map[string]string{"recycleBin": fake.recycleBin})
 		case r.Method == http.MethodGet && path == "history":
@@ -153,7 +182,9 @@ func newRemovalTool(t *testing.T, resource string, titles map[int]string, files 
 type removalJellyfin struct {
 	mu    sync.Mutex
 	items map[string]string
-	news  []string
+	// episodes are the episodes of the show s1.
+	episodes map[string]string
+	news     []string
 }
 
 func newRemovalJellyfin(t *testing.T) (*removalJellyfin, config.JellyfinConfig) {
@@ -169,6 +200,13 @@ func newRemovalJellyfin(t *testing.T) (*removalJellyfin, config.JellyfinConfig) 
 		case r.Method == http.MethodGet && r.URL.Path == "/Items":
 			query := r.URL.Query()
 			list := []string{}
+			if query.Get("Ids") != "" {
+				for id, episode := range fake.episodes {
+					if slices.Contains(strings.Split(query.Get("Ids"), ","), id) {
+						list = append(list, episode)
+					}
+				}
+			}
 			for id, item := range fake.items {
 				wanted := query.Get("IncludeItemTypes") != "Episode" && query.Get("userId") == "u1"
 				if ids := query.Get("Ids"); ids != "" {
@@ -179,6 +217,14 @@ func newRemovalJellyfin(t *testing.T) (*removalJellyfin, config.JellyfinConfig) 
 				}
 			}
 			_, _ = w.Write([]byte(`{"Items":[` + strings.Join(list, ",") + `],"TotalRecordCount":` + strconv.Itoa(len(list)) + `}`))
+		case r.Method == http.MethodGet && r.URL.Path == "/Shows/s1/Episodes":
+			list := []string{}
+			for _, episode := range fake.episodes {
+				list = append(list, episode)
+			}
+			_, _ = w.Write([]byte(`{"Items":[` + strings.Join(list, ",") + `]}`))
+		case r.Method == http.MethodGet && r.URL.Path == "/Shows/NextUp":
+			_, _ = w.Write([]byte(`{"Items":[]}`))
 		case r.Method == http.MethodPost && r.URL.Path == "/Library/Media/Updated":
 			body, _ := io.ReadAll(r.Body)
 			fake.news = append(fake.news, string(body))

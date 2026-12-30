@@ -168,15 +168,16 @@ export function MediaDetailPage({ mediaId }: { mediaId: string }) {
     void loadDetails();
   };
 
-  /** The files are gone, the title stays in the list: read what changed. */
-  const filesDeleted = (updated: Media) => {
+  /** The files (all, or those of `season`) are gone, the title stays in the list: read what changed. */
+  const filesDeleted = (updated: Media, season?: number) => {
     setRemoving(false);
     replaceMedia(updated);
     setRefreshError(undefined);
     setFilesVersion((version) => version + 1);
     void torrents.reload();
     void linkState.reload();
-    showInfo(t('remove.deleted'));
+    if (season === undefined) showInfo(t('remove.deleted'));
+    else showInfo(season === 0 ? t('remove.specialsDeleted') : t('remove.seasonDeleted', { season }));
   };
 
   return (

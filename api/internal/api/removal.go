@@ -24,6 +24,8 @@ import (
 //
 // The preview gives a token made of the files. The removal reads everything
 // again and changes nothing when the token is not the same.
+//
+// One season of a show can also be removed alone (removal_season.go).
 
 var (
 	// removalTimeout limits one removal, once it started.
@@ -61,11 +63,17 @@ type removalSeason struct {
 	Season *int  `json:"season"`
 	Files  int   `json:"files"`
 	Size   int64 `json:"size"`
+	// Downloads are the running downloads with episodes of the season.
+	Downloads int `json:"downloads"`
+	// Token removes this season only. Absent when the season is unknown.
+	Token string `json:"token,omitempty"`
 }
 
 type removalRequest struct {
 	Token          *string `json:"token"`
 	RemoveFromList *bool   `json:"removeFromList"`
+	// Season removes one season of a show only.
+	Season *int `json:"season"`
 }
 
 type removalAnswer struct {
@@ -79,13 +87,36 @@ type removalTarget struct {
 	library *arr.Library
 	title   arr.LibraryTitle
 	files   []arr.DiskFile
+	// season limits files to one season of a show, nil for the whole title.
+	season *int
 }
 
-// token changes when the title or one of its files does.
+// ofSeason is the target limited to the files of one season.
+func (t removalTarget) ofSeason(season int) *removalTarget {
+	t.season = &season
+	t.files = t.inScope(t.files)
+	return &t
+}
+
+// inScope keeps the files of the target's season.
+func (t removalTarget) inScope(files []arr.DiskFile) []arr.DiskFile {
+	if t.season == nil {
+		return files
+	}
+	return slices.DeleteFunc(slices.Clone(files), func(file arr.DiskFile) bool {
+		return file.Season == nil || *file.Season != *t.season
+	})
+}
+
+// token changes when the title or one of its files does. A season has its own
+// token, which the other seasons do not change.
 func (t removalTarget) token() string {
 	files := slices.SortedFunc(slices.Values(t.files), func(a, b arr.DiskFile) int { return cmp.Compare(a.ID, b.ID) })
 	hash := sha256.New()
 	fmt.Fprintf(hash, "%s:%d", t.tool, t.title.ID)
+	if t.season != nil {
+		fmt.Fprintf(hash, ",season:%d", *t.season)
+	}
 	for _, file := range files {
 		fmt.Fprintf(hash, ",%d:%d", file.ID, file.Size)
 	}
@@ -146,16 +177,7 @@ func previewOf(target *removalTarget, queue []arr.QueueEntry, recycleBin bool) r
 		Files: len(target.files), Names: []string{}, Seasons: []removalSeason{},
 		RecycleBin: recycleBin, Token: target.token(),
 	}
-	// Sonarr has one record per episode of a season pack.
-	downloads := map[string]bool{}
-	for _, entry := range queue {
-		if entry.DownloadID == "" {
-			preview.Downloads++
-		} else {
-			downloads[entry.DownloadID] = true
-		}
-	}
-	preview.Downloads += len(downloads)
+	preview.Downloads = countDownloads(queue)
 
 	seasons := map[int]*removalSeason{}
 	for _, file := range target.files {
@@ -182,13 +204,32 @@ func previewOf(target *removalTarget, queue []arr.QueueEntry, recycleBin bool) r
 	}
 	slices.Sort(numbers)
 	for _, number := range numbers {
-		preview.Seasons = append(preview.Seasons, *seasons[number])
+		season := seasons[number]
+		if season.Season != nil {
+			season.Downloads = countDownloads(entriesOfSeason(queue, number))
+			season.Token = target.ofSeason(number).token()
+		}
+		preview.Seasons = append(preview.Seasons, *season)
 	}
 	return preview
 }
 
-// removeFiles deletes the files of a title, removes it from Radarr/Sonarr and,
-// when asked, from the watchlist.
+// countDownloads counts the downloads of queue records: Sonarr has one record
+// per episode of a season pack.
+func countDownloads(queue []arr.QueueEntry) int {
+	count := 0
+	downloads := map[string]bool{}
+	for _, entry := range queue {
+		if entry.DownloadID == "" {
+			count++
+		} else {
+			downloads[entry.DownloadID] = true
+		}
+	}
+	return count + len(downloads)
+}
+
+// removeFiles deletes the files of a title or of one season of a show.
 func (s *Server) removeFiles(w http.ResponseWriter, r *http.Request, caller principal) error {
 	var request removalRequest
 	if err := decodeJSON(r, &request); err != nil {
@@ -200,6 +241,16 @@ func (s *Server) removeFiles(w http.ResponseWriter, r *http.Request, caller prin
 	media, err := s.mediaFromPath(r, caller)
 	if err != nil {
 		return err
+	}
+	if request.Season != nil {
+		switch {
+		case *request.Season < 0:
+			return badRequest("season is not valid")
+		case *request.RemoveFromList:
+			return badRequest("a season cannot be removed from the list")
+		case media.Kind != store.MediaKindShow:
+			return badRequest("only shows have seasons")
+		}
 	}
 	// The server's write timeout is too short for a big show or a busy sync.
 	if err := http.NewResponseController(w).SetWriteDeadline(time.Now().Add(2 * removalTimeout)); err != nil {
@@ -223,9 +274,19 @@ func (s *Server) removeFiles(w http.ResponseWriter, r *http.Request, caller prin
 	if err != nil {
 		return err
 	}
+	if request.Season != nil {
+		return s.removeSeason(ctx, w, r, caller, media, target, *request.Season, *request.Token)
+	}
 	if target.token() != *request.Token {
 		return errFilesChanged
 	}
+	return s.removeTitle(ctx, w, r, caller, media, target, *request.RemoveFromList)
+}
+
+// removeTitle deletes the files of a title, removes it from Radarr/Sonarr and,
+// when asked, from the watchlist. The caller holds the removal locks.
+func (s *Server) removeTitle(ctx context.Context, w http.ResponseWriter, r *http.Request, caller principal,
+	media *store.Media, target *removalTarget, removeFromList bool) error {
 	listed, itemIDs, err := s.removalRecords(ctx, media, target)
 	if err != nil {
 		return err
@@ -256,7 +317,7 @@ func (s *Server) removeFiles(w http.ResponseWriter, r *http.Request, caller prin
 	// The files are gone, so Jellyfin hears of it even if removeErr is set. The
 	// items are hidden before the syncs can run again (jellyfinMu is still held).
 	s.removed.add(itemIDs)
-	defer s.reportRemoval(ctx, itemIDs, locations)
+	defer s.reportRemoval(ctx, itemIDs, locations, (*jellyfin.Client).ReportDeleted)
 	if err := s.forgetAvailability(ctx, listed, itemIDs, removeErr == nil); err != nil {
 		return err
 	}
@@ -264,13 +325,18 @@ func (s *Server) removeFiles(w http.ResponseWriter, r *http.Request, caller prin
 		return arrError(removeErr)
 	}
 
-	if *request.RemoveFromList {
+	if removeFromList {
 		if err := s.removeListed(ctx, caller.HouseholdID, media, target, itemIDs); err != nil {
 			return err
 		}
 		writeJSON(w, http.StatusOK, removalAnswer{RemovedFromList: true})
 		return nil
 	}
+	return s.writeKept(ctx, w, r, caller, media)
+}
+
+// writeKept answers with the title that stays in the watchlist.
+func (s *Server) writeKept(ctx context.Context, w http.ResponseWriter, r *http.Request, caller principal, media *store.Media) error {
 	current, err := s.store.MediaByID(ctx, caller.HouseholdID, media.ID)
 	if err != nil {
 		return err
@@ -283,8 +349,8 @@ func (s *Server) removeFiles(w http.ResponseWriter, r *http.Request, caller prin
 	return nil
 }
 
-// deleteFiles deletes the files and reads the list again: the tool must say
-// they are all gone.
+// deleteFiles deletes the files of the target and reads the list again: the
+// tool must say they are all gone.
 func (s *Server) deleteFiles(ctx context.Context, target *removalTarget) error {
 	if len(target.files) == 0 {
 		return nil
@@ -295,6 +361,7 @@ func (s *Server) deleteFiles(ctx context.Context, target *removalTarget) error {
 	}
 	deleteErr := target.library.DeleteFiles(ctx, ids)
 	left, err := target.library.DiskFiles(ctx, target.title.ID)
+	left = target.inScope(left)
 	switch {
 	case deleteErr != nil:
 		return deleteErr
@@ -412,23 +479,30 @@ func (s *Server) jellyfinLocations(ctx context.Context, itemIDs []string) []jell
 	return locations
 }
 
-// reportRemoval tells Jellyfin the files are gone, then waits in the background
-// until it dropped the items. They stay hidden from the syncs meanwhile.
-func (s *Server) reportRemoval(ctx context.Context, itemIDs []string, locations []jellyfin.Location) {
+// reportRemoval tells Jellyfin that files are gone, then waits in the
+// background until it dropped the hidden items (whole titles, or episodes).
+func (s *Server) reportRemoval(ctx context.Context, hidden []string, locations []jellyfin.Location,
+	tell func(*jellyfin.Client, context.Context, []jellyfin.Location) error) {
 	client := s.jellyfinClient()
-	if client == nil || len(itemIDs) == 0 {
-		s.removed.drop(itemIDs)
+	if client == nil {
+		s.removed.drop(hidden)
 		s.triggerLibrary()
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), jellyfinNewsTimeout)
 	defer cancel()
-	if err := client.ReportDeleted(ctx, locations); err != nil {
+	if err := tell(client, ctx, locations); err != nil {
 		s.log.Warn("removal: Jellyfin was not told", "error", err)
+	}
+	if len(hidden) == 0 {
+		s.triggerLibrary()
+		return
 	}
 	s.removed.run(func(ctx context.Context) {
 		defer s.triggerLibrary()
-		defer s.removed.drop(itemIDs)
+		// The progress kept in memory was read without these items.
+		defer s.watching.reset()
+		defer s.removed.drop(hidden)
 		ctx, cancel := context.WithTimeout(ctx, jellyfinGoneWait)
 		defer cancel()
 		ticker := time.NewTicker(jellyfinGonePoll)
@@ -439,7 +513,7 @@ func (s *Server) reportRemoval(ctx context.Context, itemIDs []string, locations 
 				return
 			case <-ticker.C:
 			}
-			if present, _, err := client.Present(ctx, itemIDs); err == nil && len(present) == 0 {
+			if present, _, err := client.Present(ctx, hidden); err == nil && len(present) == 0 {
 				return
 			}
 		}
@@ -456,8 +530,8 @@ func (s *Server) jellyfinLibrary(ctx context.Context, client *jellyfin.Client, u
 	return slices.DeleteFunc(items, func(item jellyfin.Item) bool { return s.removed.has(item.ID) }), nil
 }
 
-// removedItems are the Jellyfin items removed but maybe not yet gone, and the
-// goroutines that wait for them.
+// removedItems are the Jellyfin items (movies, shows, episodes) removed but
+// maybe not yet gone, and the goroutines that wait for them.
 type removedItems struct {
 	mu      sync.Mutex
 	items   map[string]bool
@@ -476,6 +550,11 @@ func (r *removedItems) add(ids []string) {
 	for _, id := range ids {
 		r.items[id] = true
 	}
+}
+
+// without leaves out the removed items.
+func (r *removedItems) without(items []jellyfin.Playable) []jellyfin.Playable {
+	return slices.DeleteFunc(items, func(item jellyfin.Playable) bool { return r.has(item.ID) })
 }
 
 func (r *removedItems) drop(ids []string) {

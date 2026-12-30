@@ -116,6 +116,7 @@ type queueRecord struct {
 	MovieID               int     `json:"movieId"`
 	SeriesID              int     `json:"seriesId"`
 	EpisodeID             int     `json:"episodeId"`
+	SeasonNumber          *int    `json:"seasonNumber"`
 	Size                  float64 `json:"size"`
 	SizeLeft              float64 `json:"sizeleft"`
 	TimeLeft              string  `json:"timeleft"`

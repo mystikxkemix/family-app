@@ -125,6 +125,9 @@ export const removalApi = {
   preview: (mediaId: string) => api.get<RemovalPreview>(`watchlist/${mediaId}/files/removal`),
   deleteFiles: (mediaId: string, token: string, removeFromList: boolean) =>
     api.post<RemovalResult>(`watchlist/${mediaId}/files/delete`, { token, removeFromList }),
+  /** One season of a show: the title stays in the list. `token` is the one of this season. */
+  deleteSeason: (mediaId: string, token: string, season: number) =>
+    api.post<RemovalResult>(`watchlist/${mediaId}/files/delete`, { token, season, removeFromList: false }),
   /** Removes the title from our list only. */
   removeFromList: (mediaId: string) => api.delete(`watchlist/${mediaId}`),
 };

@@ -471,21 +471,45 @@ final class FamilyAppUITests: XCTestCase {
 
         // The row is one element: the switch itself is inside.
         files.switches.firstMatch.tap()
-        XCTAssertEqual(confirm.label, "Delete 2 files and remove")
-        snapshot("11-remove-files")
-        XCUIDevice.shared.appearance = .dark
-        // The new appearance takes a moment to be drawn.
-        Thread.sleep(forTimeInterval: 1)
-        snapshot("11-remove-files-dark")
-        XCUIDevice.shared.appearance = .light
+        XCTAssertEqual(confirm.label, "Delete 3 files and remove")
+        snapshotLightAndDark("11-remove-files")
+
+        // One season: the title stays on the list.
+        let wholeShow = app.buttons["remove-season-all"]
+        XCTAssertTrue(wholeShow.isSelected, "the whole show is not selected by default")
+        let season = app.buttons["remove-season-1"]
+        season.tap()
+        XCTAssertTrue(season.isSelected, "season 1 is not selected")
+        XCTAssertFalse(app.switches["remove-list"].exists, "the list switch is still shown for one season")
+        for _ in 1...3 where !confirm.isHittable { app.swipeUp() }
+        XCTAssertEqual(confirm.label, "Delete season 1 (2 files)")
+        snapshotLightAndDark("11-remove-season")
+        // The fake Sonarr keeps the files: the error proves the server took the request.
+        confirm.tap()
+        XCTAssertTrue(element(containing: "were not deleted").waitForExistence(timeout: 30), "no error for season files left")
+        snapshot("11-remove-season-failed")
+        for _ in 1...3 where !wholeShow.isHittable { app.swipeDown() }
+        wholeShow.tap()
+        XCTAssertEqual(confirm.label, "Delete 3 files and remove")
+        for _ in 1...3 where !confirm.isHittable { app.swipeUp() }
 
         confirm.tap()
         XCTAssertTrue(element(containing: "were not deleted").waitForExistence(timeout: 30), "no error for files left")
         snapshot("11-remove-failed")
+        for _ in 1...3 where !files.isHittable { app.swipeDown() }
         files.switches.firstMatch.tap()
         confirm.tap()
         XCTAssertTrue(app.buttons["tonight.watch"].waitForNonExistence(timeout: 15), "the show is still on Tonight")
         snapshot("11-removed")
+    }
+
+    private func snapshotLightAndDark(_ name: String) {
+        snapshot(name)
+        XCUIDevice.shared.appearance = .dark
+        // The new appearance takes a moment to be drawn.
+        Thread.sleep(forTimeInterval: 1)
+        snapshot("\(name)-dark")
+        XCUIDevice.shared.appearance = .light
     }
 
     /// The test API reads a fake Jellyfin (Scripts/fake-jellyfin.conf) with

@@ -30,7 +30,8 @@ struct MediaDetailView: View {
     @State private var confirmingRemove = false
     /// What the remove sheet did, applied once it is closed.
     @State private var removal: Removal?
-    @State private var showingFilesDeleted = false
+    /// Says what was deleted, once the sheet is closed and the title stays.
+    @State private var deletedMessage: String?
 
     init(media: Media, onChange: @escaping () async -> Void) {
         _media = State(initialValue: media)
@@ -49,8 +50,8 @@ struct MediaDetailView: View {
 
     private enum Removal {
         case fromList
-        /// The files are gone, the title stays.
-        case filesOnly(Media)
+        /// The files (of one season, or all) are gone, the title stays.
+        case filesOnly(Media, season: Int?)
     }
 
     /// The files and past downloads of the title.
@@ -125,12 +126,15 @@ struct MediaDetailView: View {
             MatchSearchSheet(kind: media.kind, initialQuery: media.title, canPick: { $0.tmdb != nil }, onPick: match)
         }
         .sheet(isPresented: $showingRemove, onDismiss: applyRemoval) {
-            RemoveTitleView(media: media) { kept in
-                removal = kept.map(Removal.filesOnly) ?? .fromList
+            RemoveTitleView(media: media) { kept, season in
+                removal = kept.map { .filesOnly($0, season: season) } ?? .fromList
                 showingRemove = false
             }
         }
-        .alert("Files deleted", isPresented: $showingFilesDeleted) {
+        .alert(
+            deletedMessage ?? "",
+            isPresented: Binding(get: { deletedMessage != nil }, set: { if !$0 { deletedMessage = nil } })
+        ) {
             Button("OK", role: .cancel) {}
         }
         .navigationDestination(isPresented: Binding(get: { finding != nil }, set: { if !$0 { finding = nil } })) {
@@ -219,9 +223,13 @@ struct MediaDetailView: View {
             case .fromList:
                 await onChange()
                 dismiss()
-            case .filesOnly(let updated):
+            case .filesOnly(let updated, let season):
                 media = updated
-                showingFilesDeleted = true
+                deletedMessage = switch season {
+                case nil: String(localized: "Files deleted")
+                case 0: String(localized: "Specials deleted")
+                case let number?: String(localized: "Season \(number) deleted")
+                }
                 await onChange()
                 await loadRecord()
                 await loadEpisodes()

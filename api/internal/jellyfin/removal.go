@@ -36,12 +36,22 @@ func (c *Client) Present(ctx context.Context, ids []string) ([]string, []Locatio
 
 // ReportDeleted tells Jellyfin that files are gone, so it scans those places.
 func (c *Client) ReportDeleted(ctx context.Context, locations []Location) error {
+	return c.report(ctx, locations, "Deleted")
+}
+
+// ReportModified tells Jellyfin that the content of places changed: a show that
+// stays but lost some of its files.
+func (c *Client) ReportModified(ctx context.Context, locations []Location) error {
+	return c.report(ctx, locations, "Modified")
+}
+
+func (c *Client) report(ctx context.Context, locations []Location, updateType string) error {
 	if len(locations) == 0 {
 		return nil
 	}
 	updates := make([]map[string]string, 0, len(locations))
 	for _, location := range locations {
-		updates = append(updates, map[string]string{"Path": location.path, "UpdateType": "Deleted"})
+		updates = append(updates, map[string]string{"Path": location.path, "UpdateType": updateType})
 	}
 	return c.send(ctx, c.http, http.MethodPost, "/Library/Media/Updated", nil, map[string]any{"Updates": updates}, nil)
 }

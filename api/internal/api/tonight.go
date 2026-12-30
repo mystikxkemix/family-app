@@ -98,6 +98,13 @@ type watchingCache struct {
 	entries map[string]watchingEntry
 }
 
+// reset forgets every account: files were removed.
+func (c *watchingCache) reset() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.entries = nil
+}
+
 // readWatching reads an account's progress. A part Jellyfin does not answer
 // stays empty (and nothing is cached).
 func (s *Server) readWatching(ctx context.Context, account string) watching {
@@ -127,6 +134,7 @@ func (s *Server) readWatching(ctx context.Context, account string) watching {
 			return data
 		}
 	}
+	data.resume, data.nextUp, data.played = s.removed.without(data.resume), s.removed.without(data.nextUp), s.removed.without(data.played)
 	cache.mu.Lock()
 	defer cache.mu.Unlock()
 	if cache.entries == nil {
