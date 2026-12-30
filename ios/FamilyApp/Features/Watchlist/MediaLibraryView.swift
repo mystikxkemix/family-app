@@ -167,7 +167,7 @@ struct MediaLibraryView: View {
                     filters
                         .frame(maxWidth: 480)
                 }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 210), spacing: 20)], spacing: 24) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 210), spacing: 20, alignment: .top)], spacing: 24) {
                     ForEach(visibleItems) { media in
                         NavigationLink(value: media) {
                             MediaGridCell(media: media)

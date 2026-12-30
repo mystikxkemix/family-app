@@ -79,9 +79,9 @@ final class FamilyAppUITests: XCTestCase {
         snapshot("50-sort-lists-before")
 
         // Lists: edit mode, drag B above A.
-        app.buttons["toolbar.edit"].tap()
+        editButton(inBar: "Lists").tap()
         dragHandle(ofRowNamed: "Sort B", to: app.staticTexts["Sort A"].firstMatch)
-        app.buttons["toolbar.edit"].tap()
+        editButton(inBar: "Lists").tap()
         snapshot("51-sort-lists-after-drag")
         XCTAssertTrue(isAbove("Sort B", "Sort A"), "list drag did not reorder")
 
@@ -96,9 +96,9 @@ final class FamilyAppUITests: XCTestCase {
         app.staticTexts["Sort A"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Cherry"].waitForExistence(timeout: 10))
         XCTAssertTrue(isAbove("Apple", "Banana") && isAbove("Banana", "Cherry"), "items must start as Apple, Banana, Cherry")
-        app.buttons["toolbar.edit"].tap()
+        editButton(inBar: "Sort A").tap()
         dragHandle(ofRowNamed: "Cherry", to: app.staticTexts["Apple"])
-        app.buttons["toolbar.edit"].tap()
+        editButton(inBar: "Sort A").tap()
         snapshot("53-sort-items-after-drag")
         XCTAssertTrue(isAbove("Cherry", "Apple") && isAbove("Apple", "Banana"), "item drag did not reorder")
 
@@ -132,6 +132,12 @@ final class FamilyAppUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Apple"].waitForExistence(timeout: 10), "Apple not in Sort B")
         XCTAssertTrue(isAbove("Zed", "Apple"), "moved item must be at the end of Sort B")
         snapshot("58-move-target-list")
+    }
+
+    /// The Edit button of one screen: an iPad shows the lists and the open list
+    /// side by side, each with its own.
+    private func editButton(inBar title: String) -> XCUIElement {
+        app.navigationBars.matching(NSPredicate(format: "identifier CONTAINS %@", title)).buttons["toolbar.edit"]
     }
 
     /// Creates a weekly chore for two people, presses Done, and checks the

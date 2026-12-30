@@ -10,6 +10,8 @@
 #
 # Usage: Scripts/ui-test.sh ["iPhone 17"]   (device type, optional)
 #        Scripts/ui-test.sh "iPad Air 11-inch (M3)"
+#        Scripts/ui-test.sh "iPhone 17" -only-testing:FamilyAppUITests/FamilyAppUITests/testWeeklyChore
+# What follows the device type goes to xcodebuild.
 # The tests run on their own simulator per device type, "FamilyApp UI Tests -
 # <device type>", created once: other simulators are never touched. Run one
 # device type at a time (the test API uses fixed container names and port).
@@ -92,5 +94,5 @@ xcodebuild test \
   -derivedDataPath "${work}/derived" \
   -resultBundlePath "${work}/result.xcresult" \
   -test-timeouts-enabled YES -default-test-execution-time-allowance 900 \
-  -quiet
+  -quiet "${@:2}"
 echo "UI tests passed. Screenshots: $(pwd)/${screenshots}"
