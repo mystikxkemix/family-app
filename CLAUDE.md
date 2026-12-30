@@ -12,10 +12,10 @@ Go API (`api/`, with the website in `api/web/`) and SwiftUI iPhone app
 | iOS build, signing, localization, UI test pitfalls | `.claude/docs/ios.md` |
 | Machine-specific values (server, devices, teams, accounts) | `CLAUDE.local.md` (gitignored, not in git) |
 
-Skills (`.claude/skills/`): `family-design` (Idea → design → To validate),
-`family-implement` (Approved → PR → In review), `family-feature` (checklist
-across layers), `family-verify` (all checks), `family-release` (deploy to the
-server), `family-install-phone`, `family-ui-tests`.
+Skills (`.claude/skills/`): `family-idea` (idea → mockup → build, test, PR, merge),
+`family-feature` (checklist across layers), `family-verify` (all checks),
+`family-release` (follow the deploy to the server),
+`family-install-phone`, `family-ui-tests`.
 
 ## Rules
 
@@ -38,34 +38,22 @@ server), `family-install-phone`, `family-ui-tests`.
 - Run parallel agents in their own worktree (`family-app-wt/<branch>`), with
   their own MongoDB port, Xcode `-derivedDataPath` and simulator.
 
-## Project management (GitHub Project)
+## How we work (idea → mockup → build)
 
-Features go through the GitHub Project
-[Family app](https://github.com/users/mystikxkemix/projects/4) (number 4, owner
-`mystikxkemix`, linked to this repo). Each feature is an
-issue (template "Feature idea"), with labels for the area (`api`, `ios`, `web`,
-`infra`). The Project's **Status** field:
+Mike decided this on 2026-12-30. It replaces the GitHub Project and new issues. PRs stay.
+Steps: skill `family-idea`.
 
-| Status | Who | What happens |
-|---|---|---|
-| Idea | Mike | A new issue with the idea in a few words. |
-| Design | Claude | Claude writes the design as an issue comment: goal, screens/endpoints, data, edge cases, tests, open questions. |
-| To validate | Mike | Mike reads the design, answers the questions, asks for changes (back to Design) or approves. |
-| Approved | Mike | Ready to build. Only approved items are implemented. |
-| In progress | Claude | Branch `feat/<issue>-<slug>`, implementation, tests. |
-| In review | Claude | Pull request open with "Closes #<issue>". When CI is green, Claude rebases on master, marks it ready and merges it (merge commit). No human review. |
-| Done | - | Set when the PR is merged (issue closed). |
-| Won't do | Mike | Dropped. |
+1. **Idea**: Mike sends a feature or a fix in the chat.
+2. **Mockup**: Claude explains the plan in a few lines, with an HTML mockup
+   artifact (phone + desktop). A fix with no visible change needs no mockup.
+3. **Build and test**: Claude goes straight on, without waiting for an approval.
+   Mike can interrupt at any time to change the plan.
+4. **PR and merge**: when the tests pass, Claude opens the PR, waits for green CI
+   and merges it. No human review.
+5. **Result**: what works now, screenshots, what was not tested.
 
-IDs for `gh project item-edit` (personal token:
-`export GH_TOKEN=$(gh auth token --user mystikxkemix)`):
-
-- project id `PVT_kwHOAJhrGs4BsjRn`, Status field id `PVTSSF_lAHOAJhrGs4BsjRnzhqw7Ts`
-- options: Idea `1072805a`, Design `749b7478`, To validate `b3fdbad0`,
-  Approved `89007384`, In progress `dc5f088a`, In review `efdcd898`,
-  Done `c348a1d3`, Won't do `cf31ab3d`
-
-When asked to "work on the project": design the items in **Idea** (move them
-to Design while writing, then To validate), and implement the items in
-**Approved** (In progress, then In review with the PR). Never implement an item
-that is not Approved. Merge each PR yourself as soon as its CI is green (see `family-implement`).
+- Ask as little as possible: take the recommended option and say which one.
+  Ask only when a wrong guess would lose data, expose private data or cost money.
+- No new issues, no project board. One branch and one PR per idea.
+- A merge publishes the server image (skill `family-release`). Mike then updates
+  the app in ZimaOS.

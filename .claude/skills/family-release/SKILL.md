@@ -8,7 +8,7 @@ description: Ship the Family API to the ZimaOS server - push, watch CI and the i
 Details and failure table: `.claude/docs/operations.md`. Server address and
 accounts: CLAUDE.local.md. `export GH_TOKEN=$(gh auth token --user mystikxkemix)`.
 
-1. After the merge/push to `master`, find the run:
+1. After the merge to `master`, find the run:
    `gh run list -R mystikxkemix/family-app --commit $(git rev-parse HEAD) --limit 1`
    and watch it in the background:
    `gh run watch <id> -R mystikxkemix/family-app --exit-status`.
