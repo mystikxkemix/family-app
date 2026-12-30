@@ -325,8 +325,8 @@ rotation is empty), `dueDate` (`YYYY-MM-DD`), `lastDoneAt/By`, `version`.
   also for old documents). `GET /chores` answers `{today, chores}`: clients use
   that `today` for late / due, never their own clock.
 - Next date on Done: `nextDue` (the rule is in its comment). Days count from the
-  day it was done; weeks and months count from the later of today and the due
-  date, so an early or late Done never gives two dates in one period.
+  day it was done; weeks and months keep the rhythm of the due date (first
+  date of it after today): a Sunday chore done on Monday is due next Sunday.
   `monthDay` is kept: 31 Jan, 28 Feb, 31 Mar.
 - `done` and `skip` send `{"version": n}`; a stale one is 409 `stale_chore`.
   `version` is used (not date + assignee) because with a one-person rotation a

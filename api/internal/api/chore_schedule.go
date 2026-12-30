@@ -54,25 +54,26 @@ func firstDue(every store.ChoreEvery, today time.Time) time.Time {
 // never pile up.
 //
 //   - day: today + count days (an interval counted from the day it was done).
-//   - week: the chosen weekday, count weeks after the reference week.
-//   - month: the chosen day (or the last day of a short month), count months
-//     after the reference month.
+//   - week: the chosen weekday, every count weeks from the week of the due date.
+//   - month: the chosen day (or the last day of a short month), every count
+//     months from the month of the due date.
 //
-// The reference week or month is the one of today, or the one of the due date
-// when it is later. So on time or late, the chore comes back count weeks or
-// months after the current one; done early (the week or month before), it
-// does not come back in the period that was just done.
+// Weeks and months keep the rhythm of the due date: the next date is the first
+// one of that rhythm after today. A Sunday chore done on Monday comes back on
+// the next Sunday. Done early, it skips the date that was just done.
 func nextDue(every store.ChoreEvery, due, today time.Time) time.Time {
-	reference := today
-	if due.After(today) {
-		reference = due
-	}
-	switch every.Unit {
-	case store.ChoreUnitWeek:
-		return weekStart(reference).AddDate(0, 0, 7*every.Count+every.Weekday-1)
-	case store.ChoreUnitMonth:
-		return dayInMonth(reference.Year(), reference.Month()+time.Month(every.Count), every.MonthDay)
-	default:
+	if every.Unit == store.ChoreUnitDay {
 		return today.AddDate(0, 0, every.Count)
+	}
+	for period := every.Count; ; period += every.Count {
+		var next time.Time
+		if every.Unit == store.ChoreUnitMonth {
+			next = dayInMonth(due.Year(), due.Month()+time.Month(period), every.MonthDay)
+		} else {
+			next = weekStart(due).AddDate(0, 0, 7*period+every.Weekday-1)
+		}
+		if next.After(today) {
+			return next
+		}
 	}
 }

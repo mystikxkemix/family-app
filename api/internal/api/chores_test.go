@@ -39,7 +39,7 @@ func TestChoreDates(t *testing.T) {
 		{"day early", daily(7), "2027-01-02", "2026-12-29", "2027-01-05"},
 		{"week on time", weekly(1, 2), "2026-12-29", "2026-12-29", "2027-01-05"},
 		{"week late, same week", weekly(1, 2), "2026-12-29", "2026-12-31", "2027-01-05"},
-		{"week late, not tomorrow", weekly(1, 2), "2026-12-22", "2026-12-28", "2027-01-05"},
+		{"week 6 days late, keeps the rhythm", weekly(1, 2), "2026-12-22", "2026-12-28", "2026-12-29"},
 		{"week very late, no pile up", weekly(1, 2), "2026-11-03", "2026-12-29", "2027-01-05"},
 		{"week early, same week", weekly(1, 5), "2027-01-01", "2026-12-29", "2027-01-08"},
 		{"week early, the week before", weekly(1, 2), "2027-01-05", "2027-01-03", "2027-01-12"},
@@ -51,6 +51,9 @@ func TestChoreDates(t *testing.T) {
 		{"month leap year", monthly(1, 30), "2028-01-30", "2028-01-30", "2028-02-29"},
 		{"month late", monthly(1, 1), "2027-02-01", "2027-03-03", "2027-04-01"},
 		{"month early", monthly(1, 1), "2027-02-01", "2027-01-28", "2027-03-01"},
+		{"Sunday chore done on Monday", weekly(1, 7), "2026-12-27", "2026-12-28", "2027-01-03"},
+		{"every two weeks, one day late", weekly(2, 7), "2026-12-27", "2026-12-28", "2027-01-10"},
+		{"end of month done on the 1st", monthly(1, 31), "2027-01-31", "2027-02-01", "2027-02-28"},
 		{"two years", monthly(24, 29), "2028-02-29", "2028-02-29", "2030-02-28"},
 	} {
 		got := nextDue(test.every, testDay(t, test.due), testDay(t, test.today)).Format(dayLayout)

@@ -54,6 +54,7 @@ Steps: skill `family-idea`.
 
 - Ask as little as possible: take the recommended option and say which one.
   Ask only when a wrong guess would lose data, expose private data or cost money.
+- No push notifications (Mike, 2026-12-30): never propose or build push work.
 - No new issues, no project board. One branch and one PR per idea.
 - A merge publishes the server image (skill `family-release`). Mike then updates
   the app in ZimaOS.
