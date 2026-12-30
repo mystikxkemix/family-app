@@ -368,8 +368,9 @@ func (index libraryIndex) find(kind string, ids store.ExternalIDs, itemID string
 	return nil
 }
 
-// decorateMedia fills the computed "seen" and "jellyfinItemId" of titles.
-func (s *Server) decorateMedia(ctx context.Context, householdID bson.ObjectID, titles []store.Media) error {
+// decorateMedia fills the computed fields of titles: "seen",
+// "jellyfinItemId" and, for shows, "nextEpisode" and "showStatus".
+func (s *Server) decorateMedia(ctx context.Context, householdID bson.ObjectID, language string, titles []store.Media) error {
 	if len(titles) == 0 {
 		return nil
 	}
@@ -379,6 +380,9 @@ func (s *Server) decorateMedia(ctx context.Context, householdID bson.ObjectID, t
 	}
 	library, err := s.store.Library(ctx, householdID)
 	if err != nil {
+		return err
+	}
+	if err := s.fillShowFields(ctx, householdID, language, titles); err != nil {
 		return err
 	}
 	seen := newViewingIndex(viewings)

@@ -606,6 +606,11 @@ func (s *Server) refreshLibrary(w http.ResponseWriter, r *http.Request, caller p
 	if err != nil {
 		return err
 	}
+	shows := []store.Media{*media}
+	if err := s.fillShowFields(r.Context(), caller.HouseholdID, requestLanguage(r), shows); err != nil {
+		return err
+	}
+	*media = shows[0]
 	tool := toolFor(media.Kind)
 	library := s.libraries()[tool]
 	if media.Kind != store.MediaKindMovie && media.Kind != store.MediaKindShow || library == nil {

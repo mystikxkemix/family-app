@@ -76,9 +76,11 @@ func (l *Library) Titles(ctx context.Context) ([]LibraryTitle, error) {
 // QueueItem is one download of the queue. A show has one item per episode.
 type QueueItem struct {
 	// TitleID is the movie id (Radarr) or the series id (Sonarr).
-	TitleID  int
-	Size     int64
-	SizeLeft int64
+	TitleID int
+	// EpisodeID is the Sonarr episode of the download, 0 for a movie.
+	EpisodeID int
+	Size      int64
+	SizeLeft  int64
 	// TimeLeft is the download client's estimate, 0 when unknown.
 	TimeLeft time.Duration
 	// Status is the download status ("downloading", "queued", "paused",
@@ -102,6 +104,7 @@ type QueueItem struct {
 type queueRecord struct {
 	MovieID               int     `json:"movieId"`
 	SeriesID              int     `json:"seriesId"`
+	EpisodeID             int     `json:"episodeId"`
 	Size                  float64 `json:"size"`
 	SizeLeft              float64 `json:"sizeleft"`
 	TimeLeft              string  `json:"timeleft"`
@@ -175,6 +178,7 @@ func (l *Library) Queue(ctx context.Context) ([]QueueItem, error) {
 		}
 		items = append(items, QueueItem{
 			TitleID:       titleID,
+			EpisodeID:     record.EpisodeID,
 			Size:          int64(record.Size),
 			SizeLeft:      int64(record.SizeLeft),
 			TimeLeft:      parseTimeLeft(record.TimeLeft),

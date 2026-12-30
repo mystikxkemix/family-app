@@ -440,3 +440,24 @@ rotation is empty), `dueDate` (`YYYY-MM-DD`), `lastDoneAt/By`, `version`.
   tool's queue becomes `unknown` (`checkQueued`; only with a complete queue of
   one page). It is `downloading` again if the queue shows it again.
 
+
+## Tonight and episodes (tonight.go, episodes.go, nextepisodes.go)
+
+- `GET /api/v1/tonight` (continue, next episodes, ready) and
+  `GET /api/v1/watchlist/{mediaId}/episodes`. No tool is required.
+- Next episode: from TMDB, not Sonarr (it ignores unmonitored shows). Stored in
+  `media.tv`, refreshed by the matching goroutine: daily, every 30 days for an
+  ended show. `nextEpisode` and `showStatus` are computed on read
+  (`fillShowFields`): a past date (household time zone) is never returned.
+  Every handler that returns a title should fill them. Shows with only a TVDB
+  id have none.
+- Progress is the caller's Jellyfin account, else the household's, unless that
+  one is another member's (`watchAccounts`). Never show one person's progress
+  as another's.
+- Episodes are merged by season and number (TMDB names, Sonarr files and queue,
+  Jellyfin watched). Anime numbered differently by TVDB and TMDB can be off.
+- Jellyfin (checked on 12.4): Resume needs `MediaTypes=Video` (else it lists
+  seasons and shows too); older servers use `/Users/{id}/Items/Resume`. NextUp
+  returns the half-watched episode, and nothing for a show never started unless
+  `seriesId` is given.
+- Caches in memory: progress 1 minute per account, TMDB seasons 1 day.

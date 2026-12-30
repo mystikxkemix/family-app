@@ -92,6 +92,11 @@ type Server struct {
 	// recommendations caches TMDB recommendations (suggestions.go).
 	recommendations recommendationCache
 
+	// watching keeps each person's Jellyfin progress for a short time
+	// (tonight.go); shows the TMDB seasons (episodes.go).
+	watching watchingCache
+	shows    showCache
+
 	// requestLimiter limits every request per client IP.
 	requestLimiter *auth.Limiter
 	// loginLimiter limits login and signup attempts per client IP.
@@ -244,6 +249,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/v1/watchlist", s.authed(s.createMedia))
 	mux.HandleFunc("PATCH /api/v1/watchlist/{mediaId}", s.authed(s.updateMedia))
 	mux.HandleFunc("DELETE /api/v1/watchlist/{mediaId}", s.authed(s.deleteMedia))
+	mux.HandleFunc("GET /api/v1/tonight", s.authed(s.tonight))
+	mux.HandleFunc("GET /api/v1/watchlist/{mediaId}/episodes", s.authed(s.listEpisodes))
 	mux.HandleFunc("POST /api/v1/watchlist/{mediaId}/download", s.authed(s.downloadMedia))
 	mux.HandleFunc("GET /api/v1/watchlist/{mediaId}/details", s.authed(s.mediaDetails))
 	mux.HandleFunc("POST /api/v1/watchlist/{mediaId}/match", s.authed(s.matchMedia))

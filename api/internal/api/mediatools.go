@@ -124,6 +124,11 @@ func (s *Server) downloadMedia(w http.ResponseWriter, r *http.Request, caller pr
 	}
 	// Show "wanted" or "downloading" soon, without waiting for the next sync.
 	s.triggerLibrary()
+	shows := []store.Media{*media}
+	if err := s.fillShowFields(r.Context(), caller.HouseholdID, requestLanguage(r), shows); err != nil {
+		return err
+	}
+	media = &shows[0]
 	writeJSON(w, http.StatusOK, map[string]any{"media": media, "alreadyInLibrary": alreadyThere})
 	return nil
 }

@@ -283,9 +283,15 @@ type Media struct {
 	Jellyfin *MediaJellyfin `bson:"jellyfin,omitempty" json:"jellyfin,omitempty"`
 	// Library is where the title is: in Jellyfin, downloading, wanted by
 	// Radarr/Sonarr... Set by the library sync.
-	Library   *MediaLibrary `bson:"library,omitempty" json:"library,omitempty"`
-	CreatedAt time.Time     `bson:"createdAt" json:"createdAt"`
-	UpdatedAt time.Time     `bson:"updatedAt" json:"updatedAt"`
+	Library *MediaLibrary `bson:"library,omitempty" json:"library,omitempty"`
+	// TV is what TMDB says about a show (background refresh).
+	TV *MediaTV `bson:"tv,omitempty" json:"-"`
+	// NextEpisode and ShowStatus are computed from TV when the title is read:
+	// a date in the past is never returned.
+	NextEpisode *NextEpisode `bson:"-" json:"nextEpisode,omitempty"`
+	ShowStatus  string       `bson:"-" json:"showStatus,omitempty"`
+	CreatedAt   time.Time    `bson:"createdAt" json:"createdAt"`
+	UpdatedAt   time.Time    `bson:"updatedAt" json:"updatedAt"`
 }
 
 // SeenBy is one person who watched a title in Jellyfin.

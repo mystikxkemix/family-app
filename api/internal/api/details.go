@@ -126,7 +126,13 @@ func (s *Server) matchMedia(w http.ResponseWriter, r *http.Request, caller princ
 	if err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusOK, updated)
+	// A new match: its next episode is read in the background.
+	s.triggerMatch()
+	shows := []store.Media{*updated}
+	if err := s.fillShowFields(r.Context(), caller.HouseholdID, requestLanguage(r), shows); err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, shows[0])
 	return nil
 }
 
@@ -158,13 +164,18 @@ func (s *Server) startMatcher() {
 	s.matchDone = make(chan struct{})
 	go func() {
 		defer close(s.matchDone)
+		// Also the clock of the next episodes (nextepisodes.go).
+		ticker := time.NewTicker(showCheckInterval)
+		defer ticker.Stop()
 		for {
 			select {
 			case <-s.matchStop:
 				return
 			case <-s.matchTrigger:
 				s.matchPending()
+			case <-ticker.C:
 			}
+			s.refreshShows()
 		}
 	}()
 	s.triggerMatch()
