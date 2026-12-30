@@ -364,6 +364,80 @@ textarea {
   font-weight: 500;
 }
 
+/* ---- Remove a title (RemoveDialog) ----------------------------------------- */
+
+.remove-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* In the phone sheet the dialog is one block: its parts draw their own rows. */
+.modal-body > .remove-dialog {
+  flex-shrink: 0;
+}
+
+.remove-dialog p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.remove-dialog .toggle {
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.remove-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.remove-names {
+  max-height: 160px;
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  border-radius: 10px;
+  background: var(--surface-2);
+  list-style: none;
+}
+
+.remove-dialog .remove-download {
+  margin-top: 8px;
+}
+
+.remove-failed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.remove-end {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Filled, and dark enough for white text in both themes. */
+.button.remove-confirm,
+.button.remove-confirm:hover:not(:disabled) {
+  justify-content: center;
+  min-height: 44px;
+  border-color: transparent;
+  background: color-mix(in srgb, var(--danger) 72%, black);
+  color: #fff;
+}
+
+.button.remove-confirm:disabled {
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
 .inline-form {
   display: flex;
   gap: 8px;

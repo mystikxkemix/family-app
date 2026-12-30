@@ -196,6 +196,7 @@ func (s *Server) triggerMatch() {
 func (s *Server) Close() {
 	s.searches.close()
 	s.fixes.close()
+	s.removed.close()
 	if s.matchStop != nil {
 		close(s.matchStop)
 		<-s.matchDone

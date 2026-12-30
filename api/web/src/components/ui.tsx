@@ -125,6 +125,7 @@ export function Loading() {
 /**
  * A modal form. Esc and the backdrop close it; submitting calls onSubmit.
  * The submit button is disabled while `busy` or when `canSubmit` is false.
+ * While `locked` (something is being sent) it cannot be closed at all.
  */
 export function Modal({
   title,
@@ -135,6 +136,9 @@ export function Modal({
   canSubmit = true,
   busy = false,
   footer,
+  closeLabel,
+  locked = false,
+  className,
 }: {
   title: string;
   children: ReactNode;
@@ -144,13 +148,20 @@ export function Modal({
   canSubmit?: boolean;
   busy?: boolean;
   footer?: ReactNode;
+  /** Label of the close button of a modal without onSubmit ("Close" by default). */
+  closeLabel?: string;
+  locked?: boolean;
+  className?: string;
 }) {
   const { t } = useI18n();
   const titleId = useId();
   const panel = useRef<HTMLFormElement>(null);
-  // The latest onClose, so the effect below runs only once (focus stays put).
-  const close = useRef(onClose);
-  close.current = onClose;
+  const dismiss = () => {
+    if (!locked) onClose();
+  };
+  // The latest one, so the effect below runs only once (focus stays put).
+  const close = useRef(dismiss);
+  close.current = dismiss;
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -167,12 +178,12 @@ export function Modal({
   };
 
   return (
-    <div className="backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-      <form ref={panel} className="modal" role="dialog" aria-modal="true" aria-labelledby={titleId} onSubmit={submit}>
+    <div className="backdrop" onMouseDown={(event) => event.target === event.currentTarget && dismiss()}>
+      <form ref={panel} className={className ? `modal ${className}` : 'modal'} role="dialog" aria-modal="true" aria-labelledby={titleId} onSubmit={submit}>
         {/* Phone sheet bar (Cancel / title / Save); hidden on desktop. */}
         <div className={`sheet-bar${onSubmit ? '' : ' read-only'}`}>
-          <button type="button" className="sheet-cancel" onClick={onClose}>
-            {onSubmit ? t('common.cancel') : t('common.close')}
+          <button type="button" className="sheet-cancel" onClick={dismiss} disabled={locked}>
+            {onSubmit ? t('common.cancel') : (closeLabel ?? t('common.close'))}
           </button>
           <h2 id={titleId}>{title}</h2>
           {onSubmit && (
@@ -185,8 +196,8 @@ export function Modal({
         <div className="modal-footer">
           {footer}
           <span className="spacer" />
-          <button type="button" className="button modal-cancel" onClick={onClose}>
-            {onSubmit ? t('common.cancel') : t('common.close')}
+          <button type="button" className="button modal-cancel" onClick={dismiss} disabled={locked}>
+            {onSubmit ? t('common.cancel') : (closeLabel ?? t('common.close'))}
           </button>
           {onSubmit && (
             <button type="submit" className="button button-primary modal-submit" disabled={!canSubmit || busy}>

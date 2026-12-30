@@ -772,6 +772,43 @@ struct MediaDownloadRecord: Codable, Hashable, Sendable {
     var downloads: [MediaDownload]
 }
 
+// MARK: - Removing a title
+
+/// The files of one season that a removal deletes.
+struct RemovalSeason: Codable, Hashable, Sendable {
+    /// Nil when unknown, 0 for the specials.
+    var season: Int?
+    var files: Int
+    var size: Int64
+}
+
+/// What deleting the files of a title removes (GET watchlist/{id}/files/removal).
+struct RemovalPreview: Codable, Hashable, Sendable {
+    /// "radarr" or "sonarr".
+    var tool: String
+    var title: String
+    var year: Int?
+    var files: Int
+    var size: Int64
+    /// Movies: every file. Shows: empty.
+    var names: [String]
+    /// Shows only, in season order.
+    var seasons: [RemovalSeason]
+    /// Running downloads, cancelled by the removal.
+    var downloads: Int
+    /// The files go to the tool's recycle bin instead of being lost.
+    var recycleBin: Bool
+    /// Sent back to delete exactly what was shown.
+    var token: String
+}
+
+/// Answer of POST watchlist/{id}/files/delete.
+struct RemovalResult: Codable, Sendable {
+    var removedFromList: Bool
+    /// The updated title, when it stays on the list.
+    var media: Media?
+}
+
 // MARK: - History and suggestions
 
 /// One person who watched a history entry.

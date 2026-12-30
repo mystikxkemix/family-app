@@ -115,7 +115,8 @@ logout, push devices), `isAdmin` (admin section of the website) and
 ## Jellyfin sync
 
 - `internal/jellyfin`: client (`Authorization: MediaBrowser Token="<key>"`). It only
-  reads, except `identify.go` (see "Wrong titles in Jellyfin").
+  reads, except `identify.go` (see "Wrong titles in Jellyfin") and the news of
+  deleted files in `removal.go` (see "Removing a title and its files").
   `Library(userID)` reads `/Items` (Movie, Series; pages of 500) and the played
   episodes: a show has no `LastPlayedDate`, its date is the one of its last
   played episode. Items without a TMDB and a TVDB id are skipped (YouTube
@@ -247,8 +248,9 @@ file, never Radarr/Sonarr, never a Jellyfin delete.
   5 s per user, then the stored title), `POST /watchlist/{id}/search` (Radarr
   `MoviesSearch` / Sonarr `SeriesSearch`, 202; 409 `not_in_library`),
   `GET /admin/library`, `POST /admin/library/sync`.
-- Radarr/Sonarr are only read, except two user actions: the search command and
-  `POST /watchlist/{id}/download`.
+- The syncs only read Radarr/Sonarr. Only user actions change them: the search
+  command, `POST /watchlist/{id}/download`, a release grab, and the removal of a
+  title with its files (admins, below).
 - `POST /watchlist/{id}/download` only adds the title (`arr.Library.Add`): not
   monitored (shows: every season too, and `monitorNewItems: none`), no search,
   no download. The user starts the download by hand. The route and the fields
@@ -260,6 +262,33 @@ file, never Radarr/Sonarr, never a Jellyfin delete.
   `library-sync-<tool>`); iOS `MediaDetailView` "Library" section and the
   badge in `WatchlistView`. Both refresh the title when the detail opens.
   Unknown states decode to "unknown" on iOS, so a new state never breaks the list.
+
+## Removing a title and its files (internal/api/removal.go)
+
+Admins only: `GET /watchlist/{id}/files/removal` (preview with a `token`) and
+`POST /watchlist/{id}/files/delete` (`token`, `removeFromList`).
+`DELETE /watchlist/{id}` still only removes from the list.
+
+- The title is found by a fresh read and a shared external id, never by name.
+  `token` hashes the tool, title id, file ids and sizes. A file list with a
+  file of another title is refused (`arr.DiskFiles`).
+- `DELETE /movie|series/{id}?deleteFiles=true` deletes in the background and
+  hides failures. So the order is: cancel the title's queue records, delete the
+  files (`moviefile/{id}`, `episodefile/bulk`: synchronous), read the list
+  again, only then remove the entry and its folder. A read-only folder gives a
+  500 on the file delete → `files_not_deleted`, the title stays.
+- Removing the folder also deletes what else is in it (extras, subtitles, videos
+  the tool never imported). A title without a known file keeps its folder.
+- One removal at a time, holding `jellyfinMu` (no Jellyfin sync, import or
+  fix meanwhile). `libraryStateMu` keeps a sync or refresh from writing a state
+  computed before. The library cache has tombstones, so a read that started
+  before the removal cannot bring the title back.
+- Jellyfin is never asked to delete. It gets `POST /Library/Media/Updated` with
+  the item paths, and drops the item about 1 minute later (tested on 12.4). The
+  items are hidden from the syncs until then (`removedItems`, 3 min max, lost
+  on restart: the next sync then shows them again until Jellyfin scanned).
+- Real tools: a queue bulk delete with one unknown id answers 404 and deletes
+  nothing (retry); Radarr ignores test videos without an audio track.
 
 ## Projects (internal/api/projects.go, issue #22)
 

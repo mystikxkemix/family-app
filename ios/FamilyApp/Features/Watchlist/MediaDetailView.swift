@@ -8,6 +8,7 @@ struct MediaDetailView: View {
 
     @Environment(AppSession.self) private var session
     @Environment(\.openURL) private var openURL
+    @Environment(\.dismiss) private var dismiss
     @State private var media: Media
     @State private var state = DetailsState.loading
     @State private var showingEditor = false
@@ -24,6 +25,12 @@ struct MediaDetailView: View {
     @State private var episodes = EpisodesModel()
     /// The missing episode to find a download for.
     @State private var finding: Episode?
+    /// The remove sheet (admin, title in Radarr/Sonarr), else the simple question.
+    @State private var showingRemove = false
+    @State private var confirmingRemove = false
+    /// What the remove sheet did, applied once it is closed.
+    @State private var removal: Removal?
+    @State private var showingFilesDeleted = false
 
     init(media: Media, onChange: @escaping () async -> Void) {
         _media = State(initialValue: media)
@@ -38,6 +45,12 @@ struct MediaDetailView: View {
         /// The server has no TMDB key.
         case notConfigured
         case failed(String)
+    }
+
+    private enum Removal {
+        case fromList
+        /// The files are gone, the title stays.
+        case filesOnly(Media)
     }
 
     /// The files and past downloads of the title.
@@ -96,6 +109,7 @@ struct MediaDetailView: View {
             recordSections
 
             matchSection
+            removeSection
         }
         .readableContentWidth()
         .navigationTitle(media.title)
@@ -109,6 +123,15 @@ struct MediaDetailView: View {
         }
         .sheet(isPresented: $showingMatch) {
             MatchSearchSheet(kind: media.kind, initialQuery: media.title, canPick: { $0.tmdb != nil }, onPick: match)
+        }
+        .sheet(isPresented: $showingRemove, onDismiss: applyRemoval) {
+            RemoveTitleView(media: media) { kept in
+                removal = kept.map(Removal.filesOnly) ?? .fromList
+                showingRemove = false
+            }
+        }
+        .alert("Files deleted", isPresented: $showingFilesDeleted) {
+            Button("OK", role: .cancel) {}
         }
         .navigationDestination(isPresented: Binding(get: { finding != nil }, set: { if !$0 { finding = nil } })) {
             if let finding {
@@ -155,6 +178,55 @@ struct MediaDetailView: View {
             await downloads
             await jellyfinLink
             await showEpisodes
+        }
+    }
+
+    // MARK: Removal
+
+    private var removeSection: some View {
+        Section {
+            Button("Remove…", systemImage: "trash", role: .destructive) {
+                if session.me?.user.isAdmin == true && media.library?.tool != nil {
+                    showingRemove = true
+                } else {
+                    confirmingRemove = true
+                }
+            }
+            .accessibilityIdentifier("remove-title")
+            .confirmationDialog("Remove “\(media.title)”", isPresented: $confirmingRemove, titleVisibility: .visible) {
+                Button("Remove from our list", role: .destructive, action: removeFromList)
+                    .accessibilityIdentifier("remove-confirm")
+            } message: {
+                Text("Its status and notes are lost.")
+            }
+        }
+    }
+
+    private func removeFromList() {
+        Task {
+            let removed = await session.run { api in try await api.delete("watchlist/\(media.id)") }
+            guard removed else { return }
+            await onChange()
+            dismiss()
+        }
+    }
+
+    private func applyRemoval() {
+        guard let removal else { return }
+        self.removal = nil
+        Task {
+            switch removal {
+            case .fromList:
+                await onChange()
+                dismiss()
+            case .filesOnly(let updated):
+                media = updated
+                showingFilesDeleted = true
+                await onChange()
+                await loadRecord()
+                await loadEpisodes()
+                await loadLink()
+            }
         }
     }
 

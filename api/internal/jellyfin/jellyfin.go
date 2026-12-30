@@ -1,6 +1,6 @@
 // Package jellyfin reads a Jellyfin server: its users, the movies and shows of
-// a user, and what that user played. The only write is the identification of
-// an item (identify.go).
+// a user, and what that user played. It only writes the identification of an
+// item (identify.go) and the news of deleted files (removal.go).
 package jellyfin
 
 import (

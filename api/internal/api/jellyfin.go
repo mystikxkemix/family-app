@@ -116,7 +116,7 @@ func (s *Server) syncJellyfinHouseholds(ctx context.Context, libraries map[strin
 	for _, household := range households {
 		items, ok := libraries[household.JellyfinUserID]
 		if !ok {
-			if items, err = client.Library(ctx, household.JellyfinUserID); err != nil {
+			if items, err = s.jellyfinLibrary(ctx, client, household.JellyfinUserID); err != nil {
 				return err
 			}
 			libraries[household.JellyfinUserID] = items
