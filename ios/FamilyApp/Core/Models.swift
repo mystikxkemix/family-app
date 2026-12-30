@@ -780,6 +780,10 @@ struct RemovalSeason: Codable, Hashable, Sendable {
     var season: Int?
     var files: Int
     var size: Int64
+    /// Running downloads with episodes of this season. Nil on an older server.
+    var downloads: Int?
+    /// Deletes this season only. Nil when it cannot be chosen, or on an older server.
+    var token: String?
 }
 
 /// What deleting the files of a title removes (GET watchlist/{id}/files/removal).

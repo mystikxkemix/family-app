@@ -1,7 +1,9 @@
 package arr
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -90,6 +92,8 @@ func (l *Library) DeleteFiles(ctx context.Context, ids []int) error {
 type QueueEntry struct {
 	ID         int
 	DownloadID string
+	// Season is the season of a show's download, nil when unknown.
+	Season *int
 }
 
 // maxQueuePages stops a queue that would never end.
@@ -111,7 +115,11 @@ func (l *Library) QueueEntries(ctx context.Context, titleID int) ([]QueueEntry, 
 				owner = record.SeriesID
 			}
 			if owner == titleID && record.ID > 0 {
-				entries = append(entries, QueueEntry{ID: record.ID, DownloadID: record.DownloadID})
+				entry := QueueEntry{ID: record.ID, DownloadID: record.DownloadID}
+				if l.kind == store.MediaKindShow {
+					entry.Season = record.SeasonNumber
+				}
+				entries = append(entries, entry)
 			}
 		}
 		seen += len(answer.Records)
@@ -134,6 +142,40 @@ func (l *Library) CancelDownloads(ctx context.Context, entries []QueueEntry) err
 	}
 	query := url.Values{"removeFromClient": {"true"}, "blocklist": {"false"}}
 	return l.client.remove(ctx, "/api/v3/queue/bulk", query, map[string]any{"ids": ids})
+}
+
+// StopMonitoringSeason makes Sonarr stop looking for one season, so its deleted
+// episodes are not downloaded again. The series is sent back as it was read,
+// with only that season changed.
+func (l *Library) StopMonitoringSeason(ctx context.Context, seriesID, season int) error {
+	if l.kind != store.MediaKindShow || seriesID <= 0 {
+		return fmt.Errorf("%w: no %s series id", ErrUpstream, l.client.name)
+	}
+	path := l.resourcePath() + "/" + strconv.Itoa(seriesID)
+	var raw json.RawMessage
+	if err := l.client.do(ctx, http.MethodGet, path, nil, nil, &raw); err != nil {
+		return err
+	}
+	// Numbers stay as written: nothing is rounded on the way back.
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.UseNumber()
+	var series map[string]any
+	if err := decoder.Decode(&series); err != nil || series["id"] != json.Number(strconv.Itoa(seriesID)) {
+		return fmt.Errorf("%w: unexpected %s series", ErrUpstream, l.client.name)
+	}
+	seasons, _ := series["seasons"].([]any)
+	for _, value := range seasons {
+		entry, ok := value.(map[string]any)
+		if !ok || entry["seasonNumber"] != json.Number(strconv.Itoa(season)) {
+			continue
+		}
+		if entry["monitored"] == false {
+			return nil
+		}
+		entry["monitored"] = false
+		return l.client.do(ctx, http.MethodPut, path, nil, series, nil)
+	}
+	return fmt.Errorf("%w: %s does not have season %d", ErrUpstream, l.client.name, season)
 }
 
 // Remove removes a title from the tool, and its folder with everything in it

@@ -266,7 +266,8 @@ file, never Radarr/Sonarr, never a Jellyfin delete.
 ## Removing a title and its files (internal/api/removal.go)
 
 Admins only: `GET /watchlist/{id}/files/removal` (preview with a `token`) and
-`POST /watchlist/{id}/files/delete` (`token`, `removeFromList`).
+`POST /watchlist/{id}/files/delete` (`token`, `removeFromList`, and `season`
+for one season of a show: `removal_season.go`).
 `DELETE /watchlist/{id}` still only removes from the list.
 
 - The title is found by a fresh read and a shared external id, never by name.
@@ -289,6 +290,24 @@ Admins only: `GET /watchlist/{id}/files/removal` (preview with a `token`) and
   on restart: the next sync then shows them again until Jellyfin scanned).
 - Real tools: a queue bulk delete with one unknown id answers 404 and deletes
   nothing (retry); Radarr ignores test videos without an audio track.
+
+### One season only
+
+- Each season of the preview has its own `token` (that season's files only) and
+  its running `downloads`. No token when the season is unknown.
+- Order: check the token, refuse a download shared with another or an unknown
+  season (`409 shared_download`: cancelling one queue record removes the whole
+  download), stop monitoring the season, cancel its downloads, delete its files,
+  read them again. The series, its folder and the list entry stay.
+- `arr.StopMonitoringSeason` sends the series back as read, with one `monitored`
+  changed. Sonarr then unmonitors the episodes itself (tested on a real Sonarr),
+  so a rescan or search does not bring them back.
+- A failure after the first step leaves the season unmonitored; a retry works.
+- Jellyfin keeps the show item and gets `UpdateType: Modified` for its path.
+  Only the season's episode items go to `removedItems` until they are gone, so
+  the episodes route and "continue watching" do not show them meanwhile.
+- When no file of the show is left, `jellyfin.available` is cleared. The next
+  Jellyfin sync sets it again if Jellyfin still lists the empty show.
 
 ## Projects (internal/api/projects.go, issue #22)
 

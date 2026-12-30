@@ -160,6 +160,8 @@ func (s *Server) jellyfinShow(ctx context.Context, seriesID, progress, ids strin
 		wait.Go(func() { show.nextUp, nextErr = client.NextUp(ctx, progress, seriesID, 1) })
 	}
 	wait.Wait()
+	// Jellyfin may still list the episodes of a season just removed.
+	show.episodes, show.nextUp = s.removed.without(show.episodes), s.removed.without(show.nextUp)
 	for _, err := range []error{episodesErr, nextErr} {
 		if err != nil {
 			s.log.Warn("episodes: Jellyfin", "error", err)

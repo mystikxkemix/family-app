@@ -3,9 +3,14 @@ import { useI18n } from '../../i18n';
 import { ApiError, removalApi } from '../../lib/api';
 import { formatBytes } from '../../lib/format';
 import { useMe } from '../../lib/session';
-import type { Media, RemovalPreview } from '../../lib/types';
+import type { Media, RemovalPreview, RemovalSeason } from '../../lib/types';
 import { useErrorText } from '../../components/Feedback';
 import { Loading, Modal } from '../../components/ui';
+
+/** A season that can be deleted alone. */
+type ChoosableSeason = RemovalSeason & { season: number; token: string };
+
+const choosable = (entry: RemovalSeason): entry is ChoosableSeason => entry.season !== null && Boolean(entry.token);
 
 type PreviewState = { kind: 'loading' } | { kind: 'ready'; preview: RemovalPreview } | { kind: 'error'; error: unknown };
 
@@ -24,8 +29,8 @@ export function RemoveDialog({
   onClose: () => void;
   /** The title left our list. */
   onRemoved: () => void;
-  /** The files are deleted, the title stays. */
-  onKept: (updated: Media) => void;
+  /** The files (all, or those of `season`) are deleted, the title stays. */
+  onKept: (updated: Media, season?: number) => void;
 }) {
   const { t, tp, locale } = useI18n();
   const me = useMe();
@@ -36,6 +41,8 @@ export function RemoveDialog({
   const [state, setState] = useState<PreviewState>({ kind: 'loading' });
   const [deleteFiles, setDeleteFiles] = useState(false);
   const [fromList, setFromList] = useState(true);
+  // The season to delete alone; undefined is the whole show.
+  const [picked, setPicked] = useState<number>();
   const [sending, setSending] = useState(false);
   const [failure, setFailure] = useState<unknown>();
   // Set at once, unlike the state: a double tap must not send twice.
@@ -46,6 +53,7 @@ export function RemoveDialog({
   const load = useCallback(async () => {
     const current = ++request.current;
     setState({ kind: 'loading' });
+    setPicked(undefined);
     try {
       const preview = await removalApi.preview(media.id);
       if (current === request.current) setState({ kind: 'ready', preview });
@@ -65,6 +73,8 @@ export function RemoveDialog({
   const toolName = (preview?.tool ?? tool) === 'sonarr' ? 'Sonarr' : 'Radarr';
   /** What will be deleted; undefined while the switch is off. */
   const files = deleteFiles ? preview : undefined;
+  /** The one season to delete; then the title stays in the list. */
+  const season = files?.seasons.filter(choosable).find((entry) => entry.season === picked);
 
   // "upstream" is worded for TMDB: here it is Radarr/Sonarr.
   const message = (error: unknown) =>
@@ -72,6 +82,12 @@ export function RemoveDialog({
 
   const label = () => {
     if (sending) return t('remove.sending');
+    if (season) {
+      const count = tp('remove.files', season.files);
+      return season.season === 0
+        ? t('remove.deleteSpecials', { files: count })
+        : t('remove.deleteSeason', { season: season.season, files: count });
+    }
     if (!files) return fromList ? t('remove.fromList') : t('remove.nothing');
     if (files.files === 0) return t(fromList ? 'remove.toolAndList' : 'remove.fromTool', { tool: toolName });
     return tp(fromList ? 'remove.deleteAndRemove' : 'remove.delete', files.files);
@@ -84,8 +100,10 @@ export function RemoveDialog({
     setFailure(undefined);
     try {
       if (files) {
-        const result = await removalApi.deleteFiles(media.id, files.token, fromList);
-        if (!result.removedFromList && result.media) onKept(result.media);
+        const result = season
+          ? await removalApi.deleteSeason(media.id, season.token, season.season)
+          : await removalApi.deleteFiles(media.id, files.token, fromList);
+        if (!result.removedFromList && result.media) onKept(result.media, season?.season);
         else onRemoved();
       } else {
         await removalApi.removeFromList(media.id);
@@ -140,33 +158,51 @@ export function RemoveDialog({
                   <Switch
                     label={preview.files === 0 ? t('remove.fromTool', { tool: toolName }) : t('remove.deleteFiles')}
                     hint={
-                      preview.files === 0
-                        ? t('remove.noFile')
-                        : t('remove.filesDetail', {
-                            files: tp('remove.files', preview.files),
-                            size: formatBytes(preview.size, locale),
-                            tool: toolName,
-                          })
+                      season
+                        ? t('remove.seasonHint', { tool: toolName })
+                        : preview.files === 0
+                          ? t('remove.noFile')
+                          : t('remove.filesDetail', {
+                              files: tp('remove.files', preview.files),
+                              size: formatBytes(preview.size, locale),
+                              tool: toolName,
+                            })
                     }
                     checked={deleteFiles}
-                    onChange={setDeleteFiles}
+                    onChange={(checked) => {
+                      setDeleteFiles(checked);
+                      setPicked(undefined);
+                    }}
                     disabled={sending}
                     testId="remove-files"
                   />
-                  {deleteFiles && <Deleted preview={preview} />}
+                  {deleteFiles && (
+                    <Deleted
+                      preview={preview}
+                      season={season}
+                      onPick={(next) => {
+                        setPicked(next);
+                        // The error was about the previous choice.
+                        setFailure(undefined);
+                      }}
+                      disabled={sending}
+                    />
+                  )}
                 </>
               )}
             </div>
-            <div>
-              <Switch
-                label={t('remove.fromList')}
-                hint={t('remove.listHint')}
-                checked={fromList}
-                onChange={setFromList}
-                disabled={sending}
-                testId="remove-list"
-              />
-            </div>
+            {!season && (
+              <div>
+                <Switch
+                  label={t('remove.fromList')}
+                  hint={t('remove.listHint')}
+                  checked={fromList}
+                  onChange={setFromList}
+                  disabled={sending}
+                  testId="remove-list"
+                />
+              </div>
+            )}
           </>
         )}
         <div className="remove-end">
@@ -231,28 +267,76 @@ function Switch({
   );
 }
 
-/** What goes away with the files: their names (movie) or their count by season (show). */
-function Deleted({ preview }: { preview: RemovalPreview }) {
-  const { t, tp } = useI18n();
-  const seasonName = (season: number | null) => {
-    if (season === null) return t('remove.unknownSeason');
-    return season === 0 ? t('show.specials') : t('downloads.seasonNumber', { season });
+/**
+ * What goes away with the files: their names (movie) or their count by season
+ * (show). With several seasons, the lines become the choice of what to delete.
+ */
+function Deleted({
+  preview,
+  season,
+  onPick,
+  disabled,
+}: {
+  preview: RemovalPreview;
+  /** The chosen season; undefined is the whole show. */
+  season: ChoosableSeason | undefined;
+  onPick: (season: number | undefined) => void;
+  disabled: boolean;
+}) {
+  const { t, tp, locale } = useI18n();
+  const group = useId();
+  const seasonName = (number: number | null) => {
+    if (number === null) return t('remove.unknownSeason');
+    return number === 0 ? t('show.specials') : t('downloads.seasonNumber', { season: number });
   };
-  const lines = preview.seasons.length
-    ? preview.seasons.map((entry) =>
-        t('remove.seasonLine', { season: seasonName(entry.season), files: tp('remove.files', entry.files) }),
-      )
-    : preview.names;
+  const seasonLine = (entry: RemovalSeason) =>
+    t('remove.seasonLine', { season: seasonName(entry.season), files: tp('remove.files', entry.files) });
+  const detail = (entry: { files: number; size: number }) =>
+    t('remove.seasonDetail', { files: tp('remove.files', entry.files), size: formatBytes(entry.size, locale) });
+  const choice = preview.seasons.length >= 2 && preview.seasons.some(choosable);
+  const lines = preview.seasons.length ? preview.seasons.map(seasonLine) : preview.names;
+  const downloads = season ? (season.downloads ?? 0) : preview.downloads;
+  const radio = (label: string, entry: { files: number; size: number }, value: number | undefined) => (
+    <label key={value ?? 'all'} className="remove-choice">
+      <span className="remove-text">
+        <span>{label}</span>
+        <span className="muted small">{detail(entry)}</span>
+      </span>
+      <input
+        type="radio"
+        name={group}
+        checked={season?.season === value}
+        onChange={() => onPick(value)}
+        data-testid={`remove-season-${value ?? 'all'}`}
+      />
+    </label>
+  );
   return (
     <>
-      {lines.length > 0 && (
-        <ul className="remove-names small">
-          {lines.map((line, index) => (
-            <li key={index}>{line}</li>
-          ))}
-        </ul>
+      {choice ? (
+        <fieldset className="remove-choices" disabled={disabled}>
+          <legend className="visually-hidden">{t('remove.seasonChoice')}</legend>
+          {radio(t('remove.wholeShow'), preview, undefined)}
+          {preview.seasons.map((entry) =>
+            choosable(entry) ? (
+              radio(seasonName(entry.season), entry, entry.season)
+            ) : (
+              <p key={entry.season ?? 'unknown'} className="remove-choice small">
+                {seasonLine(entry)}
+              </p>
+            ),
+          )}
+        </fieldset>
+      ) : (
+        lines.length > 0 && (
+          <ul className="remove-names small">
+            {lines.map((line, index) => (
+              <li key={index}>{line}</li>
+            ))}
+          </ul>
+        )
       )}
-      {preview.downloads > 0 && <p className="small remove-download">{t('remove.download')}</p>}
+      {downloads > 0 && <p className="small remove-download">{t('remove.download')}</p>}
     </>
   );
 }

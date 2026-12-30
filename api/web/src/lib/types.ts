@@ -265,14 +265,26 @@ export interface RemovalPreview {
   size: number;
   /** File names (movies only). */
   names: string[];
-  /** Shows only, in season order; `season` is null when unknown. */
-  seasons: { season: number | null; files: number; size: number }[];
+  /** Shows only, in season order. */
+  seasons: RemovalSeason[];
   /** Running downloads, cancelled with the files. */
   downloads: number;
   /** The tool keeps deleted files in its recycle bin. */
   recycleBin: boolean;
   /** Sent back to delete exactly what was shown. */
   token: string;
+}
+
+export interface RemovalSeason {
+  /** Null when unknown. */
+  season: number | null;
+  files: number;
+  /** Bytes. */
+  size: number;
+  /** Running downloads with episodes of this season. Absent with an older server. */
+  downloads?: number;
+  /** Sent back to delete this season only. Absent: the season cannot be chosen. */
+  token?: string;
 }
 
 export interface RemovalResult {

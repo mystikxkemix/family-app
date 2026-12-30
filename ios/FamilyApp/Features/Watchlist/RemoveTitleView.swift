@@ -2,17 +2,21 @@ import SwiftUI
 
 /// "Remove “X”": takes a title off our list and, for an admin, deletes its
 /// video files through Radarr or Sonarr (GET files/removal, POST files/delete).
+/// For a show, the admin can delete one season only: the title then stays.
 struct RemoveTitleView: View {
     let media: Media
     /// Called once the server did it: nil when the title left the list, else
-    /// the updated title (its files were deleted, it stays on the list).
-    let onRemoved: (Media?) -> Void
+    /// the updated title (its files were deleted, it stays on the list) and
+    /// the season, when only one was deleted.
+    let onRemoved: (_ kept: Media?, _ season: Int?) -> Void
 
     @Environment(AppSession.self) private var session
     @Environment(\.dismiss) private var dismiss
     @State private var preview = PreviewState.loading
     @State private var deleteFiles = false
     @State private var removeFromList = true
+    /// The one season to delete, nil for the whole title.
+    @State private var chosenSeason: RemovalSeason?
     @State private var isSending = false
     /// Why the last try failed, or why the preview was loaded again.
     @State private var notice: String?
@@ -31,6 +35,9 @@ struct RemoveTitleView: View {
         return preview
     }
 
+    /// A chosen season never removes the title; the switch keeps its value.
+    private var removesFromList: Bool { chosenSeason == nil && removeFromList }
+
     var body: some View {
         NavigationStack {
             Form {
@@ -39,7 +46,9 @@ struct RemoveTitleView: View {
                         .font(.title3.bold())
                 }
                 filesSection
-                listSection
+                if chosenSeason == nil {
+                    listSection
+                }
                 confirmSection
             }
             .readableContentWidth()
@@ -51,6 +60,7 @@ struct RemoveTitleView: View {
                 }
             }
             .task { await loadPreview() }
+            .onChange(of: deleteFiles) { chosenSeason = nil }
         }
         .interactiveDismissDisabled(isSending)
     }
@@ -83,9 +93,15 @@ struct RemoveTitleView: View {
             VStack(alignment: .leading, spacing: 2) {
                 if preview.files > 0 {
                     Text("Delete the files")
-                    Text("\(preview.files) files · \(preview.size.formatted(.byteCount(style: .file))). Also leaves \(tool) and Jellyfin.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    Group {
+                        if chosenSeason == nil {
+                            Text("\(preview.files) files · \(preview.size.formatted(.byteCount(style: .file))). Also leaves \(tool) and Jellyfin.")
+                        } else {
+                            Text("Only this season. \(tool) stops following it.")
+                        }
+                    }
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 } else {
                     Text("Remove from \(tool)")
                     Text("No file on the disk.")
@@ -102,11 +118,8 @@ struct RemoveTitleView: View {
                 Text(name)
                     .font(.footnote)
             }
-            ForEach(Array(preview.seasons.enumerated()), id: \.offset) { _, season in
-                seasonLine(season)
-                    .font(.footnote)
-            }
-            if preview.downloads > 0 {
+            seasonRows(preview)
+            if chosenSeason.map({ $0.downloads ?? 0 }) ?? preview.downloads > 0 {
                 Label("The running download is cancelled too.", systemImage: "arrow.down.circle")
                     .font(.footnote)
             }
@@ -122,6 +135,54 @@ struct RemoveTitleView: View {
                 .font(.footnote)
             }
         }
+    }
+
+    /// A single choice between the whole show and one of its seasons, when the
+    /// server allows it and there is more than one. Else plain lines.
+    @ViewBuilder
+    private func seasonRows(_ preview: RemovalPreview) -> some View {
+        let canChoose = preview.seasons.count > 1 && preview.seasons.contains { $0.token != nil }
+        if canChoose {
+            choiceRow(nil, id: "remove-season-all") {
+                Text("Whole show — \(summary(files: preview.files, size: preview.size))")
+            }
+        }
+        ForEach(Array(preview.seasons.enumerated()), id: \.offset) { _, season in
+            if canChoose, season.token != nil, let number = season.season {
+                choiceRow(season, id: "remove-season-\(number)") {
+                    let summary = summary(files: season.files, size: season.size)
+                    return number == 0 ? Text("Specials — \(summary)") : Text("Season \(number) — \(summary)")
+                }
+            } else {
+                seasonLine(season)
+                    .font(.footnote)
+            }
+        }
+    }
+
+    private func choiceRow(_ season: RemovalSeason?, id: String, title: () -> Text) -> some View {
+        let isSelected = chosenSeason == season
+        return Button {
+            chosenSeason = season
+        } label: {
+            HStack {
+                title()
+                    .font(.footnote)
+                    .foregroundStyle(Color.primary)
+                Spacer()
+                Image(systemName: "checkmark")
+                    .fontWeight(.semibold)
+                    .opacity(isSelected ? 1 : 0)
+                    .accessibilityHidden(true)
+            }
+        }
+        .disabled(isSending)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityIdentifier(id)
+    }
+
+    private func summary(files: Int, size: Int64) -> String {
+        String(localized: "\(files) files · \(size.formatted(.byteCount(style: .file)))")
     }
 
     private func seasonLine(_ season: RemovalSeason) -> Text {
@@ -159,7 +220,7 @@ struct RemoveTitleView: View {
                 }
                 .frame(maxWidth: .infinity)
             }
-            .disabled(isSending || (filesToDelete == nil && !removeFromList))
+            .disabled(isSending || (filesToDelete == nil && !removesFromList))
             .accessibilityIdentifier("remove-confirm")
         } footer: {
             if let notice {
@@ -174,6 +235,11 @@ struct RemoveTitleView: View {
         guard let preview = filesToDelete else {
             return removeFromList ? Text("Remove from our list") : Text("Nothing selected")
         }
+        if let season = chosenSeason, let number = season.season {
+            return number == 0
+                ? Text("Delete the specials (\(season.files) files)")
+                : Text("Delete season \(number) (\(season.files) files)")
+        }
         if preview.files == 0 {
             return removeFromList ? Text("Remove from \(tool) and our list") : Text("Remove from \(tool)")
         }
@@ -187,6 +253,7 @@ struct RemoveTitleView: View {
     private func loadPreview() async {
         guard let api = session.api else { return }
         preview = .loading
+        chosenSeason = nil
         do {
             preview = .loaded(try await api.get("watchlist/\(media.id)/files/removal"))
         } catch is CancellationError {
@@ -204,21 +271,26 @@ struct RemoveTitleView: View {
         guard !isSending, let api = session.api else { return }
         isSending = true
         notice = nil
-        let token = filesToDelete?.token
-        let removeFromList = removeFromList
+        let season = chosenSeason
+        let token = season?.token ?? filesToDelete?.token
+        let removeFromList = removesFromList
         Task {
             defer { isSending = false }
             do {
                 if let token {
+                    var body: [String: JSONValue] = ["token": .string(token), "removeFromList": .bool(removeFromList)]
+                    if let number = season?.season {
+                        body["season"] = .int(number)
+                    }
                     let result: RemovalResult = try await api.post(
                         "watchlist/\(media.id)/files/delete",
-                        ["token": .string(token), "removeFromList": .bool(removeFromList)],
+                        body,
                         // The server may wait for a library sync, then for the disk (5 min max).
                         timeout: 310)
-                    onRemoved(result.removedFromList ? nil : result.media)
+                    onRemoved(result.removedFromList ? nil : result.media, season?.season)
                 } else {
                     try await api.delete("watchlist/\(media.id)")
-                    onRemoved(nil)
+                    onRemoved(nil, nil)
                 }
             } catch is CancellationError {
                 return
@@ -240,6 +312,7 @@ struct RemoveTitleView: View {
         case "not_in_library": String(localized: "This title is not in \(tool).")
         case "not_configured": String(localized: "\(tool) is not set up on the server.")
         case "upstream": String(localized: "\(tool) did not answer. Try again later.")
+        case "shared_download": String(localized: "A download holds this season and others. Wait for it to end, or cancel it.")
         case "files_not_deleted": String(localized: "The files were not deleted. Try again.")
         // An older server has no such route.
         default: status == 404 ? String(localized: "This server cannot delete the files.") : error.localizedDescription
