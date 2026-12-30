@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// "For you": a row of cards with titles to add to the watchlist, from the
-/// Jellyfin history (GET suggestions). The watchlist shows it at the top and
+/// Jellyfin history (GET suggestions). Tonight shows it at the bottom and
 /// hides it when there is nothing to suggest.
 struct SuggestionsRow: View {
     let suggestions: [Suggestion]

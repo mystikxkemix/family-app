@@ -555,7 +555,7 @@
   }
 
   .segmented button.selected {
-    background: var(--surface);
+    background: var(--selected);
     font-weight: 600;
     box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 3px 1px rgba(0, 0, 0, 0.04);
   }
@@ -1013,6 +1013,26 @@
 
   .toasts {
     bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom, 0px) + 12px);
+  }
+
+  /* Movies and TV: the page has no gap on a phone. */
+  .page > :is(input, .library-filters, .tool-buttons, .poster-grid, .watch-grid, .next-episode, .button-block, .link-entry, .detail-end) {
+    margin-top: 12px;
+  }
+
+  .library-filters .segmented {
+    flex: 1 1 100%;
+    margin-top: 0;
+  }
+
+  /* A search result list or a poster must not be squeezed by the sheet. */
+  .modal-body > :is(.search-box, .with-poster) {
+    flex-shrink: 0;
+  }
+
+  /* The hint takes its text height, not the whole free space of the sheet. */
+  .modal-body > .field-hint {
+    flex: none;
   }
 }
 

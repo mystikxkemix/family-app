@@ -10,6 +10,8 @@
 #
 # Usage: Scripts/ui-test.sh ["iPhone 17"]   (device type, optional)
 #        Scripts/ui-test.sh "iPad Air 11-inch (M3)"
+#        Scripts/ui-test.sh "iPhone 17" -only-testing:FamilyAppUITests/FamilyAppUITests/testWeeklyChore
+# What follows the device type goes to xcodebuild.
 # The tests run on their own simulator per device type, "FamilyApp UI Tests -
 # <device type>", created once: other simulators are never touched. Run one
 # device type at a time (the test API uses fixed container names and port).
@@ -42,10 +44,11 @@ docker run -d --name "${prefix}-jellyfin" --network "${prefix}" \
 until docker exec "${prefix}-mongo" mongosh --quiet --eval 'db.runCommand({ ping: 1 }).ok' >/dev/null 2>&1; do sleep 1; done
 docker build -q -t family-api:uitest ../api >/dev/null
 admin_password="uitest-$(openssl rand -hex 6)"
-# The API settings file: Jellyfin and Radarr (both faked by the same container).
+# The API settings file: Jellyfin, Radarr and Sonarr (all faked by the same container).
 cat > "${work}/api-settings.json" <<JSON
 { "jellyfin": { "url": "http://${prefix}-jellyfin:8096", "apiKey": "uitest-key" },
-  "radarr": { "url": "http://${prefix}-jellyfin:8096", "apiKey": "uitest-key" } }
+  "radarr": { "url": "http://${prefix}-jellyfin:8096", "apiKey": "uitest-key" },
+  "sonarr": { "url": "http://${prefix}-jellyfin:8096/sonarr", "apiKey": "uitest-key" } }
 JSON
 chmod 644 "${work}/api-settings.json"
 docker run -d --name "${prefix}-api" --network "${prefix}" -p "${port}:8080" \
@@ -91,5 +94,5 @@ xcodebuild test \
   -derivedDataPath "${work}/derived" \
   -resultBundlePath "${work}/result.xcresult" \
   -test-timeouts-enabled YES -default-test-execution-time-allowance 900 \
-  -quiet
+  -quiet "${@:2}"
 echo "UI tests passed. Screenshots: $(pwd)/${screenshots}"

@@ -96,7 +96,7 @@ func (s *Server) listMedia(w http.ResponseWriter, r *http.Request, caller princi
 	if err != nil {
 		return err
 	}
-	if err := s.decorateMedia(r.Context(), caller.HouseholdID, items); err != nil {
+	if err := s.decorateMedia(r.Context(), caller.HouseholdID, requestLanguage(r), items); err != nil {
 		return err
 	}
 	writeJSON(w, http.StatusOK, items)
@@ -143,8 +143,9 @@ func (s *Server) createMedia(w http.ResponseWriter, r *http.Request, caller prin
 	if err := s.store.CreateMedia(r.Context(), media); err != nil {
 		return err
 	}
-	if media.ExternalIDs.TMDB == 0 {
-		// Typed by hand: look for its TMDB details in the background.
+	if media.ExternalIDs.TMDB == 0 || media.Kind == store.MediaKindShow {
+		// Typed by hand: look for its TMDB details in the background. A show
+		// also gets its next episode there.
 		s.triggerMatch()
 	}
 
@@ -194,7 +195,7 @@ func (s *Server) updateMedia(w http.ResponseWriter, r *http.Request, caller prin
 		return err
 	}
 	decorated := []store.Media{*media}
-	if err := s.decorateMedia(r.Context(), caller.HouseholdID, decorated); err != nil {
+	if err := s.decorateMedia(r.Context(), caller.HouseholdID, requestLanguage(r), decorated); err != nil {
 		return err
 	}
 	writeJSON(w, http.StatusOK, decorated[0])

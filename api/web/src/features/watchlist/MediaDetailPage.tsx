@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useI18n } from '../../i18n';
-import { ApiError, api, downloadsApi, linksApi } from '../../lib/api';
+import { ApiError, api, downloadsApi, linksApi, type EpisodeChoice } from '../../lib/api';
 import { formatDate } from '../../lib/format';
 import { navigate, useLoader } from '../../lib/hooks';
 import { useMe } from '../../lib/session';
@@ -13,7 +13,9 @@ import { MediaEditor } from './MediaEditor';
 import { MediaSearch } from './MediaSearch';
 import { LibraryBlock } from './Library';
 import { Poster } from './Poster';
-import { jellyfinLink, SeenLine, watchedFromJellyfin } from './Seen';
+import { jellyfinItemLink, SeenLine, watchedFromJellyfin } from './Seen';
+import { backToArea } from './area';
+import { ShowSection } from './Episodes';
 import { ReleasesDialog } from './ReleasesDialog';
 import { TitleFiles } from './TitleFiles';
 import { canFix, FixLinkDialog, LinkNotice } from './FixLink';
@@ -45,7 +47,8 @@ export function MediaDetailPage({ mediaId }: { mediaId: string }) {
   const [details, setDetails] = useState<DetailsState>({ kind: 'loading' });
   const [editing, setEditing] = useState(false);
   const [matching, setMatching] = useState(false);
-  const [showReleases, setShowReleases] = useState(false);
+  /** The open torrent search, for one episode or for the whole title. */
+  const [releases, setReleases] = useState<{ choice?: EpisodeChoice }>();
   const [refreshError, setRefreshError] = useState<unknown>();
   const refreshedId = useRef<string | undefined>(undefined);
 
@@ -123,13 +126,16 @@ export function MediaDetailPage({ mediaId }: { mediaId: string }) {
       await items.reload();
     });
 
-  const back = () => navigate('/watchlist');
+  const remove = async () => {
+    if (!media || !window.confirm(t('lib.deleteConfirm', { title: media.title }))) return;
+    if (await run(() => api.delete(`watchlist/${mediaId}`))) backToArea();
+  };
 
   if (items.loading) return <Loading />;
   if (!media) {
     return (
       <section className="page narrow">
-        <PageHeader title={t('wl.title')} onBack={back} />
+        <PageHeader title={t('wl.title')} onBack={backToArea} />
         <p className="muted center">{t('err.not_found')}</p>
       </section>
     );
@@ -146,7 +152,7 @@ export function MediaDetailPage({ mediaId }: { mediaId: string }) {
   const canFindDownload = hasLibrary || integrations.prowlarr;
   const interested = media.interestedUserIds.includes(me.user.id);
   const info = details.kind === 'ready' ? details.details : undefined;
-  const openInJellyfin = jellyfinLink(media, integrations.jellyfinUrl);
+  const openInJellyfin = jellyfinItemLink(media.jellyfinItemId, integrations.jellyfinUrl);
   // With a Jellyfin item, "Fix the link" replaces the app-only "Change match".
   const link = canFix(linkState.data) ? linkState.data : undefined;
 
@@ -167,7 +173,7 @@ export function MediaDetailPage({ mediaId }: { mediaId: string }) {
     <section className="page narrow media-detail">
       <PageHeader
         title={media.title}
-        onBack={back}
+        onBack={backToArea}
         backLabel={t('wl.title')}
         actions={<IconButton icon="edit" label={t('common.edit')} onClick={() => setEditing(true)} compact />}
       />
@@ -198,6 +204,10 @@ export function MediaDetailPage({ mediaId }: { mediaId: string }) {
           {info && info.tmdbVotes > 0 && <Rating rating={info.tmdbRating} votes={info.tmdbVotes} />}
         </div>
       </div>
+
+      {media.kind === 'show' && (
+        <ShowSection media={media} onFind={canFindDownload ? (choice) => setReleases({ choice }) : undefined} />
+      )}
 
       {details.kind === 'loading' && <Loading />}
       {details.kind === 'notMatched' && (
@@ -325,7 +335,7 @@ export function MediaDetailPage({ mediaId }: { mediaId: string }) {
                   </button>
                 )}
                 {canFindDownload && (
-                  <button type="button" className="button" onClick={() => setShowReleases(true)}>
+                  <button type="button" className="button" onClick={() => setReleases({})}>
                     <Icon name="search" size={18} /> {t('wl.releases')}
                   </button>
                 )}
@@ -342,23 +352,27 @@ export function MediaDetailPage({ mediaId }: { mediaId: string }) {
 
       <TitleFiles media={media} data={torrents.data} error={torrents.error} onRetry={() => void torrents.reload()} />
 
-      {info && !link && (
-        <p className="center">
+      <div className="detail-end">
+        {info && !link && (
           <button type="button" className="button" onClick={() => setMatching(true)}>
             {t('details.changeMatch')}
           </button>
-        </p>
-      )}
+        )}
+        <button type="button" className="button button-danger" onClick={() => void remove()}>
+          <Icon name="trash" size={18} /> {t('lib.delete')}
+        </button>
+      </div>
 
       {editing && <MediaEditor media={media} onClose={() => setEditing(false)} onSaved={items.reload} />}
-      {showReleases && (
+      {releases && (
         <ReleasesDialog
           media={media}
           seasons={info?.seasons}
+          initial={releases.choice}
           toolName={hasLibrary ? (media.kind === 'movie' ? 'Radarr' : 'Sonarr') : 'Prowlarr'}
           onGrabbed={() => void torrents.reload()}
           onClose={() => {
-            setShowReleases(false);
+            setReleases(undefined);
             // A search can add the title to Radarr/Sonarr.
             void items.reload();
           }}

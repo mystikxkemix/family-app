@@ -1,6 +1,6 @@
 // Library state of a title (issue #17): where it is across Jellyfin, Radarr
-// and Sonarr, as set by the server's library sync. The list shows a small
-// badge, the detail page a "Library" block with one line per tool.
+// and Sonarr, as set by the server's library sync. The library shows a badge
+// on the poster, the detail page a "Library" block with one line per tool.
 import { useI18n, type MessageKey } from '../../i18n';
 import { formatBytes, formatDate, formatRelative } from '../../lib/format';
 import type { Media, MediaLibrary } from '../../lib/types';
@@ -14,7 +14,7 @@ export function isDownloading(media: Media): boolean {
 }
 
 /** Download progress as a whole percent (0 to 100). */
-function percentOf(progress: number): number {
+export function percentOf(progress: number): number {
   return Math.max(0, Math.min(100, Math.round(progress * 100)));
 }
 
@@ -37,46 +37,30 @@ export function isInJellyfin(media: Media): boolean {
   return media.library ? media.library.state === 'inJellyfin' : Boolean(media.jellyfin?.available);
 }
 
-/** True when LibraryBadge shows something for this title. */
-export function hasLibraryBadge(media: Media): boolean {
-  if (isInJellyfin(media)) return true;
-  const state = media.library?.state;
-  return state === 'downloading' || state === 'downloadIssue' || state === 'downloaded';
-}
-
-/** Small badge of the watchlist list: ⬇︎ 42%, ⚠︎ or ✓. Nothing for the other states. */
-export function LibraryBadge({ media }: { media: Media }) {
+/** Where a title is, on its poster: ready, downloading, wanted or not downloaded. */
+export function WhereBadge({ media }: { media: Media }) {
   const { t } = useI18n();
   const library = media.library;
-  if (isInJellyfin(media)) {
-    return (
-      <span className="badge accent" data-testid="library-badge">
-        ✓ {t('wl.onJellyfin')}
-      </span>
-    );
-  }
-  if (!library) return null;
-  switch (library.state) {
+  const badge = (tone: string, text: string, title?: string) => (
+    <span className={`where ${tone}`} title={title} data-testid="library-badge">
+      {text}
+    </span>
+  );
+  if (isInJellyfin(media)) return badge('success', `✓ ${t('downloads.state.imported')}`);
+  switch (library?.state) {
     case 'downloading':
-      return (
-        <span className="badge accent" data-testid="library-badge">
-          ⬇︎ {library.download ? `${percentOf(library.download.progress)}%` : t('library.state.downloading')}
-        </span>
-      );
+      return badge('accent', `⬇︎ ${library.download ? `${percentOf(library.download.progress)}%` : t('library.state.downloading')}`);
     case 'downloadIssue':
-      return (
-        <span className="badge warning" title={library.download?.message} data-testid="library-badge">
-          ⚠︎ {t('library.issueShort')}
-        </span>
-      );
+      return badge('warning', `⚠︎ ${t('library.issueShort')}`, library.download?.message);
     case 'downloaded':
-      return (
-        <span className="badge success" data-testid="library-badge">
-          ✓ {t('library.state.downloaded')}
-        </span>
-      );
+      return badge('success', t('library.state.downloaded'));
+    case 'wanted':
+      return badge('', t('library.wantedShort'));
+    case undefined:
+      // Before the first library sync, the request is all we know.
+      return media.downloadRequestedAt ? badge('', t('library.wantedShort')) : null;
     default:
-      return null;
+      return badge('', t('library.state.none'));
   }
 }
 
@@ -169,14 +153,15 @@ function ToolLine({ library, kind, toolName }: { library?: MediaLibrary; kind: M
   );
 }
 
-export function DownloadProgress({ progress }: { progress: number }) {
+/** A progress bar: of a download, or of what `label` names. */
+export function DownloadProgress({ progress, label }: { progress: number; label?: string }) {
   const { t } = useI18n();
   const percent = percentOf(progress);
   return (
     <div
       className="progress"
       role="progressbar"
-      aria-label={t('library.state.downloading')}
+      aria-label={label ?? t('library.state.downloading')}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={percent}

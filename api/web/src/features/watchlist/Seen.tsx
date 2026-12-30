@@ -42,8 +42,8 @@ export function watchedFromJellyfin(media: Media): boolean {
   return media.status === 'watched' && media.statusSetBy === 'jellyfin';
 }
 
-/** Link to the title in Jellyfin, or undefined without an address or an item id. */
-export function jellyfinLink(media: Media, jellyfinUrl?: string): string | undefined {
-  if (!jellyfinUrl || !media.jellyfinItemId) return undefined;
-  return `${jellyfinUrl.replace(/\/+$/, '')}/web/#/details?id=${encodeURIComponent(media.jellyfinItemId)}`;
+/** Link to an item in Jellyfin, or undefined without an address or an item id. */
+export function jellyfinItemLink(itemId: string | undefined, jellyfinUrl?: string): string | undefined {
+  if (!jellyfinUrl || !itemId) return undefined;
+  return `${jellyfinUrl.replace(/\/+$/, '')}/web/#/details?id=${encodeURIComponent(itemId)}`;
 }

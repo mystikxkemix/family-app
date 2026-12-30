@@ -426,6 +426,10 @@ struct Media: Codable, Identifiable, Hashable, Sendable {
     var seen: [SeenBy]?
     /// The Jellyfin item of the title, when it is in our Jellyfin.
     var jellyfinItemId: String?
+    /// Shows only: the next episode to air (from TMDB).
+    var nextEpisode: NextEpisode?
+    /// Shows only: "returning", "ended" or "unknown".
+    var showStatus: String?
     let createdAt: Date
     var updatedAt: Date
 
@@ -434,6 +438,78 @@ struct Media: Codable, Identifiable, Hashable, Sendable {
 
     /// True when Jellyfin moved it to Watched (everyone interested saw it).
     var watchedFromJellyfin: Bool { status == .watched && statusSetBy == "jellyfin" }
+}
+
+/// The next episode of a show. `date` is a calendar day (YYYY-MM-DD).
+struct NextEpisode: Codable, Hashable, Sendable {
+    let date: String
+    let season: Int
+    let episode: Int
+    var name: String?
+}
+
+/// What to watch next of one movie or show (the caller's own progress).
+struct WatchNext: Codable, Identifiable, Hashable, Sendable {
+    let media: Media
+    var season: Int?
+    var episode: Int?
+    var episodeName: String?
+    /// From 0 to 1, nil when not started.
+    var progress: Double?
+    /// The exact episode or movie to open in Jellyfin.
+    let jellyfinItemId: String
+
+    var id: String { media.id }
+}
+
+/// Answer of GET tonight.
+struct Tonight: Codable, Sendable {
+    var `continue`: [WatchNext]
+    var nextEpisodes: [Media]
+    var ready: [Media]
+}
+
+enum EpisodeState: String, Codable, Sendable {
+    case ready, downloading, missing, notOut
+    /// A state added by a newer server.
+    case unknown
+
+    init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        self = EpisodeState(rawValue: raw) ?? .unknown
+    }
+}
+
+struct Episode: Codable, Identifiable, Sendable {
+    let season: Int
+    let episode: Int
+    var name: String?
+    /// Calendar day (YYYY-MM-DD).
+    var airDate: String?
+    let state: EpisodeState
+    /// Of the download, from 0 to 1.
+    var progress: Double?
+    var watched: Bool?
+    var jellyfinItemId: String?
+
+    var id: String { "\(season).\(episode)" }
+}
+
+struct SeasonSummary: Codable, Identifiable, Sendable {
+    let season: Int
+    let total: Int
+    let out: Int
+    let ready: Int
+
+    var id: Int { season }
+}
+
+/// Answer of GET watchlist/{id}/episodes.
+struct ShowEpisodes: Codable, Sendable {
+    var seasons: [SeasonSummary]
+    var season: Int
+    var episodes: [Episode]
+    var next: WatchNext?
 }
 
 /// A movie or a show found by Radarr or Sonarr.

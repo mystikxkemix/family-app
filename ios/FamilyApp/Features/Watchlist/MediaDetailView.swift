@@ -20,6 +20,10 @@ struct MediaDetailView: View {
     @State private var hasLoadedLink = false
     /// The link to fix, while the fix screen is open.
     @State private var fixing: TitleLink?
+    /// Shows only.
+    @State private var episodes = EpisodesModel()
+    /// The missing episode to find a download for.
+    @State private var finding: Episode?
 
     init(media: Media, onChange: @escaping () async -> Void) {
         _media = State(initialValue: media)
@@ -62,6 +66,7 @@ struct MediaDetailView: View {
                 }
             case .loaded(let details):
                 header(details)
+                nextEpisodeSection
                 aboutSection(details)
                 if !details.cast.isEmpty {
                     castSection(details.cast)
@@ -77,6 +82,13 @@ struct MediaDetailView: View {
                         .foregroundStyle(.secondary)
                     Button("Retry") { Task { await loadDetails() } }
                 }
+            }
+
+            if !hasDetails {
+                nextEpisodeSection
+            }
+            if media.kind == .show {
+                EpisodesSection(media: media, model: episodes, onFind: canFindDownload ? { finding = $0 } : nil)
             }
 
             ourListSection
@@ -98,6 +110,15 @@ struct MediaDetailView: View {
         .sheet(isPresented: $showingMatch) {
             MatchSearchSheet(kind: media.kind, initialQuery: media.title, canPick: { $0.tmdb != nil }, onPick: match)
         }
+        .navigationDestination(isPresented: Binding(get: { finding != nil }, set: { if !$0 { finding = nil } })) {
+            if let finding {
+                TitleReleasesView(media: media, seasonCount: seasonCount, season: finding.season, episode: finding.episode) {
+                    await loadRecord()
+                    await refreshLibrary()
+                    await loadEpisodes()
+                }
+            }
+        }
         .navigationDestination(item: $fixing) { link in
             FixLinkView(link: link) { fixed in
                 // The wrong title may be merged into the right one: show that one.
@@ -105,6 +126,7 @@ struct MediaDetailView: View {
                 await loadDetails()
                 await loadLink()
                 await loadRecord()
+                await loadEpisodes()
             }
         }
         .alert(
@@ -119,6 +141,7 @@ struct MediaDetailView: View {
             await loadRecord()
             await loadDetails()
             await loadLink()
+            await loadEpisodes()
         }
         .task {
             // The library state is refreshed live on open, so the download
@@ -126,11 +149,29 @@ struct MediaDetailView: View {
             async let library: Void = refreshLibrary()
             async let downloads: Void = loadRecord()
             async let jellyfinLink: Void = loadLink()
+            async let showEpisodes: Void = loadEpisodes()
             await loadDetails()
             await library
             await downloads
             await jellyfinLink
+            await showEpisodes
         }
+    }
+
+    // MARK: Episodes
+
+    @ViewBuilder
+    private var nextEpisodeSection: some View {
+        if media.kind == .show {
+            NextEpisodeSection(media: media, next: episodes.next)
+        }
+    }
+
+    private var canFindDownload: Bool { hasLibraryTool || (integrations?.prowlarr ?? false) }
+
+    private func loadEpisodes() async {
+        guard media.kind == .show else { return }
+        await episodes.load(mediaId: media.id, session: session)
     }
 
     // MARK: Jellyfin link

@@ -18,12 +18,23 @@ export function canSearchTitles(integrations: { tmdb: boolean; radarr: boolean; 
  * Radarr/Sonarr), picking a result fills the title, year, poster and ids.
  * Download and release search live on the details page.
  */
-export function MediaEditor({ media, onClose, onSaved }: { media?: Media; onClose: () => void; onSaved: () => Promise<void> }) {
+export function MediaEditor({
+  media,
+  initialTitle = '',
+  onClose,
+  onSaved,
+}: {
+  media?: Media;
+  /** A new title someone already typed: it is searched at once. */
+  initialTitle?: string;
+  onClose: () => void;
+  onSaved: () => Promise<void>;
+}) {
   const { t } = useI18n();
   const me = useMe();
   const { run } = useFeedback();
   const [kind, setKind] = useState<MediaKind>(media?.kind ?? 'movie');
-  const [title, setTitle] = useState(media?.title ?? '');
+  const [title, setTitle] = useState(media?.title ?? initialTitle);
   const [year, setYear] = useState(media?.year ? String(media.year) : '');
   const [note, setNote] = useState(media?.note ?? '');
   const [posterUrl, setPosterUrl] = useState(media?.posterUrl ?? '');
@@ -76,7 +87,7 @@ export function MediaEditor({ media, onClose, onSaved }: { media?: Media; onClos
       )}
       {!media && canSearchTitles(me.integrations, kind) && (
         <>
-          <MediaSearch kind={kind} onPick={choose} />
+          <MediaSearch kind={kind} initialQuery={initialTitle} autoSearch={initialTitle !== ''} onPick={choose} />
           <p className="field-hint">{t('wl.searchHint')}</p>
         </>
       )}

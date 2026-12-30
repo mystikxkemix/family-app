@@ -98,14 +98,24 @@ hard way:
 - `TabView` uses `.tabViewStyle(.sidebarAdaptable)`: tab bar on iPhone,
   sidebar/top bar on iPad.
 - Regular width: Lists = `NavigationSplitView` (lists | items, the counts
-  reload through `ListDetailView.onChange`); Watchlist = poster grid with a
-  long-press menu (status, interest, delete); other screens use
+  reload through `ListDetailView.onChange`); Watchlist > Library = poster grid
+  with a long-press menu (status, interest, delete); other screens use
   `readableContentWidth()` (`Core/Layout.swift`: centered ~720 pt column via
   content margins, so list backgrounds still fill the screen).
 - Keyboard: ⌘N on each "new" button, ⌘R on `WideRefreshButton` (regular width
   only).
 - Install on the iPad like a phone: `ios/Scripts/install.sh <profile> <iPad id>`
   (the iPad must be registered in the team's devices).
+
+## Watchlist screens
+
+- `WatchlistView` holds the three tabs (Tonight, Library, Downloads) and the
+  shared data; `TonightView`, `MediaLibraryView`, `DownloadsView` show them. A
+  server without `/tonight` (404) gets no Tonight tab.
+- Present a sheet from inside the `.searchable` view: from outside, it does not
+  open while the search is active.
+- An app error alert closes an open sheet, so a search that starts by itself in
+  a sheet must fail silently.
 
 ## App icon and splash
 

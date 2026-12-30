@@ -18,6 +18,7 @@ export function ReleasesDialog({
   media,
   seasons,
   toolName,
+  initial,
   onGrabbed,
   onClose,
 }: {
@@ -26,6 +27,8 @@ export function ReleasesDialog({
   seasons?: number;
   /** The tool that searches, for its error message. */
   toolName: string;
+  /** The season and episode to search at once. */
+  initial?: EpisodeChoice;
   onGrabbed: () => void;
   onClose: () => void;
 }) {
@@ -33,8 +36,8 @@ export function ReleasesDialog({
   const { showError, showInfo } = useFeedback();
   const errorText = useErrorText();
   const isShow = media.kind === 'show';
-  const [season, setSeason] = useState('1');
-  const [episode, setEpisode] = useState('');
+  const [season, setSeason] = useState(String(initial?.season ?? 1));
+  const [episode, setEpisode] = useState(initial?.episode ? String(initial.episode) : '');
   const [releases, setReleases] = useState<MediaRelease[]>();
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState<unknown>();
@@ -72,9 +75,10 @@ export function ReleasesDialog({
     setSearching(false);
   };
 
-  // A movie has nothing to choose: search at once. A show waits for the season.
+  // A movie has nothing to choose: search at once. A show waits for the season,
+  // unless the dialog opens on an episode.
   useEffect(() => {
-    if (!isShow) void search();
+    if (!isShow || initial) void search();
     // Closing the dialog stops the search.
     return () => running.current?.abort();
   }, []);
@@ -115,7 +119,7 @@ export function ReleasesDialog({
                   reset();
                 }}
               >
-                {Array.from({ length: seasons }, (_, index) => (
+                {Array.from({ length: Math.max(seasons, Number(season)) }, (_, index) => (
                   <option key={index} value={index + 1}>
                     {index + 1}
                   </option>

@@ -150,10 +150,14 @@ func (p *Indexers) SearchReleases(ctx context.Context, term, kind string) ([]Med
 
 // Episode is one episode of a Sonarr series.
 type Episode struct {
-	ID            int `json:"id"`
-	SeasonNumber  int `json:"seasonNumber"`
-	EpisodeNumber int `json:"episodeNumber"`
-	EpisodeFileID int `json:"episodeFileId"`
+	ID            int    `json:"id"`
+	SeasonNumber  int    `json:"seasonNumber"`
+	EpisodeNumber int    `json:"episodeNumber"`
+	EpisodeFileID int    `json:"episodeFileId"`
+	Title         string `json:"title"`
+	// AirDate is the calendar day (YYYY-MM-DD), "" when not announced.
+	AirDate string `json:"airDate"`
+	HasFile bool   `json:"hasFile"`
 }
 
 // Episodes returns the episodes of a series.
