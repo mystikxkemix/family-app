@@ -617,6 +617,31 @@ final class FamilyAppUITests: XCTestCase {
             app.buttons["auth.submit"].tap()
         }
         XCTAssertTrue(tab("Lists").waitForExistence(timeout: 15), "login failed")
+        dismissSavePasswordAlert()
+    }
+
+    /// iOS can still offer to save the password a moment after the login, even
+    /// without AutoFill hints. The alert covers the app and swallows the next
+    /// tap: close it, then wait until the app can be tapped again. The button is
+    /// in the language of the simulator, not of the app.
+    private func dismissSavePasswordAlert() {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let labels = NSPredicate(format: "label IN %@", ["Not Now", "Plus tard"])
+        let deadline = Date().addingTimeInterval(6)
+        while Date() < deadline {
+            for owner in [springboard, app] {
+                let button = owner.buttons.matching(labels).firstMatch
+                if button.exists {
+                    button.tap()
+                    XCTAssertTrue(button.waitForNonExistence(timeout: 5), "the save password alert did not close")
+                    break
+                }
+            }
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        let hittable = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "isHittable == true"), object: tab("Lists"))
+        XCTAssertEqual(XCTWaiter.wait(for: [hittable], timeout: 10), .completed, "something covers the app after the login")
     }
 
     /// Opens a list by name and adds items, then goes back to the lists.
