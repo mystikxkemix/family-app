@@ -8,11 +8,13 @@ struct TitleReleasesView: View {
     let seasonCount: Int?
     /// Called after a release was sent, so the title page reloads.
     let onGrabbed: () async -> Void
+    /// The episode asked for: its search starts at once.
+    private let searchesAtOnce: Bool
 
     @Environment(AppSession.self) private var session
-    @State private var season = 1
+    @State private var season: Int
     /// Empty for the whole season.
-    @State private var episode = ""
+    @State private var episode: String
     /// The search to run. A new value starts it.
     @State private var request: SearchRequest?
     /// The search the list shows the results of.
@@ -25,6 +27,15 @@ struct TitleReleasesView: View {
     @State private var grabbedMessage: String?
     @State private var isExpired = false
     @State private var isGrabbing = false
+
+    init(media: Media, seasonCount: Int?, season: Int? = nil, episode: Int? = nil, onGrabbed: @escaping () async -> Void) {
+        self.media = media
+        self.seasonCount = seasonCount
+        self.onGrabbed = onGrabbed
+        searchesAtOnce = season != nil
+        _season = State(initialValue: season ?? 1)
+        _episode = State(initialValue: episode.map(String.init) ?? "")
+    }
 
     private struct SearchRequest: Equatable {
         var season: Int?
@@ -101,7 +112,7 @@ struct TitleReleasesView: View {
         .task(id: request) {
             if let request {
                 await load(request)
-            } else if media.kind == .movie {
+            } else if media.kind == .movie || searchesAtOnce {
                 search()
             }
         }
@@ -109,7 +120,7 @@ struct TitleReleasesView: View {
 
     private var seasonSection: some View {
         Section {
-            if let seasonCount, seasonCount > 0 {
+            if let seasonCount, seasonCount >= season, season > 0 {
                 Picker("Season", selection: $season) {
                     ForEach(1...seasonCount, id: \.self) { number in
                         Text(number, format: .number).tag(number)

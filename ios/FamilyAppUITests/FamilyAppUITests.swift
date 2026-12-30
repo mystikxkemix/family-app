@@ -41,6 +41,7 @@ final class FamilyAppUITests: XCTestCase {
         checkLists()
         checkWatchlist()
         try checkJellyfin()
+        try checkShow()
         checkPlaces()
         checkEvents()
         checkGifts()
@@ -306,6 +307,14 @@ final class FamilyAppUITests: XCTestCase {
 
     private func checkWatchlist() {
         tab("Watchlist").tap()
+        // Tonight opens first, empty at this point: it offers the library.
+        XCTAssertTrue(watchTab("Tonight").waitForExistence(timeout: 10), "no Tonight tab")
+        XCTAssertTrue(watchTab("Tonight").isSelected, "Tonight is not the first screen")
+        let openLibrary = app.buttons["tonight.openLibrary"]
+        XCTAssertTrue(openLibrary.waitForExistence(timeout: 10), "no friendly text on an empty Tonight")
+        snapshot("02-tonight-empty")
+        openLibrary.tap()
+        XCTAssertTrue(watchTab("Library").isSelected, "the button did not open the library")
         app.buttons["toolbar.add"].tap()
         type("Arrival", into: app.textFields["editor.name"])
         app.buttons["editor.save"].tap()
@@ -313,16 +322,19 @@ final class FamilyAppUITests: XCTestCase {
         XCTAssertTrue(movie.waitForExistence(timeout: 10))
 
         // Nothing was sent to a download tool in the test API.
-        app.buttons["watchlist.downloads"].tap()
+        watchTab("Downloads").tap()
         let noDownloads = app.descendants(matching: .any).matching(identifier: "downloads.empty").firstMatch
         XCTAssertTrue(noDownloads.waitForExistence(timeout: 10), "no empty state in Downloads")
         snapshot("05-downloads-empty")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        // "Choose a film for us" is on Tonight.
+        watchTab("Tonight").tap()
 
         app.buttons["watchlist.pick"].tap()
         XCTAssertTrue(app.alerts.staticTexts["Arrival"].waitForExistence(timeout: 5), "pick for us did not pick")
         snapshot("03-watchlist-pick")
         app.alerts.buttons["Cancel"].tap()
+        watchTab("Library").tap()
 
         // Rows have swipe actions; the iPad poster grid has the same actions
         // in its long-press menu.
@@ -349,6 +361,92 @@ final class FamilyAppUITests: XCTestCase {
         XCTAssertTrue(app.buttons["details.edit"].waitForExistence(timeout: 5), "details page not opened")
         snapshot("08-details")
         app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        checkLibrarySearch()
+    }
+
+    /// The search ignores accents and case, and offers to add what it cannot
+    /// find.
+    private func checkLibrarySearch() {
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 5), "no search field in the library")
+        search.tap()
+        search.typeText("ARRÍV")
+        XCTAssertTrue(app.staticTexts["Arrival"].waitForExistence(timeout: 5), "search did not ignore accents and case")
+        snapshot("06-library-search")
+
+        search.typeText("zz")
+        let add = app.buttons["library.searchToAdd"]
+        XCTAssertTrue(add.waitForExistence(timeout: 5), "no offer to add an unknown title")
+        snapshot("06-library-no-match")
+        add.tap()
+        let name = app.textFields["editor.name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5), "the add form did not open")
+        XCTAssertEqual(name.value as? String, "ARRÍVzz", "the title is not filled with the search")
+        app.navigationBars.buttons["Cancel"].tap()
+
+        search.tap()
+        search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 7))
+        // Close the search, else it takes the keyboard back after another screen.
+        // The iPad has no such button: its keyboard does not hide the tabs.
+        let close = app.buttons.matching(NSPredicate(format: "label IN %@", ["Close", "Cancel"])).firstMatch
+        if close.waitForExistence(timeout: 2) { close.tap() }
+        XCTAssertTrue(app.staticTexts["Arrival"].waitForExistence(timeout: 5), "library not back after the search")
+    }
+
+    /// A show half watched in Jellyfin: Tonight offers to go on, and its page
+    /// lists the episodes (from the fake Sonarr and Jellyfin).
+    private func checkShow() throws {
+        let token = try apiCall("POST", "auth/login", ["username": settings.adminUsername, "password": "password-1"])["token"] as? String
+        _ = try apiCall(
+            "POST", "watchlist",
+            ["kind": "show", "title": "Severance", "year": 2022, "externalIds": ["tmdb": 95396]], token: token)
+        _ = try apiCall("POST", "admin/jellyfin/sync", [:], token: token, allowConflict: true)
+        _ = try apiCall("POST", "admin/library/sync", [:], token: token, allowConflict: true)
+        // The server may be busy with its own sync: wait for the link.
+        var linked = false
+        for _ in 1...20 where !linked {
+            let tonight = try apiCall("GET", "tonight", nil, token: token)
+            linked = !((tonight["continue"] as? [Any])?.isEmpty ?? true)
+            if !linked { Thread.sleep(forTimeInterval: 1) }
+        }
+        XCTAssertTrue(linked, "Severance is not in Continue watching")
+
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        tab("Watchlist").tap()
+        watchTab("Tonight").tap()
+        let watch = app.buttons["tonight.watch"]
+        XCTAssertTrue(watch.waitForExistence(timeout: 15), "no Continue watching entry")
+        XCTAssertTrue(element(labelContaining: "S1 E2 · Half Loop").exists, "no episode under Continue watching")
+        XCTAssertTrue(app.buttons["tonight.ready"].firstMatch.exists, "nothing ready to watch")
+        snapshot("10-tonight")
+
+        app.staticTexts["Severance"].firstMatch.tap()
+        let watchNext = app.buttons["details.watchNext"]
+        XCTAssertTrue(watchNext.waitForExistence(timeout: 15), "no Watch button on the show page")
+        XCTAssertEqual(watchNext.label, "Watch S1 E2")
+        snapshot("10-show")
+        let missing = app.descendants(matching: .any).matching(identifier: "episodes.row.1.3").firstMatch
+        for _ in 1...4 where !missing.isHittable { app.swipeUp() }
+        for number in 1...4 {
+            let row = app.descendants(matching: .any).matching(identifier: "episodes.row.1.\(number)").firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 5), "episode \(number) not listed")
+        }
+        XCTAssertTrue(element(labelContaining: "Not downloaded").exists, "no missing episode")
+        XCTAssertTrue(element(labelContaining: "Not out yet").exists, "no episode to come")
+        snapshot("10-show-episodes")
+
+        // A missing episode opens the download search.
+        missing.tap()
+        XCTAssertTrue(app.navigationBars["Releases"].waitForExistence(timeout: 10), "no download search for a missing episode")
+        // The fake Sonarr has no release search: the app may say so.
+        let alertButton = app.alerts.buttons["OK"]
+        if alertButton.waitForExistence(timeout: 5) { alertButton.tap() }
+        snapshot("10-show-releases")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        watchTab("Library").tap()
     }
 
     /// The test API reads a fake Jellyfin (Scripts/fake-jellyfin.conf) with
@@ -626,6 +724,11 @@ final class FamilyAppUITests: XCTestCase {
 
     /// A main screen, by its title: a tab bar button on iPhone, a top bar
     /// button (portrait) or a sidebar cell (landscape) on iPad.
+    /// A part of the movies area: Tonight, Library or Downloads.
+    private func watchTab(_ title: String) -> XCUIElement {
+        app.segmentedControls["watch.tabs"].buttons[title]
+    }
+
     private func tab(_ title: String) -> XCUIElement {
         let types = [XCUIElement.ElementType.button.rawValue, XCUIElement.ElementType.cell.rawValue]
         let predicate = NSPredicate(format: "label == %@ AND elementType IN %@", title, types)

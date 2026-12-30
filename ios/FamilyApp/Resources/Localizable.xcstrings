@@ -2262,7 +2262,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Médiathèque"
+            "value": "Bibliothèque"
           }
         }
       }
@@ -3213,16 +3213,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Choisir un autre"
-          }
-        }
-      }
-    },
-    "Pick for us": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choisir pour nous"
           }
         }
       }
@@ -5203,6 +5193,292 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vos fichiers vidéo ne sont pas modifiés."
+          }
+        }
+      }
+    },
+    "%lld ready · %lld out": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld prêts · %2$lld sortis"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld ready · %2$lld out"
+          }
+        }
+      }
+    },
+    "A download has a problem": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un téléchargement a un problème"
+          }
+        }
+      }
+    },
+    "Add a film or a show to your library.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajoutez un film ou une série à votre bibliothèque."
+          }
+        }
+      }
+    },
+    "Choose a film for us": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir un film pour nous"
+          }
+        }
+      }
+    },
+    "Continue watching": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reprendre"
+          }
+        }
+      }
+    },
+    "Downloads in progress: %lld": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Téléchargements en cours : %lld"
+          }
+        }
+      }
+    },
+    "Episodes": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Épisodes"
+          }
+        }
+      }
+    },
+    "Finished": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminée"
+          }
+        }
+      }
+    },
+    "Next episode": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prochain épisode"
+          }
+        }
+      }
+    },
+    "Next episodes": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prochains épisodes"
+          }
+        }
+      }
+    },
+    "Next: %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prochain : %@"
+          }
+        }
+      }
+    },
+    "No date yet": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore de date"
+          }
+        }
+      }
+    },
+    "No title found": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun titre trouvé"
+          }
+        }
+      }
+    },
+    "Not downloaded": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas téléchargé"
+          }
+        }
+      }
+    },
+    "Not out yet": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore sorti"
+          }
+        }
+      }
+    },
+    "Nothing for tonight yet": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien pour ce soir"
+          }
+        }
+      }
+    },
+    "Open the library": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir la bibliothèque"
+          }
+        }
+      }
+    },
+    "Ready to watch": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prêt à regarder"
+          }
+        }
+      }
+    },
+    "Search and add it": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le chercher et l’ajouter"
+          }
+        }
+      }
+    },
+    "Section": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rubrique"
+          }
+        }
+      }
+    },
+    "TV shows": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Séries"
+          }
+        }
+      }
+    },
+    "Tonight": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce soir"
+          }
+        }
+      }
+    },
+    "Wanted": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demandé"
+          }
+        }
+      }
+    },
+    "Watch": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regarder"
+          }
+        }
+      }
+    },
+    "Watch %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regarder %@"
+          }
+        }
+      }
+    },
+    "Specials": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hors-série"
+          }
+        }
+      }
+    },
+    "“%@” is not in your library.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %@ » n’est pas dans votre bibliothèque."
+          }
+        }
+      }
+    },
+    "Nothing is downloaded and ready. Your list is in the library.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien n’est téléchargé et prêt. Votre liste est dans la bibliothèque."
           }
         }
       }

@@ -502,3 +502,7 @@ rotation is empty), `dueDate` (`YYYY-MM-DD`), `lastDoneAt/By`, `version`.
   returns the half-watched episode, and nothing for a show never started unless
   `seriesId` is given.
 - Caches in memory: progress 1 minute per account, TMDB seasons 1 day.
+- UI: the area has three tabs, Tonight, Library and Downloads. Web:
+  `WatchlistPage` with `Tonight`, `LibraryTab`, `DownloadsPage` (own address
+  `/watchlist/downloads`), `Episodes` on a show's page. iOS: same split, see
+  `ios.md`. Status, interest and delete are on the title page.

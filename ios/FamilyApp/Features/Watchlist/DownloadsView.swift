@@ -45,8 +45,6 @@ struct DownloadsView: View {
             }
         }
         .readableContentWidth()
-        .navigationTitle("Downloads")
-        .navigationBarTitleDisplayMode(.inline)
         .overlay { stateOverlay }
         .toolbar {
             WideRefreshButton { await load() }
