@@ -2,6 +2,7 @@ package store
 
 import (
 	"encoding/json"
+	"slices"
 	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
@@ -22,6 +23,27 @@ type Household struct {
 	// "show:tvdb:<id>") whose watchlist title was deleted: the library sync
 	// never imports them again.
 	ArrIgnoredItems []string `bson:"arrIgnoredItems,omitempty" json:"-"`
+	// Timezone is the IANA name that says when a day starts for the household
+	// (chores). Empty in old documents: read it with TimezoneName.
+	Timezone string `bson:"timezone,omitempty" json:"timezone"`
+}
+
+// DefaultTimezone is the time zone of a household that never chose one.
+const DefaultTimezone = "Europe/Paris"
+
+// TimezoneName returns the time zone of the household, never empty.
+func (h Household) TimezoneName() string {
+	if h.Timezone == "" {
+		return DefaultTimezone
+	}
+	return h.Timezone
+}
+
+// MarshalJSON writes the default time zone for households that have none.
+func (h Household) MarshalJSON() ([]byte, error) {
+	type plain Household
+	h.Timezone = h.TimezoneName()
+	return json.Marshal(plain(h))
 }
 
 // User is an account. Every user belongs to exactly one household.
@@ -616,4 +638,86 @@ type Meal struct {
 	UpdatedAt time.Time      `bson:"updatedAt" json:"updatedAt"`
 	// RecipeName is filled when reading, never stored.
 	RecipeName string `bson:"-" json:"recipeName,omitempty"`
+}
+
+// Units of a chore frequency.
+const (
+	ChoreUnitDay   = "day"
+	ChoreUnitWeek  = "week"
+	ChoreUnitMonth = "month"
+)
+
+// ChoreEvery is how often a chore comes back.
+type ChoreEvery struct {
+	Unit  string `bson:"unit" json:"unit"`
+	Count int    `bson:"count" json:"count"`
+	// Weekday (1 = Monday ... 7 = Sunday) is set for weeks only.
+	Weekday int `bson:"weekday,omitempty" json:"weekday,omitempty"`
+	// MonthDay (1-31) is set for months only. A shorter month uses its last
+	// day; the wanted day stays here.
+	MonthDay int `bson:"monthDay,omitempty" json:"monthDay,omitempty"`
+}
+
+// Chore is a recurring household chore whose turn rotates between members.
+type Chore struct {
+	ID          bson.ObjectID `bson:"_id" json:"id"`
+	HouseholdID bson.ObjectID `bson:"householdId" json:"-"`
+	Name        string        `bson:"name" json:"name"`
+	Emoji       string        `bson:"emoji" json:"emoji"`
+	Every       ChoreEvery    `bson:"every" json:"every"`
+	// Rotation is the order of the turns. It is empty only when every member
+	// of it left the household.
+	Rotation []bson.ObjectID `bson:"rotation" json:"rotation"`
+	// AssigneeID is whose turn it is (nil when the rotation is empty).
+	AssigneeID *bson.ObjectID `bson:"assigneeId" json:"assigneeId"`
+	// DueDate is a calendar day, "YYYY-MM-DD", in the household time zone.
+	DueDate    string         `bson:"dueDate" json:"dueDate"`
+	LastDoneAt *time.Time     `bson:"lastDoneAt,omitempty" json:"lastDoneAt,omitempty"`
+	LastDoneBy *bson.ObjectID `bson:"lastDoneBy,omitempty" json:"lastDoneBy,omitempty"`
+	// Version grows at every change. Writes are made only if it did not move,
+	// and clients send it back with "done" and "skip".
+	Version   int64         `bson:"version" json:"version"`
+	CreatedBy bson.ObjectID `bson:"createdBy" json:"createdBy"`
+	CreatedAt time.Time     `bson:"createdAt" json:"createdAt"`
+	UpdatedAt time.Time     `bson:"updatedAt" json:"updatedAt"`
+}
+
+// PassTurn gives the turn to the member after the current one.
+func (c *Chore) PassTurn() {
+	if len(c.Rotation) == 0 {
+		c.AssigneeID = nil
+		return
+	}
+	next := 0
+	if c.AssigneeID != nil {
+		next = (slices.Index(c.Rotation, *c.AssigneeID) + 1) % len(c.Rotation)
+	}
+	id := c.Rotation[next]
+	c.AssigneeID = &id
+}
+
+// SetRotation replaces the rotation and keeps a valid turn: the same person
+// when still there, else the first person after them (in the old order) who
+// stays, else the first of the new order.
+func (c *Chore) SetRotation(rotation []bson.ObjectID) {
+	old, current := c.Rotation, c.AssigneeID
+	c.Rotation = rotation
+	if len(rotation) == 0 {
+		c.AssigneeID = nil
+		return
+	}
+	next := rotation[0]
+	if current != nil {
+		if slices.Contains(rotation, *current) {
+			return
+		}
+		position := slices.Index(old, *current)
+		for step := 1; position >= 0 && step < len(old); step++ {
+			if candidate := old[(position+step)%len(old)]; slices.Contains(rotation, candidate) {
+				next = candidate
+				break
+			}
+		}
+	}
+	c.AssigneeID = &next
 }

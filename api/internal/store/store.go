@@ -52,6 +52,8 @@ type Store struct {
 	// projects and tasks hold the household projects and their tasks.
 	projects *mongo.Collection
 	tasks    *mongo.Collection
+	// chores are the recurring household chores (chores.go).
+	chores *mongo.Collection
 	// viewings is what each person watched in Jellyfin (history sync).
 	viewings *mongo.Collection
 	// library is what the household's Jellyfin has.
@@ -96,6 +98,7 @@ func Open(ctx context.Context, uri, database string) (*Store, error) {
 		dismissedSuggestions: db.Collection("dismissed_suggestions"),
 		projects:             db.Collection("projects"),
 		tasks:                db.Collection("tasks"),
+		chores:               db.Collection("chores"),
 	}
 	if err := s.ensureIndexes(ctx); err != nil {
 		_ = client.Disconnect(context.Background())
@@ -188,6 +191,11 @@ func (s *Store) ensureIndexes(ctx context.Context) error {
 			{Keys: bson.D{{Key: "householdId", Value: 1}, {Key: "projectId", Value: 1}, {Key: "createdAt", Value: 1}}},
 			// DeleteUser pulls a removed member from every task.
 			{Keys: bson.D{{Key: "assigneeIds", Value: 1}}},
+		},
+		s.chores: {
+			{Keys: bson.D{{Key: "householdId", Value: 1}, {Key: "dueDate", Value: 1}}},
+			// DeleteUser takes a removed member out of every rotation.
+			{Keys: bson.D{{Key: "rotation", Value: 1}}},
 		},
 		s.viewings: {
 			{Keys: bson.D{{Key: "householdId", Value: 1}, {Key: "userId", Value: 1}, {Key: "jellyfinItemId", Value: 1}}, Options: unique()},

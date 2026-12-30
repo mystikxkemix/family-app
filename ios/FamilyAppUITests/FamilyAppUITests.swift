@@ -133,6 +133,64 @@ final class FamilyAppUITests: XCTestCase {
         snapshot("58-move-target-list")
     }
 
+    /// Creates a weekly chore for two people, presses Done, and checks the
+    /// next turn and date. Named to run after the two tests above
+    /// (alphabetical order).
+    func testWeeklyChore() throws {
+        continueAfterFailure = false
+        settings = try UITestSettings.load()
+        app.launchArguments = ["-uiTesting", "-uiTestReset", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        loginAllowingChangedPassword()
+
+        // A second member, so that the turn can pass to someone else.
+        let login = try apiCall("POST", "auth/login", ["username": settings.adminUsername, "password": "password-1"])
+        let token = try XCTUnwrap(login["token"] as? String)
+        let invite = try apiCall("POST", "household/invites", [:], token: token)
+        _ = try apiCall(
+            "POST", "auth/register",
+            ["username": "chores", "password": "password-2", "displayName": "Robin", "inviteCode": try XCTUnwrap(invite["code"] as? String)],
+            allowConflict: true
+        )
+        relaunchKeepingSession()
+
+        // A weekly chore on today's weekday (the default): due at once.
+        openMore("more.chores")
+        app.buttons["toolbar.add"].tap()
+        type("Water plants", into: app.textFields["chore.name"])
+        app.buttons["chore.save"].tap()
+        let done = app.buttons["chore.done.Water plants"]
+        XCTAssertTrue(done.waitForExistence(timeout: 10), "the new chore is not due")
+        let subtitle = app.staticTexts["chore.subtitle.Water plants"]
+        wait(for: subtitle, labelContaining: "Today")
+        snapshot("70-chore-due")
+
+        done.tap()
+        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: done)
+        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 10), .completed, "the chore is still due")
+
+        // The turn passed to the second person, one week later.
+        let answer = try apiCall("GET", "chores", nil, token: token)
+        let chores = try XCTUnwrap(answer["chores"] as? [[String: Any]])
+        let chore = try XCTUnwrap(chores.first { $0["name"] as? String == "Water plants" })
+        let rotation = try XCTUnwrap(chore["rotation"] as? [String])
+        XCTAssertEqual(chore["assigneeId"] as? String, rotation[1], "the turn did not pass")
+        let me = try apiCall("GET", "me", nil, token: token)
+        let members = try XCTUnwrap(me["members"] as? [[String: Any]])
+        let next = try XCTUnwrap(members.first { $0["id"] as? String == rotation[1] }?["displayName"] as? String)
+
+        let days = DateFormatter()
+        days.locale = Locale(identifier: "en_US_POSIX")
+        days.dateFormat = "yyyy-MM-dd"
+        let today = try XCTUnwrap(days.date(from: try XCTUnwrap(answer["today"] as? String)))
+        let inOneWeek = try XCTUnwrap(Calendar(identifier: .gregorian).date(byAdding: .day, value: 7, to: today))
+        XCTAssertEqual(chore["dueDate"] as? String, days.string(from: inOneWeek), "next date is not one week later")
+        days.dateFormat = "MMM d"
+        wait(for: subtitle, labelContaining: "\(next)’s turn")
+        wait(for: subtitle, labelContaining: days.string(from: inOneWeek))
+        snapshot("71-chore-done")
+    }
+
     // MARK: Steps
 
     private func firstAdminLogin() {

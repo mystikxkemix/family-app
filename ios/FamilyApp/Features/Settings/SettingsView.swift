@@ -74,10 +74,34 @@ struct SettingsView: View {
                     }
                 }
             }
+            if let timezone = session.me?.household.timezone {
+                timeZonePicker(current: timezone)
+            }
             ForEach(session.me?.members ?? []) { member in
                 Label(member.displayName, systemImage: member.id == session.me?.user.id ? "person.fill" : "person")
             }
         }
+    }
+
+    /// The zone decides which day is "today" for the chores.
+    private func timeZonePicker(current: String) -> some View {
+        let known = TimeZone.knownTimeZoneIdentifiers
+        let zones = known.contains(current) ? known : [current] + known
+        let selection = Binding(get: { current }, set: { zone in
+            Task {
+                await session.run { api in
+                    let _: Household = try await api.patch("household", ["timezone": .string(zone)])
+                }
+                await session.refreshMe()
+            }
+        })
+        return Picker("Time zone", selection: selection) {
+            ForEach(zones, id: \.self) { zone in
+                Text(verbatim: zone).tag(zone)
+            }
+        }
+        .pickerStyle(.navigationLink)
+        .accessibilityIdentifier("settings.timeZone")
     }
 
     private var inviteSection: some View {

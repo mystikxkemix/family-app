@@ -3,7 +3,7 @@
 // X-Requested-With header, which the API requires for cookie-authenticated
 // calls (a cross-site form cannot set it, so this blocks CSRF).
 
-import type { BulkItemsResult, HistoryEntry, JellyfinMember, ListItem, Meal, MealSlot, MediaKind, Recipe, SharedList, Suggestion } from './types';
+import type { BulkItemsResult, HistoryEntry, JellyfinMember, ListItem, Meal, MealSlot, MediaKind, Recipe, SharedList, Suggestion, Chore, ChoreEvery, ChoresResponse } from './types';
 
 /** An error answered by the API, with its stable code (see err.* texts). */
 export class ApiError extends Error {
@@ -99,6 +99,27 @@ export const listsApi = {
   /** Moves an item to the end of another list. */
   moveItem: (listId: string, itemId: string, targetListId: string) =>
     api.post<ListItem>(`lists/${listId}/items/${itemId}/move`, { listId: targetListId }),
+};
+
+// --- Chores -------------------------------------------------------------------
+
+export interface ChoreBody {
+  name: string;
+  emoji: string;
+  every: ChoreEvery;
+  rotation: string[];
+  dueDate: string;
+}
+
+export const choresApi = {
+  list: () => api.get<ChoresResponse>('chores'),
+  create: (body: ChoreBody) => api.post<Chore>('chores', body),
+  update: (id: string, body: Partial<ChoreBody>) => api.patch<Chore>(`chores/${id}`, body),
+  remove: (id: string) => api.delete(`chores/${id}`),
+  /** `version` is the one of the chore on screen: 409 "stale_chore" when it changed. */
+  done: (id: string, version: number) => api.post<Chore>(`chores/${id}/done`, { version }),
+  skip: (id: string, version: number) => api.post<Chore>(`chores/${id}/skip`, { version }),
+  assign: (id: string, userId: string) => api.post<Chore>(`chores/${id}/assign`, { userId }),
 };
 
 // --- Meals --------------------------------------------------------------------

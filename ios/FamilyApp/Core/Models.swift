@@ -23,6 +23,9 @@ struct User: Codable, Identifiable, Hashable, Sendable {
 struct Household: Codable, Hashable, Sendable {
     let id: String
     var name: String
+    /// IANA time zone: it decides which day "today" is for the chores.
+    /// Optional: older servers do not send it.
+    var timezone: String?
     let createdAt: Date
 }
 
@@ -923,4 +926,53 @@ struct BulkItemsRequest: Encodable, Sendable {
 struct BulkItemsResult: Codable, Sendable {
     let added: [ListItem]
     let skipped: [String]
+}
+
+// MARK: - Chores
+
+enum ChoreUnit: String, Codable, CaseIterable, Identifiable, Sendable {
+    case day, week, month
+
+    var id: String { rawValue }
+
+    /// The longest interval the API accepts.
+    var maxCount: Int {
+        switch self {
+        case .day: 365
+        case .week: 52
+        case .month: 24
+        }
+    }
+}
+
+struct ChoreEvery: Codable, Hashable, Sendable {
+    var unit: ChoreUnit
+    var count: Int
+    /// 1 = Monday ... 7 = Sunday (week only).
+    var weekday: Int?
+    /// 1...31 (month only). Short months use their last day.
+    var monthDay: Int?
+}
+
+struct Chore: Codable, Identifiable, Hashable, Sendable {
+    let id: String
+    var name: String
+    var emoji: String
+    var every: ChoreEvery
+    /// Member ids, in turn order.
+    var rotation: [String]
+    /// Whose turn it is. Nil when the rotation is empty.
+    var assigneeId: String?
+    /// A calendar day, "YYYY-MM-DD".
+    var dueDate: String
+    var lastDoneAt: Date?
+    var lastDoneBy: String?
+    /// Sent back with done and skip: a stale value is refused.
+    var version: Int
+}
+
+/// The answer of GET chores. `today` is the day in the household time zone.
+struct ChoresResponse: Codable, Sendable {
+    var today: String
+    var chores: [Chore]
 }

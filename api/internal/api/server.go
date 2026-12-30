@@ -92,7 +92,8 @@ type Server struct {
 	loginLimiter *auth.Limiter
 	// accountLimiter limits login attempts per username, whatever the IP.
 	accountLimiter *auth.Limiter
-	// now is the clock of the login locks (loginguard.go); tests replace it.
+	// now is the clock of the login locks (loginguard.go) and of the chores
+	// (chores.go); tests replace it.
 	now func() time.Time
 }
 
@@ -265,6 +266,15 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/v1/meals", s.authed(s.listMeals))
 	mux.HandleFunc("PUT /api/v1/meals/{date}/{slot}", s.authed(s.setMeal))
 	mux.HandleFunc("DELETE /api/v1/meals/{date}/{slot}", s.authed(s.deleteMeal))
+
+	// Chores with rotating turns.
+	mux.HandleFunc("GET /api/v1/chores", s.authed(s.listChores))
+	mux.HandleFunc("POST /api/v1/chores", s.authed(s.createChore))
+	mux.HandleFunc("PATCH /api/v1/chores/{choreId}", s.authed(s.updateChore))
+	mux.HandleFunc("DELETE /api/v1/chores/{choreId}", s.authed(s.deleteChore))
+	mux.HandleFunc("POST /api/v1/chores/{choreId}/done", s.authed(s.doneChore))
+	mux.HandleFunc("POST /api/v1/chores/{choreId}/skip", s.authed(s.skipChore))
+	mux.HandleFunc("POST /api/v1/chores/{choreId}/assign", s.authed(s.assignChore))
 
 	// Events.
 	mux.HandleFunc("GET /api/v1/events", s.authed(s.listEvents))

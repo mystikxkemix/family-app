@@ -452,6 +452,21 @@ func (s *Server) changePassword(w http.ResponseWriter, r *http.Request, caller p
 
 type updateHouseholdRequest struct {
 	Name *string `json:"name"`
+	// Timezone is an IANA name, e.g. "Europe/Paris".
+	Timezone *string `json:"timezone"`
+}
+
+// loadTimezone loads an IANA time zone. "" and "Local" are refused: they would
+// mean the zone of the server. The zone data is embedded (time/tzdata).
+func loadTimezone(name string) (*time.Location, error) {
+	if name == "" || name == "Local" {
+		return nil, badRequest("timezone must be an IANA time zone name")
+	}
+	zone, err := time.LoadLocation(name)
+	if err != nil {
+		return nil, badRequest("timezone must be an IANA time zone name")
+	}
+	return zone, nil
 }
 
 func (s *Server) updateHousehold(w http.ResponseWriter, r *http.Request, caller principal) error {
@@ -459,14 +474,24 @@ func (s *Server) updateHousehold(w http.ResponseWriter, r *http.Request, caller 
 	if err := decodeJSON(r, &request); err != nil {
 		return err
 	}
-	if request.Name == nil {
+	set := bson.M{}
+	if request.Name != nil {
+		name, err := cleanText("name", *request.Name, true, 40)
+		if err != nil {
+			return err
+		}
+		set["name"] = name
+	}
+	if request.Timezone != nil {
+		if _, err := loadTimezone(*request.Timezone); err != nil {
+			return err
+		}
+		set["timezone"] = *request.Timezone
+	}
+	if len(set) == 0 {
 		return badRequest("nothing to update")
 	}
-	name, err := cleanText("name", *request.Name, true, 40)
-	if err != nil {
-		return err
-	}
-	household, err := s.store.RenameHousehold(r.Context(), caller.HouseholdID, name)
+	household, err := s.store.UpdateHousehold(r.Context(), caller.HouseholdID, set)
 	if err != nil {
 		return err
 	}
