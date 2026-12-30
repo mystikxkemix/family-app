@@ -42,9 +42,10 @@ docker run -d --name "${prefix}-jellyfin" --network "${prefix}" \
 until docker exec "${prefix}-mongo" mongosh --quiet --eval 'db.runCommand({ ping: 1 }).ok' >/dev/null 2>&1; do sleep 1; done
 docker build -q -t family-api:uitest ../api >/dev/null
 admin_password="uitest-$(openssl rand -hex 6)"
-# The API settings file: only Jellyfin (the fake one).
+# The API settings file: Jellyfin and Radarr (both faked by the same container).
 cat > "${work}/api-settings.json" <<JSON
-{ "jellyfin": { "url": "http://${prefix}-jellyfin:8096", "apiKey": "uitest-key" } }
+{ "jellyfin": { "url": "http://${prefix}-jellyfin:8096", "apiKey": "uitest-key" },
+  "radarr": { "url": "http://${prefix}-jellyfin:8096", "apiKey": "uitest-key" } }
 JSON
 chmod 644 "${work}/api-settings.json"
 docker run -d --name "${prefix}-api" --network "${prefix}" -p "${port}:8080" \

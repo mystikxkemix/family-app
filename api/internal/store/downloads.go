@@ -83,6 +83,13 @@ func (s *Store) DeleteDownload(ctx context.Context, householdID, id bson.ObjectI
 	return deleteOne(ctx, s.downloads, scoped(householdID, id))
 }
 
+// MoveDownloads links the downloads of a title to another one.
+func (s *Store) MoveDownloads(ctx context.Context, householdID, from, to bson.ObjectID) error {
+	_, err := s.downloads.UpdateMany(ctx, bson.M{"householdId": householdID, "mediaId": from},
+		bson.M{"$set": bson.M{"mediaId": to}})
+	return err
+}
+
 // UnlinkDownloads keeps the downloads of a deleted title, without the link.
 func (s *Store) UnlinkDownloads(ctx context.Context, householdID, mediaID bson.ObjectID) error {
 	_, err := s.downloads.UpdateMany(ctx, bson.M{"householdId": householdID, "mediaId": mediaID},

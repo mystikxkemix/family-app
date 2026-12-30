@@ -186,22 +186,13 @@ func (s *Server) searchMediaReleases(w http.ResponseWriter, r *http.Request, cal
 	job := s.searches.join(key, func(ctx context.Context) ([]arr.MediaRelease, error) {
 		return s.findReleases(ctx, household, title, request)
 	})
-	wait := time.NewTimer(searchWait)
-	defer wait.Stop()
-	select {
-	case <-job.done:
-	case <-wait.C:
-		writeJSON(w, http.StatusAccepted, map[string]bool{"searching": true})
-		return nil
-	case <-r.Context().Done():
-		// The client left: the search goes on, its result stays for later.
+	if !s.searches.wait(w, r, key, job, map[string]bool{"searching": true}) {
 		return nil
 	}
-	s.searches.forget(key, job)
 	if job.err != nil {
 		return arrError(job.err)
 	}
-	writeJSON(w, http.StatusOK, job.releases)
+	writeJSON(w, http.StatusOK, job.value)
 	return nil
 }
 
