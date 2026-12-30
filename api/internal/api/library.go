@@ -3,7 +3,9 @@ package api
 import (
 	"context"
 	"fmt"
+	"maps"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -18,6 +20,7 @@ import (
 // The library sync (issue #17) tells, for each movie and show of the
 // watchlist, where it is: in Jellyfin, downloading, wanted by Radarr/Sonarr...
 // It only reads Radarr and Sonarr: it never adds or changes a title there.
+// (An admin can remove one with its files: removal.go.)
 //
 // One loop runs it:
 //   - every librarySyncInterval, a full sync: Radarr/Sonarr titles and queues,
@@ -75,6 +78,47 @@ type toolData struct {
 type libraryCache struct {
 	mu    sync.Mutex
 	tools map[string]*toolData
+	// removals counts the titles removed, removed tells when each one was:
+	// a read that started before must not bring it back.
+	removals int
+	removed  map[removedTitle]int
+}
+
+type removedTitle struct {
+	tool string
+	id   int
+}
+
+// mark is taken before a read, to give to keeps after it.
+func (c *libraryCache) mark() int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.removals
+}
+
+// forget drops a removed title and its downloads at once.
+func (c *libraryCache) forget(tool string, titleID int) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.removals++
+	if c.removed == nil {
+		c.removed = map[removedTitle]int{}
+	}
+	c.removed[removedTitle{tool, titleID}] = c.removals
+	data := c.tools[tool]
+	if data == nil {
+		return
+	}
+	data.titles = slices.DeleteFunc(slices.Clone(data.titles), func(title arr.LibraryTitle) bool { return title.ID == titleID })
+	queue := maps.Clone(data.queue)
+	delete(queue, titleID)
+	data.queue = queue
+}
+
+// keeps is false for a title removed since the mark. The caller holds mu
+// (inside update).
+func (c *libraryCache) keeps(tool string, titleID, mark int) bool {
+	return c.removed[removedTitle{tool, titleID}] <= mark
 }
 
 // get returns a copy of a tool's data (the slices are never changed in place).
@@ -149,6 +193,7 @@ func errorText(err error) string {
 
 // readTitles reads a tool's titles into the cache.
 func (s *Server) readTitles(ctx context.Context, tool string, library *arr.Library) error {
+	mark := s.library.mark()
 	titles, err := library.Titles(ctx)
 	now := store.Now()
 	s.library.update(tool, func(data *toolData) {
@@ -156,6 +201,7 @@ func (s *Server) readTitles(ctx context.Context, tool string, library *arr.Libra
 			data.err, data.errAt = errorText(err), now
 			return
 		}
+		titles = slices.DeleteFunc(titles, func(title arr.LibraryTitle) bool { return !s.library.keeps(tool, title.ID, mark) })
 		data.loaded, data.titles, data.titlesAt, data.err = true, titles, now, ""
 	})
 	return err
@@ -164,6 +210,7 @@ func (s *Server) readTitles(ctx context.Context, tool string, library *arr.Libra
 // readQueue reads a tool's queue into the cache. It returns the title ids
 // that left the queue since the last read.
 func (s *Server) readQueue(ctx context.Context, tool string, library *arr.Library) ([]int, error) {
+	mark := s.library.mark()
 	items, err := library.Queue(ctx)
 	now := store.Now()
 	var finished []int
@@ -174,6 +221,9 @@ func (s *Server) readQueue(ctx context.Context, tool string, library *arr.Librar
 		}
 		queue := make(map[int][]arr.QueueItem, len(items))
 		for _, item := range items {
+			if !s.library.keeps(tool, item.TitleID, mark) {
+				continue
+			}
 			queue[item.TitleID] = append(queue[item.TitleID], item)
 		}
 		for titleID := range data.queue {
@@ -391,6 +441,9 @@ func newArrIndex(titles []arr.LibraryTitle) titleIndex[arr.LibraryTitle] {
 // "to watch", to the households linked to Jellyfin (the households that use
 // the media server). Titles the household deleted are skipped.
 func (s *Server) importArrTitles(ctx context.Context) (int, error) {
+	// The lock comes first: a title being removed is not in the cache after it.
+	s.jellyfinMu.Lock()
+	defer s.jellyfinMu.Unlock()
 	var titles []arr.LibraryTitle
 	for _, tool := range []string{toolRadarr, toolSonarr} {
 		if data := s.library.get(tool); data.loaded {
@@ -400,8 +453,6 @@ func (s *Server) importArrTitles(ctx context.Context) (int, error) {
 	if len(titles) == 0 {
 		return 0, nil
 	}
-	s.jellyfinMu.Lock()
-	defer s.jellyfinMu.Unlock()
 	households, err := s.store.JellyfinHouseholds(ctx)
 	if err != nil {
 		return 0, err
@@ -467,6 +518,8 @@ func importedArrMedia(householdID bson.ObjectID, title arr.LibraryTitle, now tim
 // updateLibraryStates computes and stores the library state of every movie and
 // show. It returns how many titles got a state and how many are downloading.
 func (s *Server) updateLibraryStates(ctx context.Context) (int, int, error) {
+	s.libraryStateMu.Lock()
+	defer s.libraryStateMu.Unlock()
 	media, err := s.store.LibraryMedia(ctx)
 	if err != nil {
 		return 0, 0, err
@@ -643,6 +696,16 @@ func (s *Server) refreshLibrary(w http.ResponseWriter, r *http.Request, caller p
 		}
 		s.triggerLibrary()
 	}
+	// The title and the cache are read again under the lock: it may have just
+	// been removed with its files.
+	s.libraryStateMu.Lock()
+	defer s.libraryStateMu.Unlock()
+	current, err := s.store.MediaByID(ctx, caller.HouseholdID, media.ID)
+	if err != nil {
+		return err
+	}
+	current.TV, current.NextEpisode, current.ShowStatus = media.TV, media.NextEpisode, media.ShowStatus
+	media = current
 	data = s.library.get(tool)
 	match := newArrIndex(data.titles).find(*media)
 	var queue []arr.QueueItem

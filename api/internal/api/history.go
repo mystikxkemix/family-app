@@ -123,7 +123,7 @@ func (s *Server) syncHouseholdHistory(ctx context.Context, client *jellyfin.Clie
 		items, ok := libraries[account]
 		if !ok {
 			var err error
-			if items, err = client.Library(ctx, account); err != nil {
+			if items, err = s.jellyfinLibrary(ctx, client, account); err != nil {
 				return err
 			}
 			libraries[account] = items

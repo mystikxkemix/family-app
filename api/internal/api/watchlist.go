@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -211,27 +212,34 @@ func (s *Server) deleteMedia(w http.ResponseWriter, r *http.Request, caller prin
 	if err != nil {
 		return err
 	}
-	if err := s.store.DeleteMedia(r.Context(), caller.HouseholdID, mediaID); err != nil {
+	if err := s.removeFromList(r.Context(), caller.HouseholdID, media); err != nil {
+		return err
+	}
+	noContent(w)
+	return nil
+}
+
+// removeFromList deletes a watchlist title for good: the syncs do not import
+// it again.
+func (s *Server) removeFromList(ctx context.Context, householdID bson.ObjectID, media *store.Media) error {
+	if err := s.store.DeleteMedia(ctx, householdID, media.ID); err != nil {
 		return err
 	}
 	s.downloadsMu.Lock()
-	err = s.store.UnlinkDownloads(r.Context(), caller.HouseholdID, mediaID)
+	err := s.store.UnlinkDownloads(ctx, householdID, media.ID)
 	s.downloadsMu.Unlock()
 	if err != nil {
 		return err
 	}
 	if media.Jellyfin != nil && media.Jellyfin.ItemID != "" {
 		// Deleted on purpose: the Jellyfin sync must not import it again.
-		if err := s.store.IgnoreJellyfinItem(r.Context(), caller.HouseholdID, media.Jellyfin.ItemID); err != nil {
+		if err := s.store.IgnoreJellyfinItem(ctx, householdID, media.Jellyfin.ItemID); err != nil {
 			return err
 		}
 	}
 	if key := arrKey(media.Kind, media.ExternalIDs); key != "" {
 		// Same for the library sync, when the title is in Radarr/Sonarr.
-		if err := s.store.IgnoreArrItem(r.Context(), caller.HouseholdID, key); err != nil {
-			return err
-		}
+		return s.store.IgnoreArrItem(ctx, householdID, key)
 	}
-	noContent(w)
 	return nil
 }

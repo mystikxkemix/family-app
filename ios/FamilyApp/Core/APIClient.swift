@@ -115,12 +115,17 @@ struct APIClient: Sendable {
 
     // MARK: Requests
 
+    static let defaultTimeout: TimeInterval = 20
+
     func get<Response: Decodable & Sendable>(_ path: String, query: [URLQueryItem] = []) async throws -> Response {
         try await send("GET", path, query: query, body: nil)
     }
 
-    func post<Response: Decodable & Sendable>(_ path: String, _ body: JSONBody? = nil) async throws -> Response {
-        try await send("POST", path, body: body)
+    /// Give a longer `timeout` (seconds) for work the server does before it answers.
+    func post<Response: Decodable & Sendable>(
+        _ path: String, _ body: JSONBody? = nil, timeout: TimeInterval = defaultTimeout
+    ) async throws -> Response {
+        try await send("POST", path, body: body, timeout: timeout)
     }
 
     func patch<Response: Decodable & Sendable>(_ path: String, _ body: JSONBody) async throws -> Response {
@@ -151,19 +156,21 @@ struct APIClient: Sendable {
     }
 
     private func send<Response: Decodable & Sendable>(
-        _ method: String, _ path: String, query: [URLQueryItem] = [], body: JSONBody?
+        _ method: String, _ path: String, query: [URLQueryItem] = [], body: JSONBody?,
+        timeout: TimeInterval = defaultTimeout
     ) async throws -> Response {
         let data: Data? = try body.map { try Self.encoder.encode($0) }
-        return try await send(method, path, query: query, data: data)
+        return try await send(method, path, query: query, data: data, timeout: timeout)
     }
 
     private func send<Response: Decodable & Sendable>(
-        _ method: String, _ path: String, query: [URLQueryItem] = [], data body: Data?
+        _ method: String, _ path: String, query: [URLQueryItem] = [], data body: Data?,
+        timeout: TimeInterval = defaultTimeout
     ) async throws -> Response {
         var url = baseURL.appending(path: "api/v1/" + path)
         if !query.isEmpty { url.append(queryItems: query) }
 
-        var request = URLRequest(url: url, timeoutInterval: 20)
+        var request = URLRequest(url: url, timeoutInterval: timeout)
         request.httpMethod = method
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         if let token {

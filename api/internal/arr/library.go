@@ -112,6 +112,7 @@ type QueueItem struct {
 
 // queueRecord holds the fields read from GET /queue.
 type queueRecord struct {
+	ID                    int     `json:"id"`
 	MovieID               int     `json:"movieId"`
 	SeriesID              int     `json:"seriesId"`
 	EpisodeID             int     `json:"episodeId"`

@@ -174,6 +174,12 @@ func (s *Store) Library(ctx context.Context, householdID bson.ObjectID) ([]Libra
 		options.Find().SetSort(bson.D{{Key: "addedAt", Value: -1}, {Key: "_id", Value: 1}}))
 }
 
+// DeleteLibraryItems drops Jellyfin items from the library of every household.
+func (s *Store) DeleteLibraryItems(ctx context.Context, itemIDs []string) error {
+	_, err := s.library.DeleteMany(ctx, bson.M{"jellyfinItemId": bson.M{"$in": itemIDs}})
+	return err
+}
+
 // --- Identification ------------------------------------------------------------------
 
 // RelabelJellyfinItem gives the new title, year and ids of a Jellyfin item to

@@ -17,6 +17,7 @@ import { jellyfinItemLink, SeenLine, watchedFromJellyfin } from './Seen';
 import { backToArea } from './area';
 import { ShowSection } from './Episodes';
 import { ReleasesDialog } from './ReleasesDialog';
+import { RemoveDialog } from './RemoveDialog';
 import { TitleFiles } from './TitleFiles';
 import { canFix, FixLinkDialog, LinkNotice } from './FixLink';
 
@@ -47,6 +48,9 @@ export function MediaDetailPage({ mediaId }: { mediaId: string }) {
   const [details, setDetails] = useState<DetailsState>({ kind: 'loading' });
   const [editing, setEditing] = useState(false);
   const [matching, setMatching] = useState(false);
+  const [removing, setRemoving] = useState(false);
+  /** Bumped when the files are deleted, to read the episodes again. */
+  const [filesVersion, setFilesVersion] = useState(0);
   /** The open torrent search, for one episode or for the whole title. */
   const [releases, setReleases] = useState<{ choice?: EpisodeChoice }>();
   const [refreshError, setRefreshError] = useState<unknown>();
@@ -126,11 +130,6 @@ export function MediaDetailPage({ mediaId }: { mediaId: string }) {
       await items.reload();
     });
 
-  const remove = async () => {
-    if (!media || !window.confirm(t('lib.deleteConfirm', { title: media.title }))) return;
-    if (await run(() => api.delete(`watchlist/${mediaId}`))) backToArea();
-  };
-
   if (items.loading) return <Loading />;
   if (!media) {
     return (
@@ -167,6 +166,17 @@ export function MediaDetailPage({ mediaId }: { mediaId: string }) {
     void items.reload();
     void linkState.reload();
     void loadDetails();
+  };
+
+  /** The files are gone, the title stays in the list: read what changed. */
+  const filesDeleted = (updated: Media) => {
+    setRemoving(false);
+    replaceMedia(updated);
+    setRefreshError(undefined);
+    setFilesVersion((version) => version + 1);
+    void torrents.reload();
+    void linkState.reload();
+    showInfo(t('remove.deleted'));
   };
 
   return (
@@ -206,7 +216,7 @@ export function MediaDetailPage({ mediaId }: { mediaId: string }) {
       </div>
 
       {media.kind === 'show' && (
-        <ShowSection media={media} onFind={canFindDownload ? (choice) => setReleases({ choice }) : undefined} />
+        <ShowSection key={filesVersion} media={media} onFind={canFindDownload ? (choice) => setReleases({ choice }) : undefined} />
       )}
 
       {details.kind === 'loading' && <Loading />}
@@ -358,11 +368,12 @@ export function MediaDetailPage({ mediaId }: { mediaId: string }) {
             {t('details.changeMatch')}
           </button>
         )}
-        <button type="button" className="button button-danger" onClick={() => void remove()}>
+        <button type="button" className="button button-danger" onClick={() => setRemoving(true)} data-testid="remove-title">
           <Icon name="trash" size={18} /> {t('lib.delete')}
         </button>
       </div>
 
+      {removing && <RemoveDialog media={media} onClose={() => setRemoving(false)} onRemoved={backToArea} onKept={filesDeleted} />}
       {editing && <MediaEditor media={media} onClose={() => setEditing(false)} onSaved={items.reload} />}
       {releases && (
         <ReleasesDialog

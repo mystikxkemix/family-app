@@ -840,6 +840,48 @@
     left: 22px;
   }
 
+  /* Remove dialog: Cancel on the left, and a long title on up to three lines. */
+  .modal-remove .sheet-bar.read-only {
+    grid-template-columns: 1fr minmax(0, 2.4fr) 1fr;
+    gap: 8px;
+  }
+
+  .modal-remove .sheet-bar.read-only .sheet-cancel {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: start;
+    font-weight: 400;
+  }
+
+  .modal-remove .sheet-bar h2 {
+    display: -webkit-box;
+    max-width: none;
+    /* Margin, not padding: a padding would show the line after the clamp. */
+    margin: 10px 0 4px;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+
+  .modal-body > .remove-dialog {
+    gap: 0;
+    padding: 0;
+  }
+
+  .remove-dialog > * {
+    padding: 11px 16px;
+  }
+
+  .remove-dialog > * + * {
+    border-top: 0.5px solid var(--separator);
+  }
+
+  .modal-body .remove-dialog .toggle {
+    align-items: center;
+  }
+
   /* Footer: the Cancel / Save buttons are in the bar; extra actions are rows. */
   .modal-footer {
     flex-direction: column;

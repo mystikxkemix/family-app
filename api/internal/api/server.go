@@ -88,6 +88,11 @@ type Server struct {
 	// jellyfinMu is held by the Jellyfin sync, the Radarr/Sonarr import and a
 	// fix: they must not see each other's half-done changes.
 	jellyfinMu sync.Mutex
+	// libraryStateMu is held while library states are computed and stored.
+	libraryStateMu sync.Mutex
+	// Removal of titles with their files (removal.go).
+	removalMu sync.Mutex
+	removed   removedItems
 	// refreshLimiter limits the live library refresh per user.
 	refreshLimiter *auth.Limiter
 
@@ -255,6 +260,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/v1/watchlist", s.authed(s.createMedia))
 	mux.HandleFunc("PATCH /api/v1/watchlist/{mediaId}", s.authed(s.updateMedia))
 	mux.HandleFunc("DELETE /api/v1/watchlist/{mediaId}", s.authed(s.deleteMedia))
+	mux.HandleFunc("GET /api/v1/watchlist/{mediaId}/files/removal", s.adminOnly(s.previewRemoval))
+	mux.HandleFunc("POST /api/v1/watchlist/{mediaId}/files/delete", s.adminOnly(s.removeFiles))
 	mux.HandleFunc("GET /api/v1/tonight", s.authed(s.tonight))
 	mux.HandleFunc("GET /api/v1/watchlist/{mediaId}/episodes", s.authed(s.listEpisodes))
 	mux.HandleFunc("POST /api/v1/watchlist/{mediaId}/download", s.authed(s.downloadMedia))
@@ -460,6 +467,11 @@ type statusRecorder struct {
 func (r *statusRecorder) WriteHeader(status int) {
 	r.status = status
 	r.ResponseWriter.WriteHeader(status)
+}
+
+// Unwrap lets http.ResponseController reach the connection (write deadline).
+func (r *statusRecorder) Unwrap() http.ResponseWriter {
+	return r.ResponseWriter
 }
 
 func (s *Server) logRequests(next http.Handler) http.Handler {

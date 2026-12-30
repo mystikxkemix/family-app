@@ -255,6 +255,32 @@ export interface MediaLibrary {
   checkedAt: string;
 }
 
+/** What deleting the video files of a title would do (admins only). */
+export interface RemovalPreview {
+  tool: LibraryTool;
+  title: string;
+  year?: number;
+  files: number;
+  /** Bytes. */
+  size: number;
+  /** File names (movies only). */
+  names: string[];
+  /** Shows only, in season order; `season` is null when unknown. */
+  seasons: { season: number | null; files: number; size: number }[];
+  /** Running downloads, cancelled with the files. */
+  downloads: number;
+  /** The tool keeps deleted files in its recycle bin. */
+  recycleBin: boolean;
+  /** Sent back to delete exactly what was shown. */
+  token: string;
+}
+
+export interface RemovalResult {
+  removedFromList: boolean;
+  /** The updated title, when it stays in the list. */
+  media?: Media;
+}
+
 /** A download in progress (all episodes added up for a show). */
 export interface LibraryDownload {
   /** 0 to 1. */

@@ -1,4 +1,4 @@
-// Identification: the only part of the package that changes Jellyfin. It gives
+// Identification: the only part of the package that changes an item. It gives
 // an item another identity (title, ids, images). It never deletes, moves or
 // renames an item or a file.
 

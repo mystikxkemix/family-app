@@ -3,7 +3,7 @@
 // X-Requested-With header, which the API requires for cookie-authenticated
 // calls (a cross-site form cannot set it, so this blocks CSRF).
 
-import type { BulkItemsResult, HistoryEntry, JellyfinMember, ListItem, Meal, MealSlot, MediaKind, Recipe, SharedList, Suggestion, Chore, ChoreEvery, ShowEpisodes, Tonight, ChoresResponse, MediaDownload, MediaRelease, TitleDownloads, TitleLink, ExternalIds } from './types';
+import type { BulkItemsResult, HistoryEntry, JellyfinMember, ListItem, Meal, MealSlot, MediaKind, Recipe, SharedList, Suggestion, Chore, ChoreEvery, ShowEpisodes, Tonight, ChoresResponse, MediaDownload, MediaRelease, TitleDownloads, TitleLink, ExternalIds, RemovalPreview, RemovalResult } from './types';
 
 /** An error answered by the API, with its stable code (see err.* texts). */
 export class ApiError extends Error {
@@ -117,6 +117,16 @@ export const listsApi = {
   /** Moves an item to the end of another list. */
   moveItem: (listId: string, itemId: string, targetListId: string) =>
     api.post<ListItem>(`lists/${listId}/items/${itemId}/move`, { listId: targetListId }),
+};
+
+// --- Removing a title ---------------------------------------------------------
+
+export const removalApi = {
+  preview: (mediaId: string) => api.get<RemovalPreview>(`watchlist/${mediaId}/files/removal`),
+  deleteFiles: (mediaId: string, token: string, removeFromList: boolean) =>
+    api.post<RemovalResult>(`watchlist/${mediaId}/files/delete`, { token, removeFromList }),
+  /** Removes the title from our list only. */
+  removeFromList: (mediaId: string) => api.delete(`watchlist/${mediaId}`),
 };
 
 // --- Downloads ----------------------------------------------------------------

@@ -451,8 +451,41 @@ final class FamilyAppUITests: XCTestCase {
         if alertButton.waitForExistence(timeout: 5) { alertButton.tap() }
         snapshot("10-show-releases")
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        checkRemoveTitle()
         watchTab("Library").tap()
+    }
+
+    /// From the show page: the remove sheet with the files of the fake Sonarr.
+    /// The fake keeps them, so deleting fails; the title then leaves the list
+    /// only.
+    private func checkRemoveTitle() {
+        let remove = app.buttons["remove-title"]
+        for _ in 1...6 where !remove.isHittable { app.swipeUp() }
+        XCTAssertTrue(remove.waitForExistence(timeout: 5), "no remove button on the title page")
+        remove.tap()
+        let files = app.switches["remove-files"]
+        XCTAssertTrue(files.waitForExistence(timeout: 10), "no preview of the files")
+        let confirm = app.buttons["remove-confirm"]
+        XCTAssertEqual(confirm.label, "Remove from our list")
+        snapshot("11-remove-preview")
+
+        // The row is one element: the switch itself is inside.
+        files.switches.firstMatch.tap()
+        XCTAssertEqual(confirm.label, "Delete 2 files and remove")
+        snapshot("11-remove-files")
+        XCUIDevice.shared.appearance = .dark
+        // The new appearance takes a moment to be drawn.
+        Thread.sleep(forTimeInterval: 1)
+        snapshot("11-remove-files-dark")
+        XCUIDevice.shared.appearance = .light
+
+        confirm.tap()
+        XCTAssertTrue(element(containing: "were not deleted").waitForExistence(timeout: 30), "no error for files left")
+        snapshot("11-remove-failed")
+        files.switches.firstMatch.tap()
+        confirm.tap()
+        XCTAssertTrue(app.buttons["tonight.watch"].waitForNonExistence(timeout: 15), "the show is still on Tonight")
+        snapshot("11-removed")
     }
 
     /// The test API reads a fake Jellyfin (Scripts/fake-jellyfin.conf) with
