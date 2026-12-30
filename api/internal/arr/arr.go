@@ -12,6 +12,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strings"
 	"time"
 
@@ -28,6 +29,8 @@ type client struct {
 	baseURL string
 	apiKey  string
 	http    *http.Client
+	// slow is for the calls that ask every indexer (interactive search).
+	slow *http.Client
 }
 
 func newClient(name string, cfg config.ArrConfig) *client {
@@ -37,11 +40,21 @@ func newClient(name string, cfg config.ArrConfig) *client {
 		apiKey:  cfg.APIKey,
 		// A Prowlarr search asks every indexer, so it can take a while.
 		http: &http.Client{Timeout: 60 * time.Second},
+		slow: &http.Client{Timeout: ReleaseTimeout},
 	}
 }
 
 // do sends a request and decodes the JSON answer into out (when not nil).
 func (c *client) do(ctx context.Context, method, path string, query url.Values, body, out any) error {
+	return c.send(ctx, c.http, method, path, query, body, out)
+}
+
+// doSlow is do with the longer timeout of an interactive search.
+func (c *client) doSlow(ctx context.Context, path string, query url.Values, out any) error {
+	return c.send(ctx, c.slow, http.MethodGet, path, query, nil, out)
+}
+
+func (c *client) send(ctx context.Context, httpClient *http.Client, method, path string, query url.Values, body, out any) error {
 	target := c.baseURL + path
 	if len(query) > 0 {
 		target += "?" + query.Encode()
@@ -64,9 +77,10 @@ func (c *client) do(ctx context.Context, method, path string, query url.Values, 
 		request.Header.Set("Content-Type", "application/json")
 	}
 
-	response, err := c.http.Do(request)
+	response, err := httpClient.Do(request)
 	if err != nil {
-		return fmt.Errorf("%w: %s is not reachable: %v", ErrUpstream, c.name, err)
+		// The error text holds the address of the call: links are removed.
+		return fmt.Errorf("%w: %s is not reachable: %s", ErrUpstream, c.name, Scrub(err.Error()))
 	}
 	defer response.Body.Close()
 	data, err := io.ReadAll(io.LimitReader(response.Body, 20<<20))
@@ -74,7 +88,8 @@ func (c *client) do(ctx context.Context, method, path string, query url.Values, 
 		return fmt.Errorf("%w: read %s answer: %v", ErrUpstream, c.name, err)
 	}
 	if response.StatusCode >= 300 {
-		return fmt.Errorf("%w: %s answered %d: %s", ErrUpstream, c.name, response.StatusCode, upstreamMessage(data))
+		return &statusError{code: response.StatusCode,
+			text: fmt.Sprintf("%s: %s answered %d: %s", ErrUpstream, c.name, response.StatusCode, Scrub(upstreamMessage(data)))}
 	}
 	if out == nil {
 		return nil
@@ -83,6 +98,29 @@ func (c *client) do(ctx context.Context, method, path string, query url.Values, 
 		return fmt.Errorf("%w: unexpected %s answer: %v", ErrUpstream, c.name, err)
 	}
 	return nil
+}
+
+// statusError is an error answer of a tool, with its HTTP status.
+type statusError struct {
+	code int
+	text string
+}
+
+func (e *statusError) Error() string { return e.text }
+
+func (e *statusError) Unwrap() error { return ErrUpstream }
+
+var (
+	linkPattern = regexp.MustCompile(`(?i)\b(?:[a-z][a-z0-9+.-]*://|magnet:)[^\s"']*`)
+	// A server path may hold spaces, so everything after it is removed too.
+	pathPattern = regexp.MustCompile(`(^|[\s"'(=:\[])(?:/[^/\s]+/|[A-Za-z]:\\).*`)
+)
+
+// Scrub removes links (they can hold secret keys) and server paths from a text
+// that comes from a tool.
+func Scrub(text string) string {
+	text = linkPattern.ReplaceAllString(text, "[link]")
+	return pathPattern.ReplaceAllString(text, "${1}[path]")
 }
 
 // upstreamMessage extracts a short reason from an *arr error body. Radarr and

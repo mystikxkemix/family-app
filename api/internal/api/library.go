@@ -334,6 +334,9 @@ func (s *Server) syncLibrary(ctx context.Context) (*librarySyncResult, bool) {
 		failures = append(failures, "states: "+err.Error())
 	}
 
+	// Last: the titles imported above can be linked to their downloads.
+	failures = append(failures, s.syncDownloads(ctx)...)
+
 	if len(failures) > 0 {
 		result.OK = false
 		result.Message = strings.Join(failures, "; ")

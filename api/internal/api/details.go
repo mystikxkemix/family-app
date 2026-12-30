@@ -183,6 +183,7 @@ func (s *Server) triggerMatch() {
 
 // Close stops the background work (TMDB matching, Jellyfin sync).
 func (s *Server) Close() {
+	s.searches.close()
 	if s.matchStop != nil {
 		close(s.matchStop)
 		<-s.matchDone

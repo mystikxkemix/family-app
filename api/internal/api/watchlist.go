@@ -213,6 +213,12 @@ func (s *Server) deleteMedia(w http.ResponseWriter, r *http.Request, caller prin
 	if err := s.store.DeleteMedia(r.Context(), caller.HouseholdID, mediaID); err != nil {
 		return err
 	}
+	s.downloadsMu.Lock()
+	err = s.store.UnlinkDownloads(r.Context(), caller.HouseholdID, mediaID)
+	s.downloadsMu.Unlock()
+	if err != nil {
+		return err
+	}
 	if media.Jellyfin != nil && media.Jellyfin.ItemID != "" {
 		// Deleted on purpose: the Jellyfin sync must not import it again.
 		if err := s.store.IgnoreJellyfinItem(r.Context(), caller.HouseholdID, media.Jellyfin.ItemID); err != nil {

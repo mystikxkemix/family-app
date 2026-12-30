@@ -1127,6 +1127,16 @@
         }
       }
     },
+    "Choose the title": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir le titre"
+          }
+        }
+      }
+    },
     "Choose your password": {
       "localizations": {
         "fr": {
@@ -1447,6 +1457,16 @@
         }
       }
     },
+    "Downloads": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Téléchargements"
+          }
+        }
+      }
+    },
     "Edit": {
       "localizations": {
         "fr": {
@@ -1597,6 +1617,26 @@
         }
       }
     },
+    "Episode %lld": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Épisode %lld"
+          }
+        }
+      }
+    },
+    "Episode (empty for the whole season)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Épisode (vide pour toute la saison)"
+          }
+        }
+      }
+    },
     "Events": {
       "localizations": {
         "fr": {
@@ -1643,6 +1683,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Extra ce mois-ci"
+          }
+        }
+      }
+    },
+    "Failed": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Échec"
+          }
+        }
+      }
+    },
+    "File": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fichier"
+          }
+        }
+      }
+    },
+    "Find a download": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chercher un téléchargement"
           }
         }
       }
@@ -2307,6 +2377,16 @@
         }
       }
     },
+    "No downloads yet": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun téléchargement"
+          }
+        }
+      }
+    },
     "No gifts here": {
       "localizations": {
         "fr": {
@@ -2383,6 +2463,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aucune recette"
+          }
+        }
+      }
+    },
+    "No release found": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune version trouvée"
           }
         }
       }
@@ -2747,6 +2837,16 @@
         }
       }
     },
+    "Other files": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autres fichiers"
+          }
+        }
+      }
+    },
     "Our list": {
       "localizations": {
         "fr": {
@@ -2783,6 +2883,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mot de passe"
+          }
+        }
+      }
+    },
+    "Past downloads": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anciens téléchargements"
           }
         }
       }
@@ -2927,6 +3037,16 @@
         }
       }
     },
+    "Ready": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prêt"
+          }
+        }
+      }
+    },
     "Recipes": {
       "localizations": {
         "fr": {
@@ -3013,6 +3133,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Réessayer"
+          }
+        }
+      }
+    },
+    "S%lld E%lld": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "S%1$lld É%2$lld"
           }
         }
       }
@@ -3127,6 +3257,36 @@
         }
       }
     },
+    "Searching… this can take more than a minute.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recherche… cela peut prendre plus d’une minute."
+          }
+        }
+      }
+    },
+    "Season": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saison"
+          }
+        }
+      }
+    },
+    "Season %lld": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saison %lld"
+          }
+        }
+      }
+    },
     "Seen by %@": {
       "localizations": {
         "fr": {
@@ -3153,6 +3313,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Choisissez un projet"
+          }
+        }
+      }
+    },
+    "Sent, result not known": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envoyé, résultat inconnu"
           }
         }
       }
@@ -3383,6 +3553,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Balayez un projet vers la gauche pour le renommer ou le supprimer."
+          }
+        }
+      }
+    },
+    "The search takes too long. Try again later.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La recherche est trop longue. Réessayez plus tard."
+          }
+        }
+      }
+    },
+    "The torrents you send will show up here.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les torrents envoyés apparaîtront ici."
+          }
+        }
+      }
+    },
+    "These search results are too old. Search again.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ces résultats sont trop anciens. Relancez la recherche."
           }
         }
       }
@@ -3827,6 +4027,26 @@
         }
       }
     },
+    "Unlink": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Délier"
+          }
+        }
+      }
+    },
+    "Update the server to see the downloads.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mettez le serveur à jour pour voir les téléchargements."
+          }
+        }
+      }
+    },
     "Used for the expenses split by ratio.": {
       "localizations": {
         "fr": {
@@ -3943,6 +4163,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bienvenue"
+          }
+        }
+      }
+    },
+    "Which title is it?": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De quel titre s’agit-il ?"
           }
         }
       }

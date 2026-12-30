@@ -59,6 +59,7 @@ export function WatchlistPage() {
         title={t('wl.title')}
         actions={
           <>
+            <IconButton icon="download" label={t('downloads.title')} onClick={() => navigate('/watchlist/downloads')} compact />
             <IconButton
               icon="dice"
               label={t('wl.pick')}

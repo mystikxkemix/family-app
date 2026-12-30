@@ -92,6 +92,10 @@ type QueueItem struct {
 	Quality      string
 	// Message is the first status or error message, when there is one.
 	Message string
+	// DownloadID is the download client's id (the torrent hash), Title the
+	// release name.
+	DownloadID string
+	Title      string
 }
 
 // queueRecord holds the fields read from GET /queue.
@@ -105,6 +109,8 @@ type queueRecord struct {
 	TrackedDownloadStatus string  `json:"trackedDownloadStatus"`
 	TrackedDownloadState  string  `json:"trackedDownloadState"`
 	ErrorMessage          string  `json:"errorMessage"`
+	DownloadID            string  `json:"downloadId"`
+	Title                 string  `json:"title"`
 	StatusMessages        []struct {
 		Title    string   `json:"title"`
 		Messages []string `json:"messages"`
@@ -119,13 +125,42 @@ type queueRecord struct {
 // queuePageSize is large enough for a family library in one page.
 const queuePageSize = 500
 
+type queuePage struct {
+	TotalRecords int           `json:"totalRecords"`
+	Records      []queueRecord `json:"records"`
+}
+
+func (l *Library) queuePage(ctx context.Context) (queuePage, error) {
+	query := url.Values{"page": {"1"}, "pageSize": {strconv.Itoa(queuePageSize)}}
+	var page queuePage
+	err := l.client.do(ctx, http.MethodGet, "/api/v3/queue", query, nil, &page)
+	return page, err
+}
+
+// QueuedRelease identifies one download of the queue.
+type QueuedRelease struct {
+	DownloadID string
+	Title      string
+}
+
+// QueuedReleases returns every download of the queue, also those without a
+// title. complete is false when the queue does not fit in one page.
+func (l *Library) QueuedReleases(ctx context.Context) (releases []QueuedRelease, complete bool, err error) {
+	page, err := l.queuePage(ctx)
+	if err != nil {
+		return nil, false, err
+	}
+	releases = make([]QueuedRelease, 0, len(page.Records))
+	for _, record := range page.Records {
+		releases = append(releases, QueuedRelease{DownloadID: record.DownloadID, Title: record.Title})
+	}
+	return releases, page.TotalRecords <= len(page.Records), nil
+}
+
 // Queue returns the current downloads.
 func (l *Library) Queue(ctx context.Context) ([]QueueItem, error) {
-	query := url.Values{"page": {"1"}, "pageSize": {strconv.Itoa(queuePageSize)}}
-	var page struct {
-		Records []queueRecord `json:"records"`
-	}
-	if err := l.client.do(ctx, http.MethodGet, "/api/v3/queue", query, nil, &page); err != nil {
+	page, err := l.queuePage(ctx)
+	if err != nil {
 		return nil, err
 	}
 	items := make([]QueueItem, 0, len(page.Records))
@@ -148,6 +183,8 @@ func (l *Library) Queue(ctx context.Context) ([]QueueItem, error) {
 			TrackedState:  record.TrackedDownloadState,
 			Quality:       record.Quality.Quality.Name,
 			Message:       record.message(),
+			DownloadID:    record.DownloadID,
+			Title:         record.Title,
 		})
 	}
 	return items, nil
@@ -170,7 +207,12 @@ func (r queueRecord) message() string {
 			}
 		}
 	}
-	text = strings.TrimSpace(text)
+	return shortMessage(text)
+}
+
+// shortMessage cleans and cuts a status message of a tool.
+func shortMessage(text string) string {
+	text = strings.TrimSpace(Scrub(text))
 	if len(text) > maxMessage {
 		text = strings.ToValidUTF8(text[:maxMessage], "")
 	}

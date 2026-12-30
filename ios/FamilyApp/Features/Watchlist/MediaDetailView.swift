@@ -14,6 +14,7 @@ struct MediaDetailView: View {
     @State private var showingMatch = false
     @State private var downloadMessage: String?
     @State private var isSearchingAgain = false
+    @State private var record = RecordState.loading
 
     init(media: Media, onChange: @escaping () async -> Void) {
         _media = State(initialValue: media)
@@ -27,6 +28,15 @@ struct MediaDetailView: View {
         case notMatched
         /// The server has no TMDB key.
         case notConfigured
+        case failed(String)
+    }
+
+    /// The files and past downloads of the title.
+    private enum RecordState {
+        case loading
+        case loaded(MediaDownloadRecord)
+        /// An older server: these sections are hidden.
+        case unsupported
         case failed(String)
     }
 
@@ -64,6 +74,7 @@ struct MediaDetailView: View {
 
             ourListSection
             librarySection
+            recordSections
 
             if hasDetails {
                 Section {
@@ -98,14 +109,17 @@ struct MediaDetailView: View {
         .refreshable {
             await reloadMedia()
             await refreshLibrary()
+            await loadRecord()
             await loadDetails()
         }
         .task {
             // The library state is refreshed live on open, so the download
             // progress is fresh without waiting for the background sync.
             async let library: Void = refreshLibrary()
+            async let downloads: Void = loadRecord()
             await loadDetails()
             await library
+            await downloads
         }
     }
 
@@ -348,17 +362,59 @@ struct MediaDetailView: View {
                         .disabled(isSearchingAgain)
                         .accessibilityIdentifier("details.searchAgain")
                 }
-                if prowlarr {
-                    NavigationLink {
-                        ReleasesView(kind: media.kind, initialQuery: releaseQuery)
-                    } label: {
-                        Label("Search releases (Prowlarr)", systemImage: "magnifyingglass")
-                    }
-                }
+                releasesLink
             } header: {
                 Text("Library")
             } footer: {
                 libraryFooter
+            }
+        }
+    }
+
+    /// The release search of this title. An older server only has the free
+    /// Prowlarr search.
+    @ViewBuilder
+    private var releasesLink: some View {
+        let prowlarr = integrations?.prowlarr ?? false
+        if case .unsupported = record {
+            if prowlarr {
+                NavigationLink {
+                    ReleasesView(kind: media.kind, initialQuery: releaseQuery)
+                } label: {
+                    Label("Search releases (Prowlarr)", systemImage: "magnifyingglass")
+                }
+            }
+        } else if hasLibraryTool || prowlarr {
+            NavigationLink {
+                TitleReleasesView(media: media, seasonCount: seasonCount) {
+                    await loadRecord()
+                    await refreshLibrary()
+                }
+            } label: {
+                Label("Find a download", systemImage: "magnifyingglass")
+            }
+            .accessibilityIdentifier("details.findDownload")
+        }
+    }
+
+    /// From TMDB, nil when unknown.
+    private var seasonCount: Int? {
+        guard case .loaded(let details) = state else { return nil }
+        return details.seasons
+    }
+
+    @ViewBuilder
+    private var recordSections: some View {
+        switch record {
+        case .loading, .unsupported:
+            EmptyView()
+        case .loaded(let record):
+            MediaRecordSections(kind: media.kind, record: record)
+        case .failed(let message):
+            Section("Past downloads") {
+                Label(message, systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(.secondary)
+                Button("Retry") { Task { await loadRecord() } }
             }
         }
     }
@@ -530,6 +586,27 @@ struct MediaDetailView: View {
             await session.run { _ in throw APIError.server(status: 403, code: "password_change_required", message: message) }
         } catch {
             state = .failed(error.localizedDescription)
+        }
+    }
+
+    /// Loads the files and past downloads. An older server answers 404: the
+    /// sections stay hidden.
+    private func loadRecord() async {
+        guard let api = session.api else { return }
+        do {
+            let loaded: MediaDownloadRecord = try await api.get("watchlist/\(media.id)/downloads")
+            record = .loaded(loaded)
+        } catch is CancellationError {
+            return
+        } catch APIError.server(404, _, _) {
+            record = .unsupported
+        } catch APIError.unauthorized {
+            // Let the session log out, as for any other call.
+            await session.run { _ in throw APIError.unauthorized }
+        } catch {
+            // A failed reload keeps what we already show.
+            if case .loaded = record { return }
+            record = .failed(error.localizedDescription)
         }
     }
 

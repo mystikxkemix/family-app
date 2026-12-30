@@ -3,7 +3,7 @@
 // badge, the detail page a "Library" block with one line per tool.
 import { useI18n, type MessageKey } from '../../i18n';
 import { formatBytes, formatDate, formatRelative } from '../../lib/format';
-import type { LibraryDownload, Media, MediaLibrary } from '../../lib/types';
+import type { Media, MediaLibrary } from '../../lib/types';
 
 type Translate = ReturnType<typeof useI18n>['t'];
 
@@ -14,12 +14,12 @@ export function isDownloading(media: Media): boolean {
 }
 
 /** Download progress as a whole percent (0 to 100). */
-function percentOf(download: LibraryDownload): number {
-  return Math.max(0, Math.min(100, Math.round(download.progress * 100)));
+function percentOf(progress: number): number {
+  return Math.max(0, Math.min(100, Math.round(progress * 100)));
 }
 
 /** "12 min", "1 h 5 min" or "2 d 3 h": time left of a download. */
-function formatTimeLeft(seconds: number, t: Translate): string {
+export function formatTimeLeft(seconds: number, t: Translate): string {
   const minutes = Math.max(1, Math.round(seconds / 60));
   if (minutes < 60) return t('library.minutes', { minutes });
   const hours = Math.floor(minutes / 60);
@@ -60,7 +60,7 @@ export function LibraryBadge({ media }: { media: Media }) {
     case 'downloading':
       return (
         <span className="badge accent" data-testid="library-badge">
-          ⬇︎ {library.download ? `${percentOf(library.download)}%` : t('library.state.downloading')}
+          ⬇︎ {library.download ? `${percentOf(library.download.progress)}%` : t('library.state.downloading')}
         </span>
       );
     case 'downloadIssue':
@@ -119,7 +119,7 @@ export function LibraryBlock({
           <ToolLine library={library} kind={media.kind} toolName={toolName} />
         </div>
       )}
-      {library?.download && library.state !== 'downloadIssue' && <DownloadProgress download={library.download} />}
+      {library?.download && library.state !== 'downloadIssue' && <DownloadProgress progress={library.download.progress} />}
       {library?.state === 'downloadIssue' && (
         <p className="warning" data-testid="library-issue">
           {library.download?.message ?? t('library.issueHelp')}
@@ -147,7 +147,7 @@ function ToolLine({ library, kind, toolName }: { library?: MediaLibrary; kind: M
   const download = library.download;
   if (library.state === 'downloading' && download) {
     // "Downloading 45%, 12 min left (1080p, 4.2 GB)"
-    let text = t('library.downloadingPercent', { percent: percentOf(download) });
+    let text = t('library.downloadingPercent', { percent: percentOf(download.progress) });
     if (download.timeLeft) text += `, ${t('library.timeLeft', { time: formatTimeLeft(download.timeLeft, t) })}`;
     const extra = [download.quality, download.size > 0 ? formatBytes(download.size, locale) : ''].filter(Boolean);
     if (extra.length > 0) text += ` (${extra.join(', ')})`;
@@ -169,9 +169,9 @@ function ToolLine({ library, kind, toolName }: { library?: MediaLibrary; kind: M
   );
 }
 
-function DownloadProgress({ download }: { download: LibraryDownload }) {
+export function DownloadProgress({ progress }: { progress: number }) {
   const { t } = useI18n();
-  const percent = percentOf(download);
+  const percent = percentOf(progress);
   return (
     <div
       className="progress"

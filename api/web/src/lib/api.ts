@@ -3,7 +3,7 @@
 // X-Requested-With header, which the API requires for cookie-authenticated
 // calls (a cross-site form cannot set it, so this blocks CSRF).
 
-import type { BulkItemsResult, HistoryEntry, JellyfinMember, ListItem, Meal, MealSlot, MediaKind, Recipe, SharedList, Suggestion, Chore, ChoreEvery, ChoresResponse } from './types';
+import type { BulkItemsResult, HistoryEntry, JellyfinMember, ListItem, Meal, MealSlot, MediaKind, Recipe, SharedList, Suggestion, Chore, ChoreEvery, ChoresResponse, MediaDownload, MediaRelease, TitleDownloads } from './types';
 
 /** An error answered by the API, with its stable code (see err.* texts). */
 export class ApiError extends Error {
@@ -99,6 +99,53 @@ export const listsApi = {
   /** Moves an item to the end of another list. */
   moveItem: (listId: string, itemId: string, targetListId: string) =>
     api.post<ListItem>(`lists/${listId}/items/${itemId}/move`, { listId: targetListId }),
+};
+
+// --- Downloads ----------------------------------------------------------------
+
+/** The season (and episode) of a show to search or grab. Empty for a movie. */
+export interface EpisodeChoice {
+  season?: number;
+  episode?: number;
+}
+
+/** Pause before asking a running release search again, and when to give up. */
+const searchRetryMs = 2_000;
+const searchLimitMs = 4 * 60_000;
+
+/**
+ * The search runs on the server: it answers 202 while it runs, and the same
+ * request is sent again until it gives the releases. Aborting `signal` stops
+ * the asking.
+ */
+async function searchReleases(mediaId: string, choice: EpisodeChoice, signal: AbortSignal): Promise<MediaRelease[]> {
+  const giveUpAt = Date.now() + searchLimitMs;
+  for (;;) {
+    const answer = await api.post<MediaRelease[] | { searching: true }>(`watchlist/${mediaId}/releases/search`, choice);
+    signal.throwIfAborted();
+    if (Array.isArray(answer)) return answer;
+    if (Date.now() >= giveUpAt) throw new ApiError(202, 'search_timeout', 'the search takes too long');
+    await new Promise((resolve) => window.setTimeout(resolve, searchRetryMs));
+    signal.throwIfAborted();
+  }
+}
+
+export const downloadsApi = {
+  search: searchReleases,
+  /** 409 when the search results are too old. */
+  grab: (mediaId: string, release: MediaRelease, choice: EpisodeChoice) => {
+    const { guid, indexerId, title, quality, languages, size, indexer } = release;
+    return api.post<MediaDownload>(`watchlist/${mediaId}/releases/grab`, {
+      guid,
+      indexerId,
+      ...choice,
+      release: { title, quality, languages, size, indexer },
+    });
+  },
+  ofTitle: (mediaId: string) => api.get<TitleDownloads>(`watchlist/${mediaId}/downloads`),
+  all: () => api.get<MediaDownload[]>('downloads'),
+  /** `null` removes the link. */
+  link: (downloadId: string, mediaId: string | null) => api.put<MediaDownload>(`downloads/${downloadId}/link`, { mediaId }),
 };
 
 // --- Chores -------------------------------------------------------------------

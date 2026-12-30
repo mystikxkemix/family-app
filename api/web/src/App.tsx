@@ -12,6 +12,7 @@ import { ProjectsPage } from './features/projects/ProjectsPage';
 import { ProjectDetailPage } from './features/projects/ProjectDetailPage';
 import { WatchlistPage } from './features/watchlist/WatchlistPage';
 import { MediaDetailPage } from './features/watchlist/MediaDetailPage';
+import { DownloadsPage } from './features/watchlist/DownloadsPage';
 import { HistoryPage } from './features/history/HistoryPage';
 import { PlacesPage } from './features/places/PlacesPage';
 import { EventsPage } from './features/events/EventsPage';
@@ -186,6 +187,8 @@ function Route({ path, moreTabs }: { path: string; moreTabs: Tab[] }) {
       return <ProjectsPage />;
     case '/watchlist':
       return <WatchlistPage />;
+    case '/watchlist/downloads':
+      return <DownloadsPage />;
     case '/history':
       return <HistoryPage />;
     case '/places':

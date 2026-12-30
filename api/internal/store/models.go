@@ -308,6 +308,66 @@ const (
 	SourceSonarr = "sonarr"
 )
 
+// Who started a download (Download.Source), besides SourceRadarr/SourceSonarr.
+const (
+	SourceApp      = "app"
+	SourceProwlarr = "prowlarr"
+)
+
+// Download states (Download.State).
+const (
+	DownloadDownloading = "downloading"
+	DownloadImported    = "imported"
+	DownloadFailed      = "failed"
+	// DownloadUnknown: Prowlarr sent it, the result is not known.
+	DownloadUnknown = "unknown"
+)
+
+// Download is the trace of one release sent to the download client. It never
+// holds an indexer link, a download link or a server path.
+type Download struct {
+	ID          bson.ObjectID `bson:"_id" json:"id"`
+	HouseholdID bson.ObjectID `bson:"householdId" json:"-"`
+	// MediaID is nil when the download is not linked to a title.
+	MediaID *bson.ObjectID `bson:"mediaId,omitempty" json:"mediaId,omitempty"`
+	// MediaTitle and MediaPosterURL are computed when read, never stored.
+	MediaTitle     string `bson:"-" json:"mediaTitle,omitempty"`
+	MediaPosterURL string `bson:"-" json:"mediaPosterUrl,omitempty"`
+	Kind           string `bson:"kind,omitempty" json:"kind,omitempty"`
+	ReleaseTitle   string `bson:"releaseTitle" json:"releaseTitle"`
+	// Season and Episode are for shows. No episode means a season pack.
+	Season    *int     `bson:"season,omitempty" json:"season,omitempty"`
+	Episode   *int     `bson:"episode,omitempty" json:"episode,omitempty"`
+	Quality   string   `bson:"quality,omitempty" json:"quality,omitempty"`
+	Languages []string `bson:"languages,omitempty" json:"languages,omitempty"`
+	Size      int64    `bson:"size,omitempty" json:"size,omitempty"`
+	Indexer   string   `bson:"indexer,omitempty" json:"indexer,omitempty"`
+	Source    string   `bson:"source" json:"source"`
+	// RequestedBy is set when it was sent from the app.
+	RequestedBy *bson.ObjectID `bson:"requestedBy,omitempty" json:"requestedBy,omitempty"`
+	GrabbedAt   time.Time      `bson:"grabbedAt" json:"grabbedAt"`
+	FinishedAt  *time.Time     `bson:"finishedAt,omitempty" json:"finishedAt,omitempty"`
+	State       string         `bson:"state" json:"state"`
+	Message     string         `bson:"message,omitempty" json:"message,omitempty"`
+	// Progress (0..1) and TimeLeft (seconds) come from the live queue.
+	Progress *float64 `bson:"-" json:"progress,omitempty"`
+	TimeLeft int64    `bson:"-" json:"timeLeft,omitempty"`
+
+	// Tool is the tool that got the release: radarr, sonarr or prowlarr.
+	Tool string `bson:"tool" json:"-"`
+	// DownloadID is the download client's id, in lower case. It is empty
+	// until the history of Radarr/Sonarr gives it.
+	DownloadID string `bson:"downloadId,omitempty" json:"-"`
+	// ProwlarrIDs are the Prowlarr history ids of this download.
+	ProwlarrIDs []int `bson:"prowlarrIds,omitempty" json:"-"`
+	// TitleKey is the normalized release title, to find the same download.
+	TitleKey string `bson:"titleKey" json:"-"`
+	// ArrID is the Radarr movie id or Sonarr series id, 0 when unknown.
+	ArrID int `bson:"arrId,omitempty" json:"-"`
+	// LinkedByHand: a user linked or unlinked it, the sync keeps the choice.
+	LinkedByHand bool `bson:"linkedByHand,omitempty" json:"-"`
+}
+
 // Played states of a Jellyfin item (MediaJellyfin.State).
 const (
 	JellyfinStateNone     = ""

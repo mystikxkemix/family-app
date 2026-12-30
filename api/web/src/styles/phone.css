@@ -149,6 +149,7 @@
 
   .back-label {
     display: inline;
+    white-space: nowrap;
   }
 
   /* An empty toolbar row (no back, no action) is still 44px: that is iOS. */
@@ -748,6 +749,17 @@
     border-radius: 6px;
     background: var(--fill);
     text-align: left;
+  }
+
+  /* Season, episode and search: one row each, like the other sheets. */
+  .modal-body .episode-choice {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+
+  .episode-choice .field {
+    flex: none;
   }
 
   .modal-body .field:has(textarea) {

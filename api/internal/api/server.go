@@ -77,6 +77,12 @@ type Server struct {
 	libraryRunning  atomic.Bool
 	lastLibrarySync atomic.Pointer[librarySyncResult]
 	library         libraryCache
+	// downloadsMu is held around each find + save of a download, and
+	// releases remembers the search results (downloads.go).
+	downloadsMu sync.Mutex
+	releases    releaseCache
+	// searches are the release searches in the background.
+	searches *searchJobs
 	// refreshLimiter limits the live library refresh per user.
 	refreshLimiter *auth.Limiter
 
@@ -111,6 +117,7 @@ func New(ctx context.Context, st *store.Store, notifier *push.Notifier, log *slo
 		accountLimiter: auth.NewLimiter(6, 10),
 		refreshLimiter: auth.NewLimiter(12, 1),
 		now:            store.Now,
+		searches:       newSearchJobs(),
 	}
 	sender, err := newSender(options.Settings.APNs)
 	if err != nil {
@@ -142,7 +149,8 @@ func New(ctx context.Context, st *store.Store, notifier *push.Notifier, log *slo
 func (s *Server) applySettingsLocked(settings config.Settings, sender push.Sender) {
 	keyChanged := settings.TMDB.APIKey != s.settings.TMDB.APIKey
 	arrChanged := settings.Radarr != s.settings.Radarr || settings.Sonarr != s.settings.Sonarr
-	libraryChanged := arrChanged || settings.Jellyfin != s.settings.Jellyfin
+	// A new Prowlarr is read at once: it only keeps 30 days of history.
+	libraryChanged := arrChanged || settings.Jellyfin != s.settings.Jellyfin || settings.Prowlarr != s.settings.Prowlarr
 	s.settings = settings
 	s.arr.Store(arr.New(settings.Radarr, settings.Sonarr, settings.Prowlarr))
 	s.notifier.SetSender(sender)
@@ -246,6 +254,13 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/v1/search/media", s.authed(s.searchMedia))
 	mux.HandleFunc("GET /api/v1/releases", s.authed(s.searchReleases))
 	mux.HandleFunc("POST /api/v1/releases/grab", s.authed(s.grabRelease))
+
+	// Releases and downloads of the titles (downloads.go).
+	mux.HandleFunc("POST /api/v1/watchlist/{mediaId}/releases/search", s.authed(s.searchMediaReleases))
+	mux.HandleFunc("POST /api/v1/watchlist/{mediaId}/releases/grab", s.authed(s.grabMediaRelease))
+	mux.HandleFunc("GET /api/v1/watchlist/{mediaId}/downloads", s.authed(s.listMediaDownloads))
+	mux.HandleFunc("GET /api/v1/downloads", s.authed(s.listDownloads))
+	mux.HandleFunc("PUT /api/v1/downloads/{downloadId}/link", s.authed(s.linkDownloadByHand))
 
 	// Jellyfin history and suggestions.
 	mux.HandleFunc("GET /api/v1/history", s.authed(s.listHistory))
