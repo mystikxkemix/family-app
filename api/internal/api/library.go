@@ -400,6 +400,8 @@ func (s *Server) importArrTitles(ctx context.Context) (int, error) {
 	if len(titles) == 0 {
 		return 0, nil
 	}
+	s.jellyfinMu.Lock()
+	defer s.jellyfinMu.Unlock()
 	households, err := s.store.JellyfinHouseholds(ctx)
 	if err != nil {
 		return 0, err

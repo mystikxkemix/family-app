@@ -12,6 +12,9 @@ struct WatchlistView: View {
     /// "Downloading" filter: the titles being downloaded, whatever their status.
     @State private var downloadingOnly = false
     @State private var showingDownloads = false
+    /// Titles Jellyfin has wrong. The entry is hidden when there is none.
+    @State private var linkProblemCount = 0
+    @State private var showingLinkProblems = false
     /// "For you" (Jellyfin history). Empty when the call fails: no alert.
     @State private var suggestions: [Suggestion] = []
 
@@ -40,8 +43,12 @@ struct WatchlistView: View {
             .navigationDestination(isPresented: $showingDownloads) {
                 DownloadsView()
             }
+            .navigationDestination(isPresented: $showingLinkProblems) {
+                LinkProblemsView()
+            }
             .overlay {
-                if hasLoaded && visibleItems.isEmpty {
+                // Not over the "Links to fix" entry.
+                if hasLoaded && visibleItems.isEmpty && linkProblemCount == 0 {
                     ContentUnavailableView {
                         Label("Nothing here", systemImage: "popcorn")
                     } description: {
@@ -114,6 +121,13 @@ struct WatchlistView: View {
     /// iPhone (compact width): one row per title, with swipe actions.
     private var rowList: some View {
         List {
+            if linkProblemCount > 0 {
+                Section {
+                    linkProblemsButton
+                        .foregroundStyle(.primary)
+                }
+            }
+
             if !suggestions.isEmpty {
                 Section("For you") {
                     suggestionsRow
@@ -146,6 +160,10 @@ struct WatchlistView: View {
     private var posterGrid: some View {
         ScrollView {
             VStack(spacing: 20) {
+                if linkProblemCount > 0 {
+                    linkProblemsButton
+                        .buttonStyle(.bordered)
+                }
                 if !suggestions.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("For you")
@@ -199,17 +217,50 @@ struct WatchlistView: View {
         .tint(.pink)
     }
 
+    private var linkProblemsButton: some View {
+        Button {
+            showingLinkProblems = true
+        } label: {
+            HStack(spacing: 12) {
+                Label("Links to fix", systemImage: "exclamationmark.triangle")
+                Spacer()
+                Text(linkProblemCount, format: .number)
+                    .foregroundStyle(.secondary)
+                Image(systemName: "chevron.forward")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            .frame(maxWidth: 480)
+        }
+        .accessibilityIdentifier("watchlist.linkProblems")
+    }
+
     private var suggestionsRow: some View {
         SuggestionsRow(suggestions: suggestions, onAdd: add, onDismiss: dismiss)
     }
 
     private func load() async {
         async let suggested: Void = loadSuggestions()
+        async let problems: Void = loadLinkProblems()
         await session.run { api in
             items = try await api.get("watchlist")
             hasLoaded = true
         }
         await suggested
+        await problems
+    }
+
+    /// Hidden on any failure (an older server answers 404), without an alert.
+    private func loadLinkProblems() async {
+        guard let api = session.api else { return }
+        do {
+            let problems: [TitleLink] = try await api.get("links/problems")
+            linkProblemCount = problems.count
+        } catch is CancellationError {
+            // Pull to refresh released: keep what we have.
+        } catch {
+            linkProblemCount = 0
+        }
     }
 
     /// The suggestions are a bonus: an error hides them, without an alert.

@@ -544,6 +544,78 @@ enum ReleaseSearchAnswer: Decodable, Sendable {
     }
 }
 
+/// A title as one source (Radarr/Sonarr, Jellyfin or the app) knows it.
+struct LinkTitle: Codable, Hashable, Sendable {
+    var title: String
+    var year: Int?
+    var externalIds: ExternalIDs
+    var posterUrl: String?
+
+    /// "Copper Moon (2019)".
+    var displayName: String {
+        if let year, year > 0 { return "\(title) (\(year))" }
+        return title
+    }
+
+    /// The same film or show: by the first id both have, else by name and year.
+    func isSameTitle(as other: LinkTitle) -> Bool {
+        if let mine = externalIds.tmdb, let theirs = other.externalIds.tmdb { return mine == theirs }
+        if let mine = externalIds.tvdb, let theirs = other.externalIds.tvdb { return mine == theirs }
+        if let mine = externalIds.imdb, let theirs = other.externalIds.imdb { return mine == theirs }
+        return title == other.title && year == other.year
+    }
+}
+
+/// What Jellyfin says about a title, next to the reference (Radarr/Sonarr).
+struct TitleLink: Codable, Hashable, Identifiable, Sendable {
+    enum Status: String, Codable, Sendable {
+        case same, different, unrecognized, noReference, notInJellyfin
+        /// A state from a newer server: nothing to warn about.
+        case unknown
+
+        init(from decoder: Decoder) throws {
+            let text = try decoder.singleValueContainer().decode(String.self)
+            self = Status(rawValue: text) ?? .unknown
+        }
+    }
+
+    var jellyfinItemId: String?
+    var kind: MediaKind
+    var mediaId: String?
+    /// The name of the video file, without its folder.
+    var fileName: String?
+    var tool: String?
+    var reference: LinkTitle?
+    var jellyfin: LinkTitle?
+    var app: LinkTitle?
+    var status: Status
+
+    var id: String { jellyfinItemId ?? mediaId ?? fileName ?? "" }
+
+    /// Jellyfin has another title than the reference, or none.
+    var isWrong: Bool { status == .different || status == .unrecognized }
+}
+
+/// The answer of POST links/{id}/fix: 200 with the new state, or 202 while
+/// Jellyfin is still working.
+enum LinkFixAnswer: Decodable, Sendable {
+    case done(TitleLink)
+    case working
+
+    private struct Progress: Decodable {
+        let working: Bool
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        if (try? container.decode(Progress.self))?.working == true {
+            self = .working
+        } else {
+            self = .done(try container.decode(TitleLink.self))
+        }
+    }
+}
+
 /// Body of POST watchlist/{id}/releases/grab.
 struct ReleaseGrab: Encodable, Sendable {
     struct Info: Encodable, Sendable {

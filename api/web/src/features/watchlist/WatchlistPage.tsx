@@ -12,6 +12,7 @@ import { MediaEditor } from './MediaEditor';
 import { hasLibraryBadge, isDownloading, LibraryBadge } from './Library';
 import { Poster } from './Poster';
 import { ForYou } from './ForYou';
+import { LinkProblems } from './FixLink';
 import { SeenLine, watchedFromJellyfin } from './Seen';
 
 /** The status tabs, plus "Downloading" (any status, download running or stuck). */
@@ -71,6 +72,7 @@ export function WatchlistPage() {
           </>
         }
       />
+      {me.integrations.jellyfin && <LinkProblems onChanged={() => void items.reload()} />}
       <ForYou onAdded={items.reload} />
       <Segmented
         label={t('wl.title')}

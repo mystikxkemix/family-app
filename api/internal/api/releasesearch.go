@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"net/http"
 	"sync"
 	"time"
 
@@ -10,8 +11,8 @@ import (
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
 
-// A release search can take minutes, and a proxy in front of the server cuts
-// long answers. So it runs in the background: the request waits a while, then
+// A release search (or a Jellyfin fix) can take minutes, and a proxy in front
+// of the server cuts long answers. So it runs in the background: the request waits a while, then
 // answers 202, and the client sends the same request again.
 
 var (
@@ -32,16 +33,16 @@ type searchKey struct {
 	episode   int
 }
 
-// searchJob is a running or finished search. releases, err and finishedAt are
+// job is a running or finished background task. value, err and finishedAt are
 // written before done is closed.
-type searchJob struct {
+type job[V any] struct {
 	done       chan struct{}
-	releases   []arr.MediaRelease
+	value      V
 	err        error
 	finishedAt time.Time
 }
 
-func (j *searchJob) expired() bool {
+func (j *job[V]) expired() bool {
 	select {
 	case <-j.done:
 		return time.Since(j.finishedAt) >= searchKept
@@ -50,65 +51,82 @@ func (j *searchJob) expired() bool {
 	}
 }
 
-type searchJobs struct {
+// jobs runs the slow tasks whose answer may be a 202 (release searches,
+// Jellyfin fixes).
+type jobs[K comparable, V any] struct {
+	// limit stops a task that never ends.
+	limit time.Duration
 	// ctx is cancelled when the server closes.
 	ctx     context.Context
 	cancel  context.CancelFunc
 	running sync.WaitGroup
 
 	mu     sync.Mutex
-	jobs   map[searchKey]*searchJob
+	byKey  map[K]*job[V]
 	closed bool
 }
 
-func newSearchJobs() *searchJobs {
+func newJobs[K comparable, V any](limit time.Duration) *jobs[K, V] {
 	ctx, cancel := context.WithCancel(context.Background())
-	return &searchJobs{ctx: ctx, cancel: cancel, jobs: map[searchKey]*searchJob{}}
+	return &jobs[K, V]{limit: limit, ctx: ctx, cancel: cancel, byKey: map[K]*job[V]{}}
 }
 
-// join returns the search of a key, starting it when there is none.
-func (s *searchJobs) join(key searchKey, search func(context.Context) ([]arr.MediaRelease, error)) *searchJob {
+// join returns the task of a key, starting it when there is none.
+func (s *jobs[K, V]) join(key K, run func(context.Context) (V, error)) *job[V] {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	// Results nobody came back for are dropped.
-	for other, job := range s.jobs {
-		if job.expired() {
-			delete(s.jobs, other)
+	for other, task := range s.byKey {
+		if task.expired() {
+			delete(s.byKey, other)
 		}
 	}
-	if job := s.jobs[key]; job != nil {
-		return job
+	if task := s.byKey[key]; task != nil {
+		return task
 	}
-	job := &searchJob{done: make(chan struct{})}
+	task := &job[V]{done: make(chan struct{})}
 	if s.closed {
-		job.err = context.Canceled
-		close(job.done)
-		return job
+		task.err = context.Canceled
+		close(task.done)
+		return task
 	}
-	s.jobs[key] = job
+	s.byKey[key] = task
 	s.running.Add(1)
 	go func() {
 		defer s.running.Done()
-		ctx, cancel := context.WithTimeout(s.ctx, searchLimit)
+		ctx, cancel := context.WithTimeout(s.ctx, s.limit)
 		defer cancel()
-		job.releases, job.err = search(ctx)
-		job.finishedAt = time.Now()
-		close(job.done)
+		task.value, task.err = run(ctx)
+		task.finishedAt = time.Now()
+		close(task.done)
 	}()
-	return job
+	return task
 }
 
-// forget drops a search once its result is given, so the next one is new.
-func (s *searchJobs) forget(key searchKey, job *searchJob) {
+// wait waits for a task. It returns true when the result can be given (the
+// task is then forgotten, so the next one is new). Otherwise the request is
+// over: it answered 202 with pending, or the client left (the task goes on).
+func (s *jobs[K, V]) wait(w http.ResponseWriter, r *http.Request, key K, task *job[V], pending any) bool {
+	timer := time.NewTimer(searchWait)
+	defer timer.Stop()
+	select {
+	case <-task.done:
+	case <-timer.C:
+		writeJSON(w, http.StatusAccepted, pending)
+		return false
+	case <-r.Context().Done():
+		return false
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.jobs[key] == job {
-		delete(s.jobs, key)
+	if s.byKey[key] == task {
+		delete(s.byKey, key)
 	}
+	return true
 }
 
-// close stops the running searches and waits for them.
-func (s *searchJobs) close() {
+// close stops the running tasks and waits for them.
+func (s *jobs[K, V]) close() {
 	s.mu.Lock()
 	s.closed = true
 	s.mu.Unlock()

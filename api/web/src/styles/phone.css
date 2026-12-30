@@ -714,6 +714,12 @@
     border-top: 0.5px solid var(--separator);
   }
 
+  /* The sheet already frames the rows of the fix screen. */
+  .modal-body > .link-rows {
+    padding: 0;
+    border: 0;
+  }
+
   .modal-body .field {
     flex-direction: row;
     align-items: center;

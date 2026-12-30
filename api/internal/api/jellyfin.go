@@ -16,7 +16,8 @@ import (
 )
 
 // The Jellyfin sync is one-way: it reads the household's Jellyfin account and
-// updates the watchlist. It never writes to Jellyfin.
+// updates the watchlist. It never writes to Jellyfin (only a fix asked by a
+// user does, see links.go).
 //
 // - A watchlist title matches a Jellyfin movie or show by TMDB id, then TVDB
 //   id, then normalized title + year (the rule of the TMDB matching).
@@ -73,6 +74,9 @@ func (s *Server) syncJellyfin(ctx context.Context) (*jellyfinSyncResult, bool) {
 		return nil, false
 	}
 	defer s.jellyfinRunning.Store(false)
+	// Wait for a running fix.
+	s.jellyfinMu.Lock()
+	defer s.jellyfinMu.Unlock()
 	start := time.Now()
 	result := &jellyfinSyncResult{At: store.Now(), History: &historySyncResult{}}
 	libraries := make(map[string][]jellyfin.Item)
@@ -169,14 +173,30 @@ func (s *Server) syncHousehold(ctx context.Context, household store.Household, i
 	for _, itemID := range household.JellyfinIgnoredItems {
 		ignored[itemID] = true
 	}
+	// Several items can have the same ids (two copies of a film, two files
+	// wrongly identified): one watchlist title is enough for them.
+	listed := make(map[string]bool, 2*len(titles))
+	list := func(kind string, tmdbID, tvdbID int) {
+		if tmdbID > 0 {
+			listed["tmdb:"+idKey(kind, tmdbID)] = true
+		}
+		if tvdbID > 0 {
+			listed["tvdb:"+idKey(kind, tvdbID)] = true
+		}
+	}
+	for _, title := range titles {
+		list(title.Kind, title.ExternalIDs.TMDB, title.ExternalIDs.TVDB)
+	}
 	for _, item := range items {
-		if !item.Played || linked[item.ID] || ignored[item.ID] {
+		if !item.Played || linked[item.ID] || ignored[item.ID] ||
+			listed["tmdb:"+idKey(item.Kind, item.TMDB)] || listed["tvdb:"+idKey(item.Kind, item.TVDB)] {
 			continue
 		}
 		if err := s.store.CreateMedia(ctx, importedMedia(household.ID, item, now)); err != nil {
 			return err
 		}
 		linked[item.ID] = true
+		list(item.Kind, item.TMDB, item.TVDB)
 		result.Imported++
 	}
 	return nil

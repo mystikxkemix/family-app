@@ -3,7 +3,7 @@
 // X-Requested-With header, which the API requires for cookie-authenticated
 // calls (a cross-site form cannot set it, so this blocks CSRF).
 
-import type { BulkItemsResult, HistoryEntry, JellyfinMember, ListItem, Meal, MealSlot, MediaKind, Recipe, SharedList, Suggestion, Chore, ChoreEvery, ChoresResponse, MediaDownload, MediaRelease, TitleDownloads } from './types';
+import type { BulkItemsResult, HistoryEntry, JellyfinMember, ListItem, Meal, MealSlot, MediaKind, Recipe, SharedList, Suggestion, Chore, ChoreEvery, ChoresResponse, MediaDownload, MediaRelease, TitleDownloads, TitleLink, ExternalIds } from './types';
 
 /** An error answered by the API, with its stable code (see err.* texts). */
 export class ApiError extends Error {
@@ -146,6 +146,36 @@ export const downloadsApi = {
   all: () => api.get<MediaDownload[]>('downloads'),
   /** `null` removes the link. */
   link: (downloadId: string, mediaId: string | null) => api.put<MediaDownload>(`downloads/${downloadId}/link`, { mediaId }),
+};
+
+// --- Jellyfin links -----------------------------------------------------------
+
+const fixRetryMs = 2_000;
+const fixLimitMs = 3 * 60_000;
+
+/**
+ * Gives Jellyfin the right title: `externalIds`, or the Radarr/Sonarr one when
+ * absent. A long change answers 202: the same request is sent again until it
+ * gives the new state. Aborting `signal` stops the asking.
+ */
+async function fixLink(itemId: string, externalIds: ExternalIds | undefined, signal: AbortSignal): Promise<TitleLink> {
+  const giveUpAt = Date.now() + fixLimitMs;
+  const body = externalIds ? { externalIds } : {};
+  for (;;) {
+    const answer = await api.post<TitleLink | { working: true }>(`links/${encodeURIComponent(itemId)}/fix`, body);
+    signal.throwIfAborted();
+    if (!('working' in answer)) return answer;
+    if (Date.now() >= giveUpAt) throw new ApiError(202, 'fix_timeout', 'the change takes too long');
+    await new Promise((resolve) => window.setTimeout(resolve, fixRetryMs));
+    signal.throwIfAborted();
+  }
+}
+
+export const linksApi = {
+  ofTitle: (mediaId: string) => api.get<TitleLink>(`watchlist/${mediaId}/link`),
+  /** Titles where Jellyfin does not say the same as Radarr/Sonarr. */
+  problems: () => api.get<TitleLink[]>('links/problems'),
+  fix: fixLink,
 };
 
 // --- Chores -------------------------------------------------------------------
