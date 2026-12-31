@@ -122,7 +122,8 @@ function ResultRow({
     : undefined;
   const facts = [result.year, length, rating].filter(Boolean).join(' · ');
   const genres = result.genres?.join(', ');
-  const people = [result.directors?.join(', '), result.cast?.join(', ')].filter(Boolean).join(' · ');
+  const directors = result.directors?.join(', ');
+  const actors = result.cast?.slice(0, 3).join(', ');
   const trailer = result.trailerUrl?.startsWith('https://') ? result.trailerUrl : undefined;
   const hasMore = Boolean(result.overview || trailer);
   const name = [result.title, result.year].filter(Boolean).join(', ');
@@ -137,8 +138,13 @@ function ResultRow({
             {result.originalTitle && result.originalTitle !== result.title && <span className="muted small">{result.originalTitle}</span>}
             {facts && <span className="muted small">{facts}</span>}
             {genres && <span className="muted small">{genres}</span>}
-            {people && <span className="small">{people}</span>}
-            {!people && result.overview && <span className="muted small clamp">{result.overview}</span>}
+            {directors && (
+              <span className="small">
+                {result.kind === 'movie' ? t('details.directedBy') : t('details.createdBy')} {directors}
+              </span>
+            )}
+            {actors && <span className="small">{actors}</span>}
+            {!directors && !actors && result.overview && <span className="muted small clamp">{result.overview}</span>}
             {result.inLibrary && <span className="badge success">{t('wl.inLibrary')}</span>}
           </span>
         </button>

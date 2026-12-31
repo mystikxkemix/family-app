@@ -85,11 +85,13 @@ private struct SearchResultRow: View {
                 if let genres = result.genres, !genres.isEmpty {
                     secondaryLine(genres.formatted(.list(type: .and, width: .narrow)))
                 }
-                if !people.isEmpty {
-                    Text(people)
-                        .font(.subheadline)
-                        .foregroundStyle(.primary)
-                } else if !isOpen, let overview = result.overview, !overview.isEmpty {
+                if !directors.isEmpty {
+                    peopleLine(result.kind == .movie ? Text("Directed by \(directors)") : Text("Created by \(directors)"))
+                }
+                if !actors.isEmpty {
+                    peopleLine(Text(actors))
+                }
+                if directors.isEmpty, actors.isEmpty, !isOpen, let overview = result.overview, !overview.isEmpty {
                     secondaryLine(overview)
                         .lineLimit(2)
                 }
@@ -129,6 +131,12 @@ private struct SearchResultRow: View {
             .foregroundStyle(.secondary)
     }
 
+    private func peopleLine(_ text: Text) -> some View {
+        text
+            .font(.subheadline)
+            .foregroundStyle(.primary)
+    }
+
     /// "2021 · 1 hr, 52 min · ★ 7.4", with the number of seasons for a show.
     private var facts: String {
         var parts: [String] = []
@@ -149,12 +157,14 @@ private struct SearchResultRow: View {
         return parts.joined(separator: " · ")
     }
 
-    /// "Directors · actors".
-    private var people: String {
-        [result.directors ?? [], Array((result.cast ?? []).prefix(3))]
-            .filter { !$0.isEmpty }
-            .map { $0.formatted(.list(type: .and, width: .narrow)) }
-            .joined(separator: " · ")
+    /// The directors of a movie, the creators of a show. Empty when unknown.
+    private var directors: String {
+        (result.directors ?? []).formatted(.list(type: .and, width: .narrow))
+    }
+
+    /// The first three actors. Empty when unknown.
+    private var actors: String {
+        Array((result.cast ?? []).prefix(3)).formatted(.list(type: .and, width: .narrow))
     }
 
     /// The title and year, to tell the info buttons apart with VoiceOver.
