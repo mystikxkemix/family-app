@@ -1138,8 +1138,72 @@ textarea {
   overflow-wrap: anywhere;
 }
 
+/* Title search results: taller rows, with a button that opens the full summary. */
+.media-results {
+  max-height: min(440px, 60vh);
+}
+
+.result-row {
+  display: flex;
+  align-items: flex-start;
+}
+
+.media-results .result-pick {
+  flex: 1;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.media-results .result-pick .row-text {
+  overflow-wrap: anywhere;
+}
+
+.media-results .poster {
+  width: 60px;
+  height: 90px;
+}
+
+.media-results .result-info {
+  justify-content: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  margin: 4px 4px 0 0;
+  padding: 0;
+  border-radius: 10px;
+  color: var(--accent-deep);
+}
+
+.media-results .result-info[aria-expanded='true'] {
+  background: var(--accent-soft);
+}
+
+.result-more {
+  padding: 4px 10px 12px;
+}
+
+.result-more p {
+  margin: 0 0 10px;
+}
+
+.result-more a.button {
+  margin-bottom: 10px;
+}
+
+/* Wins over the row style of the buttons in a list. */
+.media-results .result-more .button-primary {
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-deep));
+  color: #fff;
+  font-weight: 600;
+  text-align: center;
+}
+
 /* The modal body scrolls: the list must not shrink to nothing. */
-.modal-body > :is(.releases, .results) {
+.modal-body > :is(.releases, .results, .search-box) {
   flex-shrink: 0;
 }
 

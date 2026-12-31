@@ -164,6 +164,8 @@ export const fr: Record<MessageKey, string> = {
   'wl.search': 'Rechercher un titre',
   'wl.searchHint': 'Choisissez un résultat pour remplir le titre et l’affiche, ou tapez-les vous-même ci-dessous.',
   'wl.inLibrary': 'Déjà dans la bibliothèque',
+  'wl.moreAbout': 'Plus d’infos sur {title}',
+  'wl.choose': 'Choisir ce titre',
   'wl.downloadRadarr': 'Ajouter à Radarr',
   'wl.downloadSonarr': 'Ajouter à Sonarr',
   'wl.downloadSent': 'Envoyé. Le téléchargement va bientôt commencer.',

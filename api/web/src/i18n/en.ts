@@ -163,6 +163,8 @@ export const en = {
   'wl.search': 'Search a title',
   'wl.searchHint': 'Pick a result to fill the title and the poster, or type them yourself below.',
   'wl.inLibrary': 'Already in the library',
+  'wl.moreAbout': 'More about {title}',
+  'wl.choose': 'Choose this title',
   'wl.downloadRadarr': 'Add to Radarr',
   'wl.downloadSonarr': 'Add to Sonarr',
   'wl.downloadSent': 'Sent. The download will start soon.',

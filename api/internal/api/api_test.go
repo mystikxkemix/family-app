@@ -690,6 +690,15 @@ func fakeTMDB(t *testing.T, detailCalls *atomic.Int32) *httptest.Server {
 		case "/configuration":
 			_, _ = w.Write([]byte(`{"images":{}}`))
 		case "/search/movie":
+			// Several titles: one with details, one without (404) or slow.
+			switch r.URL.Query().Get("query") {
+			case "broken":
+				_, _ = w.Write([]byte(`{"results":[{"id":999,"title":"Arrival II"},{"id":329865,"title":"Arrival"}]}`))
+				return
+			case "slow":
+				_, _ = w.Write([]byte(`{"results":[{"id":777,"title":"Slow Arrival"},{"id":329865,"title":"Arrival"}]}`))
+				return
+			}
 			if strings.EqualFold(r.URL.Query().Get("query"), "arrival") || strings.EqualFold(r.URL.Query().Get("query"), "premier contact") {
 				// Like TMDB: the title is in the requested language.
 				title := "Arrival"
@@ -708,7 +717,16 @@ func fakeTMDB(t *testing.T, detailCalls *atomic.Int32) *httptest.Server {
 			if r.URL.Query().Get("language") == "fr-FR" {
 				title = "Premier Contact"
 			}
-			_, _ = w.Write([]byte(`{"id":329865,"title":"` + title + `","original_title":"Arrival","release_date":"2016-11-10","runtime":116,"vote_average":7.58,"vote_count":18000,"poster_path":"/p.jpg","external_ids":{"imdb_id":"tt2543164"}}`))
+			_, _ = w.Write([]byte(`{"id":329865,"title":"` + title + `","original_title":"Arrival","release_date":"2016-11-10","runtime":116,"vote_average":7.58,"vote_count":18000,"poster_path":"/p.jpg",` +
+				`"genres":[{"name":"Drama"}],"videos":{"results":[{"site":"YouTube","type":"Trailer","key":"abc"}]},` +
+				`"credits":{"cast":[{"name":"Actor 1"},{"name":"Actor 2"},{"name":"Actor 3"},{"name":"Actor 4"}],"crew":[{"name":"Denis Villeneuve","job":"Director"}]},` +
+				`"external_ids":{"imdb_id":"tt2543164"}}`))
+		case "/movie/777":
+			// Never answers before the caller gives up.
+			select {
+			case <-r.Context().Done():
+			case <-time.After(10 * time.Second):
+			}
 		default:
 			w.WriteHeader(http.StatusNotFound)
 			_, _ = w.Write([]byte(`{"status_message":"not found"}`))
@@ -716,6 +734,46 @@ func fakeTMDB(t *testing.T, detailCalls *atomic.Int32) *httptest.Server {
 	}))
 	t.Cleanup(server.Close)
 	return server
+}
+
+func TestSearchDetails(t *testing.T) {
+	fake := fakeTMDB(t, nil)
+	previous := searchDetailsTimeout
+	searchDetailsTimeout = 500 * time.Millisecond
+	t.Cleanup(func() { searchDetailsTimeout = previous })
+	settings := config.Settings{TMDB: config.TMDBConfig{APIKey: "tmdb-key"}}
+	server, httpServer := newTestServerWith(t, Options{SessionTTL: time.Hour, Admin: testAdmin, Settings: settings, TMDBBaseURL: fake.URL})
+	alex := signUp(t, server, httpServer.URL)
+
+	search := func(query string) []arr.SearchResult {
+		t.Helper()
+		var results []arr.SearchResult
+		alex.call("GET", "/api/v1/search/media?kind=movie&lang=en&q="+query, nil, 200, &results)
+		return results
+	}
+	checkDetails := func(got arr.SearchResult) {
+		t.Helper()
+		if got.RuntimeMinutes != 116 || got.TrailerURL != "https://www.youtube.com/watch?v=abc" ||
+			strings.Join(got.Genres, ",") != "Drama" || strings.Join(got.Directors, ",") != "Denis Villeneuve" ||
+			strings.Join(got.Cast, ",") != "Actor 1,Actor 2,Actor 3" {
+			t.Fatalf("details: %+v", got)
+		}
+	}
+
+	results := search("arrival")
+	if len(results) != 1 {
+		t.Fatalf("search: %+v", results)
+	}
+	checkDetails(results[0])
+
+	// One title fails, or is too late: it keeps its basic fields, in its place.
+	for query, id := range map[string]int{"broken": 999, "slow": 777} {
+		results = search(query)
+		if len(results) != 2 || results[0].ExternalIDs.TMDB != id || results[0].RuntimeMinutes != 0 || results[0].Cast != nil {
+			t.Fatalf("%s: %+v", query, results)
+		}
+		checkDetails(results[1])
+	}
 }
 
 func TestMediaDetails(t *testing.T) {

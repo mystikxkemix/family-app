@@ -6042,6 +6042,36 @@
           }
         }
       }
+    },
+    "Choose this title": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir ce titre"
+          }
+        }
+      }
+    },
+    "Watch the trailer": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voir la bande-annonce"
+          }
+        }
+      }
+    },
+    "More about %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En savoir plus sur %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

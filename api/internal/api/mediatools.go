@@ -5,9 +5,13 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
 
 	"familyapp/internal/arr"
 	"familyapp/internal/store"
+	"familyapp/internal/tmdb"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
@@ -82,6 +86,7 @@ func (s *Server) searchMedia(w http.ResponseWriter, r *http.Request, caller prin
 		if err != nil {
 			return tmdbError(err)
 		}
+		s.fillSearchDetails(r.Context(), client, results, requestLanguage(r))
 		writeJSON(w, http.StatusOK, results)
 		return nil
 	}
@@ -95,6 +100,62 @@ func (s *Server) searchMedia(w http.ResponseWriter, r *http.Request, caller prin
 	}
 	writeJSON(w, http.StatusOK, results)
 	return nil
+}
+
+// The limits of the details read for the search results.
+const (
+	searchDetailsParallel = 8
+	searchCast            = 3
+)
+
+// searchDetailsTimeout is the total time for the details of one search (tests
+// make it shorter).
+var searchDetailsTimeout = 3 * time.Second
+
+// fillSearchDetails adds the TMDB details (cached) to the search results, to
+// tell similar titles apart. A title whose details fail or come too late keeps
+// its basic fields.
+func (s *Server) fillSearchDetails(ctx context.Context, client *tmdb.Client, results []arr.SearchResult, language string) {
+	ctx, cancel := context.WithTimeout(ctx, searchDetailsTimeout)
+	defer cancel()
+	var group sync.WaitGroup
+	var failed atomic.Int32
+	slots := make(chan struct{}, searchDetailsParallel)
+	for i := range results {
+		// Each goroutine writes only its own result.
+		result := &results[i]
+		group.Go(func() {
+			select {
+			case slots <- struct{}{}:
+				defer func() { <-slots }()
+			case <-ctx.Done():
+				failed.Add(1)
+				return
+			}
+			details, err := s.cachedDetails(ctx, client, result.Kind, result.ExternalIDs.TMDB, language)
+			if err != nil {
+				failed.Add(1)
+				return
+			}
+			addDetails(result, details)
+		})
+	}
+	group.Wait()
+	if count := failed.Load(); count > 0 {
+		s.log.Warn("search: details missing", "titles", count)
+	}
+}
+
+// addDetails copies to a search result what the search itself does not give.
+func addDetails(result *arr.SearchResult, details *tmdb.Details) {
+	result.RuntimeMinutes = details.RuntimeMinutes
+	result.Seasons = details.Seasons
+	result.Genres = details.Genres
+	result.Directors = details.Directors
+	for _, member := range details.Cast[:min(len(details.Cast), searchCast)] {
+		result.Cast = append(result.Cast, member.Name)
+	}
+	result.TrailerURL = details.TrailerURL
 }
 
 // downloadMedia adds a watchlist entry to Radarr or Sonarr, not monitored and

@@ -103,6 +103,12 @@ logout, push devices), `isAdmin` (admin section of the website) and
 - `GET /watchlist/{id}/details` reads the `media_details` cache (one entry per
   kind + TMDB id + language, TTL 30 days) before TMDB. `404 not_matched` when
   the title has no TMDB id.
+- `GET /search/media` with TMDB (`fillSearchDetails`) adds optional fields to
+  tell similar titles apart (`originalTitle`, `runtimeMinutes`, `seasons`,
+  `genres`, `directors`, `cast`, `rating`, `trailerUrl`). Details come from the
+  same cache, 8 in parallel, 3 s in total; a title that fails or is late keeps
+  its basic fields. An overview missing in French is taken from one English
+  search. The Radarr/Sonarr search does not fill these fields.
 - Automatic matching (`details.go`, `startMatcher`): a background goroutine
   runs at start, after a title is added without a TMDB id, and after a new
   TMDB key is saved. It keeps a match only if the normalized title (French,

@@ -1072,6 +1072,12 @@
     flex-shrink: 0;
   }
 
+  .media-results .result-more .button-primary {
+    background: var(--accent);
+    border-radius: var(--radius);
+    font-size: 17px;
+  }
+
   /* The hint takes its text height, not the whole free space of the sheet. */
   .modal-body > .field-hint {
     flex: none;

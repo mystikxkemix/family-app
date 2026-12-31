@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useI18n } from '../../i18n';
 import { ApiError, api, downloadsApi, linksApi, type EpisodeChoice } from '../../lib/api';
-import { formatDate } from '../../lib/format';
+import { formatDate, formatRuntime } from '../../lib/format';
 import { navigate, useLoader } from '../../lib/hooks';
 import { useMe } from '../../lib/session';
 import { mediaStatuses, type DownloadResponse, type Media, type MediaDetails, type MediaSearchResult, type TitleLink } from '../../lib/types';
@@ -407,11 +407,7 @@ function factsLine(media: Media, info: MediaDetails | undefined, t: ReturnType<t
   const year = info?.year ?? media.year;
   if (year) parts.push(String(year));
   parts.push(t(`kind.${media.kind}`));
-  if (info?.runtimeMinutes) {
-    const hours = Math.floor(info.runtimeMinutes / 60);
-    const minutes = info.runtimeMinutes % 60;
-    parts.push(hours > 0 ? t('details.runtimeHours', { hours, minutes }) : t('details.runtimeMinutes', { minutes }));
-  }
+  if (info?.runtimeMinutes) parts.push(formatRuntime(info.runtimeMinutes, t));
   if (info?.seasons) parts.push(t(info.seasons === 1 ? 'details.seasons.one' : 'details.seasons.other', { count: info.seasons }));
   if (info?.episodes) parts.push(t(info.episodes === 1 ? 'details.episodes.one' : 'details.episodes.other', { count: info.episodes }));
   return parts.join(' · ');

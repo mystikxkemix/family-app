@@ -120,15 +120,17 @@ func (c *Client) Ping(ctx context.Context) (string, error) {
 // --- Search -----------------------------------------------------------------------
 
 type searchHit struct {
-	ID            int    `json:"id"`
-	Title         string `json:"title"`
-	OriginalTitle string `json:"original_title"`
-	Name          string `json:"name"`
-	OriginalName  string `json:"original_name"`
-	ReleaseDate   string `json:"release_date"`
-	FirstAirDate  string `json:"first_air_date"`
-	Overview      string `json:"overview"`
-	PosterPath    string `json:"poster_path"`
+	ID            int     `json:"id"`
+	Title         string  `json:"title"`
+	OriginalTitle string  `json:"original_title"`
+	Name          string  `json:"name"`
+	OriginalName  string  `json:"original_name"`
+	ReleaseDate   string  `json:"release_date"`
+	FirstAirDate  string  `json:"first_air_date"`
+	Overview      string  `json:"overview"`
+	PosterPath    string  `json:"poster_path"`
+	VoteAverage   float64 `json:"vote_average"`
+	VoteCount     int     `json:"vote_count"`
 }
 
 func (h searchHit) title() string {
@@ -169,24 +171,60 @@ func (c *Client) search(ctx context.Context, kind, query, language string) ([]se
 }
 
 // Search finds titles by name, in the given language. TMDB matches the query
-// against every translation, so a French or an English title both work.
+// against every translation, so a French or an English title both work. A title
+// without an overview in that language gets the English one.
 func (c *Client) Search(ctx context.Context, kind, query, language string) ([]arr.SearchResult, error) {
 	hits, err := c.search(ctx, kind, query, language)
 	if err != nil {
 		return nil, err
 	}
 	results := make([]arr.SearchResult, 0, len(hits))
+	missingOverview := false
 	for _, hit := range hits {
-		results = append(results, arr.SearchResult{
+		result := arr.SearchResult{
 			Kind:        kind,
 			Title:       hit.title(),
 			Year:        hit.year(),
 			Overview:    hit.Overview,
 			PosterURL:   image("w500", hit.PosterPath),
 			ExternalIDs: store.ExternalIDs{TMDB: hit.ID},
-		})
+		}
+		if original := hit.originalTitle(); original != result.Title {
+			result.OriginalTitle = original
+		}
+		if hit.VoteCount > 0 {
+			result.Rating = rating(hit.VoteAverage)
+		}
+		missingOverview = missingOverview || hit.Overview == ""
+		results = append(results, result)
+	}
+	if missingOverview && language != "en-US" {
+		c.fillEnglishOverviews(ctx, kind, query, results)
 	}
 	return results, nil
+}
+
+// englishOverviewTimeout keeps the search fast when TMDB is slow.
+const englishOverviewTimeout = 2 * time.Second
+
+// fillEnglishOverviews does the same search in English, once, for the results
+// without an overview. A failure is ignored: the overview stays empty.
+func (c *Client) fillEnglishOverviews(ctx context.Context, kind, query string, results []arr.SearchResult) {
+	ctx, cancel := context.WithTimeout(ctx, englishOverviewTimeout)
+	defer cancel()
+	hits, err := c.search(ctx, kind, query, "en-US")
+	if err != nil {
+		return
+	}
+	overviews := make(map[int]string, len(hits))
+	for _, hit := range hits {
+		overviews[hit.ID] = hit.Overview
+	}
+	for i := range results {
+		if results[i].Overview == "" {
+			results[i].Overview = overviews[results[i].ExternalIDs.TMDB]
+		}
+	}
 }
 
 // --- Recommendations ---------------------------------------------------------------
@@ -210,11 +248,7 @@ func (c *Client) Recommendations(ctx context.Context, kind string, id int, langu
 		path = "/tv/" + strconv.Itoa(id) + "/recommendations"
 	}
 	var answer struct {
-		Results []struct {
-			searchHit
-			VoteAverage float64 `json:"vote_average"`
-			VoteCount   int     `json:"vote_count"`
-		} `json:"results"`
+		Results []searchHit `json:"results"`
 	}
 	if err := c.get(ctx, path, url.Values{"language": {language}, "page": {"1"}}, &answer); err != nil {
 		return nil, err
@@ -343,7 +377,7 @@ func (raw rawDetails) toDetails(kind, language string) *Details {
 		IMDBID:      raw.ExternalIDs.IMDBID,
 		Kind:        kind,
 		Overview:    raw.Overview,
-		TMDBRating:  math.Round(raw.VoteAverage*10) / 10,
+		TMDBRating:  rating(raw.VoteAverage),
 		TMDBVotes:   raw.VoteCount,
 		Genres:      []string{},
 		Directors:   []string{},
@@ -498,6 +532,11 @@ func unaccent(r rune) rune {
 		return 'a'
 	}
 	return r
+}
+
+// rating keeps one decimal of a TMDB vote average.
+func rating(average float64) float64 {
+	return math.Round(average*10) / 10
 }
 
 func image(size, path string) string {
