@@ -358,7 +358,7 @@ export interface MediaSearchResult {
   posterUrl?: string;
   externalIds: ExternalIds;
   inLibrary: boolean;
-  /** The fields below help to tell similar titles apart. TMDB only: any of them can be missing. */
+  /** The fields below help to tell similar titles apart. Any of them can be missing; Radarr and Sonarr give no directors or cast. */
   originalTitle?: string;
   runtimeMinutes?: number;
   seasons?: number;
@@ -366,7 +366,7 @@ export interface MediaSearchResult {
   directors?: string[];
   /** At most 3 names. */
   cast?: string[];
-  /** TMDB users' average, 0 to 10. */
+  /** Users' average, 0 to 10: TMDB, or what Radarr/Sonarr gives. */
   rating?: number;
   trailerUrl?: string;
 }

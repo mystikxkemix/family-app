@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"sync"
 	"testing"
 
@@ -107,6 +108,132 @@ func TestSearchMapsResults(t *testing.T) {
 	shows, err := services.Sonarr.Search(context.Background(), "severance")
 	if err != nil || len(shows) != 1 || shows[0].ExternalIDs.TVDB != 5 || shows[0].PosterURL != "https://img/s.jpg" {
 		t.Fatalf("bad show search: %+v %v", shows, err)
+	}
+}
+
+// lookupServices answers every Radarr/Sonarr lookup with the given JSON and
+// keeps what is posted back.
+func lookupServices(t *testing.T, lookup string, posted *map[string]any) *Services {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodPost:
+			_ = json.NewDecoder(r.Body).Decode(posted)
+		case r.URL.Path == "/api/v3/qualityprofile":
+			_, _ = w.Write([]byte(`[{"id":1}]`))
+		case r.URL.Path == "/api/v3/rootfolder":
+			_, _ = w.Write([]byte(`[{"path":"/media"}]`))
+		default:
+			_, _ = w.Write([]byte(lookup))
+		}
+	}))
+	t.Cleanup(server.Close)
+	cfg := config.ArrConfig{URL: server.URL, APIKey: "secret"}
+	return New(cfg, cfg, cfg)
+}
+
+// searchOne searches a lookup answer holding one title.
+func searchOne(t *testing.T, kind, fields string) SearchResult {
+	t.Helper()
+	services := lookupServices(t, `[{"title":"Arrival","tmdbId":1,"tvdbId":5`+fields+`}]`, nil)
+	results, err := services.Library(kind).Search(context.Background(), "arrival")
+	if err != nil || len(results) != 1 {
+		t.Fatalf("search %s: %+v %v", fields, results, err)
+	}
+	return results[0]
+}
+
+// bare is the result of searchOne when the lookup has no usable optional field.
+func bare(kind string) SearchResult {
+	return SearchResult{Kind: kind, Title: "Arrival", ExternalIDs: store.ExternalIDs{TMDB: 1, TVDB: 5}}
+}
+
+func TestSearchFillsMovieFacts(t *testing.T) {
+	got := searchOne(t, store.MediaKindMovie, `,"originalTitle":"Premier Contact","runtime":116,"genres":["Drama","Science Fiction"],`+
+		`"ratings":{"imdb":{"votes":800,"value":7.9},"tmdb":{"votes":20,"value":7.57},"metacritic":{"votes":5,"value":81}},`+
+		`"youTubeTrailerId":"tFMo3UJ4B4g"`)
+	want := bare(store.MediaKindMovie)
+	want.OriginalTitle, want.RuntimeMinutes, want.Rating = "Premier Contact", 116, 7.6
+	want.Genres = []string{"Drama", "Science Fiction"}
+	want.TrailerURL = "https://www.youtube.com/watch?v=tFMo3UJ4B4g"
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %+v, want %+v", got, want)
+	}
+	if same := searchOne(t, store.MediaKindMovie, `,"originalTitle":"Arrival"`); same.OriginalTitle != "" {
+		t.Fatalf("same original title must be omitted: %+v", same)
+	}
+}
+
+func TestSearchMovieRatingSources(t *testing.T) {
+	for ratings, want := range map[string]float64{
+		`{"imdb":{"votes":800,"value":7.94}}`:                                 7.9,
+		`{"tmdb":{"votes":0,"value":7},"imdb":{"votes":8,"value":6}}`:         6,
+		`{"tmdb":{"votes":3,"value":0},"imdb":{"votes":8,"value":6}}`:         6,
+		`{"tmdb":{"votes":"3","value":7},"imdb":{"votes":8,"value":6}}`:       6,
+		`{"tmdb":null,"imdb":{"votes":0,"value":6}}`:                          0,
+		`{"metacritic":{"votes":5,"value":81},"rottenTomatoes":{"value":94}}`: 0,
+	} {
+		if got := searchOne(t, store.MediaKindMovie, `,"ratings":`+ratings).Rating; got != want {
+			t.Errorf("%s: rating %v, want %v", ratings, got, want)
+		}
+	}
+}
+
+func TestSearchRefusesOddTrailerIDs(t *testing.T) {
+	for _, id := range []string{"", "a b", "abc&list=1", "../x", "https://example.com"} {
+		encoded, _ := json.Marshal(id)
+		if got := searchOne(t, store.MediaKindMovie, `,"youTubeTrailerId":`+string(encoded)); got.TrailerURL != "" {
+			t.Errorf("%q: trailer %q", id, got.TrailerURL)
+		}
+	}
+}
+
+func TestSearchFillsShowFacts(t *testing.T) {
+	got := searchOne(t, store.MediaKindShow, `,"runtime":50,"genres":[null,"Thriller",""],"ratings":{"votes":100,"value":8.44},`+
+		`"seasons":[{"seasonNumber":0},{"seasonNumber":1},{"seasonNumber":2}],"originalTitle":"Other","youTubeTrailerId":"abc"`)
+	want := bare(store.MediaKindShow)
+	want.RuntimeMinutes, want.Seasons, want.Rating, want.Genres = 50, 2, 8.4, []string{"Thriller"}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %+v, want %+v", got, want)
+	}
+	if unrated := searchOne(t, store.MediaKindShow, `,"ratings":{"votes":0,"value":8}`); unrated.Rating != 0 {
+		t.Fatalf("no votes, no rating: %+v", unrated)
+	}
+}
+
+func TestOddOptionalFieldsDoNotBreakSearchOrAdd(t *testing.T) {
+	cases := map[string]string{
+		"missing": ``,
+		"null":    `,"originalTitle":null,"runtime":null,"genres":null,"ratings":null,"seasons":null,"youTubeTrailerId":null`,
+		"wrong types": `,"originalTitle":3,"runtime":"116","genres":"Drama","ratings":[1],"seasons":"two",` +
+			`"youTubeTrailerId":{"id":"x"}`,
+		"wrong inner types": `,"runtime":-5,"genres":[{"name":"Drama"}],"ratings":{"votes":"many","value":"high","tmdb":7},` +
+			`"seasons":[null,"one",{"seasonNumber":"1"}]`,
+	}
+	for name, fields := range cases {
+		for _, kind := range []string{store.MediaKindMovie, store.MediaKindShow} {
+			t.Run(name+"/"+kind, func(t *testing.T) {
+				if got := searchOne(t, kind, fields); !reflect.DeepEqual(got, bare(kind)) {
+					t.Fatalf("got %+v", got)
+				}
+				var posted map[string]any
+				services := lookupServices(t, `[{"title":"Arrival"`+fields+`}]`, &posted)
+				already, err := services.Library(kind).Add(context.Background(), store.ExternalIDs{TMDB: 1, TVDB: 5})
+				if err != nil || already {
+					t.Fatalf("add: already=%v err=%v", already, err)
+				}
+				// The odd values are posted back untouched.
+				var sent map[string]any
+				if err := json.Unmarshal([]byte(`{"title":"Arrival"`+fields+`}`), &sent); err != nil {
+					t.Fatal(err)
+				}
+				for key, value := range sent {
+					// Add itself unmonitors the seasons of a show.
+					if key != "seasons" && !reflect.DeepEqual(posted[key], value) {
+						t.Fatalf("%s changed: %v, want %v", key, posted[key], value)
+					}
+				}
+			})
+		}
 	}
 }
 
