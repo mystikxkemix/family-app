@@ -371,6 +371,21 @@ final class FamilyAppUITests: XCTestCase {
         checkLibrarySearch()
     }
 
+    /// The info button of a result (from the fake Radarr) opens its summary
+    /// without picking it; "Choose this title" picks it.
+    private func checkSearchResultInfo(_ name: XCUIElement) {
+        let info = app.buttons["searchResultInfo"]
+        XCTAssertTrue(info.waitForExistence(timeout: 10), "no search result in the add form")
+        info.tap()
+        let choose = app.buttons["Choose this title"]
+        XCTAssertTrue(choose.waitForExistence(timeout: 5), "the info button did not open the result")
+        XCTAssertEqual(name.value as? String, "ARRÍVzz", "the info button picked the result")
+        snapshot("06-search-result-info")
+        choose.tap()
+        let picked = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "The Hollow Coast"), object: name)
+        XCTAssertEqual(XCTWaiter.wait(for: [picked], timeout: 5), .completed, "the result was not picked")
+    }
+
     /// The search ignores accents and case, and offers to add what it cannot
     /// find.
     private func checkLibrarySearch() {
@@ -389,6 +404,7 @@ final class FamilyAppUITests: XCTestCase {
         let name = app.textFields["editor.name"]
         XCTAssertTrue(name.waitForExistence(timeout: 5), "the add form did not open")
         XCTAssertEqual(name.value as? String, "ARRÍVzz", "the title is not filled with the search")
+        checkSearchResultInfo(name)
         app.navigationBars.buttons["Cancel"].tap()
 
         search.tap()

@@ -147,8 +147,8 @@ func upstreamMessage(data []byte) string {
 
 // --- Radarr and Sonarr ----------------------------------------------------------
 
-// SearchResult is a movie or show found by Radarr or Sonarr, ready to be added
-// to the watchlist.
+// SearchResult is a movie or show found by TMDB, Radarr or Sonarr, ready to be
+// added to the watchlist.
 type SearchResult struct {
 	Kind        string            `json:"kind"`
 	Title       string            `json:"title"`
@@ -158,6 +158,23 @@ type SearchResult struct {
 	ExternalIDs store.ExternalIDs `json:"externalIds"`
 	// InLibrary is true when the tool already has this title.
 	InLibrary bool `json:"inLibrary"`
+
+	// The fields below help to tell similar titles apart. Only a TMDB search
+	// fills them, and each one can be missing.
+
+	// OriginalTitle is set only when it differs from Title.
+	OriginalTitle  string `json:"originalTitle,omitempty"`
+	RuntimeMinutes int    `json:"runtimeMinutes,omitempty"`
+	// Seasons is for shows.
+	Seasons int      `json:"seasons,omitempty"`
+	Genres  []string `json:"genres,omitempty"`
+	// Directors holds the creators for a show.
+	Directors []string `json:"directors,omitempty"`
+	// Cast is the names of the main actors.
+	Cast []string `json:"cast,omitempty"`
+	// Rating is the TMDB rating, with one decimal; 0 (omitted) without votes.
+	Rating     float64 `json:"rating,omitempty"`
+	TrailerURL string  `json:"trailerUrl,omitempty"`
 }
 
 // Library is Radarr or Sonarr: both search titles and add them.

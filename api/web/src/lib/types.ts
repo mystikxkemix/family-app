@@ -358,6 +358,17 @@ export interface MediaSearchResult {
   posterUrl?: string;
   externalIds: ExternalIds;
   inLibrary: boolean;
+  /** The fields below help to tell similar titles apart. TMDB only: any of them can be missing. */
+  originalTitle?: string;
+  runtimeMinutes?: number;
+  seasons?: number;
+  genres?: string[];
+  directors?: string[];
+  /** At most 3 names. */
+  cast?: string[];
+  /** TMDB users' average, 0 to 10. */
+  rating?: number;
+  trailerUrl?: string;
 }
 
 export interface CastMember {

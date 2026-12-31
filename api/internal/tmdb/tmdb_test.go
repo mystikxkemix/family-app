@@ -32,11 +32,13 @@ func fakeTMDB(t *testing.T, calls *atomic.Int32) *httptest.Server {
 			// Like TMDB, the search ignores case.
 			switch strings.ToLower(r.URL.Query().Get("query")) {
 			case "premier contact", "arrival":
-				title := "Premier Contact"
+				// Only the English search has an overview.
+				title, overview := "Premier Contact", ""
 				if r.URL.Query().Get("language") == "en-US" {
-					title = "Arrival"
+					title, overview = "Arrival", "Twelve ships..."
 				}
-				reply(w, map[string]any{"results": []map[string]any{{"id": 329865, "title": title, "original_title": "Arrival", "release_date": "2016-11-10", "poster_path": "/p.jpg"}}})
+				reply(w, map[string]any{"results": []map[string]any{{"id": 329865, "title": title, "original_title": "Arrival", "release_date": "2016-11-10", "poster_path": "/p.jpg",
+					"overview": overview, "vote_average": 7.583, "vote_count": 18000}}})
 			case "brazil", "brazil!":
 				reply(w, map[string]any{"results": []map[string]any{{"id": 68, "title": "Brazil", "original_title": "Brazil", "release_date": "1985-02-20"}}})
 			default:
@@ -94,6 +96,37 @@ func TestSearchAndAuth(t *testing.T) {
 	_, err = New("wrong").WithBaseURL(server.URL).Ping(context.Background())
 	if err == nil || !strings.Contains(err.Error(), "Invalid API key") {
 		t.Fatalf("bad key must give TMDB's message, got %v", err)
+	}
+}
+
+func TestSearchExtraFields(t *testing.T) {
+	var calls atomic.Int32
+	server := fakeTMDB(t, &calls)
+	client := New("key").WithBaseURL(server.URL)
+	ctx := context.Background()
+
+	// French: the original title differs, and the overview comes from a second,
+	// English search.
+	results, err := client.Search(ctx, store.MediaKindMovie, "Arrival", "fr-FR")
+	if err != nil || len(results) != 1 {
+		t.Fatalf("search: %v %+v", err, results)
+	}
+	got := results[0]
+	if got.Title != "Premier Contact" || got.OriginalTitle != "Arrival" || got.Rating != 7.6 || got.Overview != "Twelve ships..." || calls.Load() != 2 {
+		t.Fatalf("French result: %+v (%d calls)", got, calls.Load())
+	}
+
+	// English: same original title, omitted; no second search.
+	calls.Store(0)
+	results, err = client.Search(ctx, store.MediaKindMovie, "Arrival", "en-US")
+	if err != nil || len(results) != 1 || results[0].OriginalTitle != "" || calls.Load() != 1 {
+		t.Fatalf("English result: %v %+v (%d calls)", err, results, calls.Load())
+	}
+
+	// No votes: no rating.
+	results, err = client.Search(ctx, store.MediaKindMovie, "Brazil", "en-US")
+	if err != nil || len(results) != 1 || results[0].Rating != 0 || results[0].OriginalTitle != "" {
+		t.Fatalf("no votes: %v %+v", err, results)
 	}
 }
 

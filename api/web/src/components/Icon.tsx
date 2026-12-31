@@ -35,6 +35,7 @@ const paths: Record<string, string> = {
   film: 'M4 5h16v14H4zM8 5v14M16 5v14M4 9h4M4 15h4M16 9h4M16 15h4',
   tv: 'M3 7h18v11H3zM8 21h8M8 3l4 4 4-4',
   play: 'M7 5l12 7-12 7z',
+  info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01',
   history: 'M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4M12 8v4l3 2',
 };
 

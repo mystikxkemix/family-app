@@ -382,10 +382,10 @@ struct MediaDetailView: View {
         if let year = details.year, year > 0 { parts.append(String(year)) }
         parts.append(String(localized: media.kind.title))
         if let minutes = details.runtimeMinutes, minutes > 0 {
-            parts.append(Duration.seconds(minutes * 60).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated)))
+            parts.append(MediaFacts.runtime(minutes: minutes))
         }
         if let seasons = details.seasons, seasons > 0 {
-            parts.append(String(localized: "\(seasons) seasons"))
+            parts.append(MediaFacts.seasons(seasons))
         }
         if let episodes = details.episodes, episodes > 0 {
             parts.append(String(localized: "\(episodes) episodes"))
@@ -985,6 +985,7 @@ struct MatchSearchSheet: View {
     @State private var isSearching = false
     @State private var hasSearched = false
     @State private var isSaving = false
+    @State private var openResult: MediaSearchResult.ID?
 
     var body: some View {
         NavigationStack {
@@ -1003,13 +1004,12 @@ struct MatchSearchSheet: View {
                         }
                     }
                 }
-                ForEach(results) { result in
-                    Button {
-                        Task { await choose(result) }
-                    } label: {
-                        SearchResultRow(result: result)
-                    }
-                    .disabled(!canPick(result.externalIds) || isSaving)
+                SearchResultRows(
+                    results: results,
+                    openID: $openResult,
+                    canPick: { canPick($0.externalIds) && !isSaving }
+                ) { result in
+                    Task { await choose(result) }
                 }
             }
             .navigationTitle("Pick the right title")
@@ -1037,6 +1037,7 @@ struct MatchSearchSheet: View {
         let term = query.trimmingCharacters(in: .whitespaces)
         guard !term.isEmpty else { return }
         isSearching = true
+        openResult = nil
         await session.run { api in
             results = try await api.get("search/media", query: [
                 URLQueryItem(name: "kind", value: kind.rawValue),
@@ -1053,25 +1054,5 @@ struct MatchSearchSheet: View {
         let picked = await onPick(result.externalIds)
         isSaving = false
         if picked { dismiss() }
-    }
-}
-
-/// One search result: poster, title, year, "already in the library".
-struct SearchResultRow: View {
-    let result: MediaSearchResult
-
-    var body: some View {
-        HStack(spacing: 12) {
-            PosterView(url: result.posterUrl, kind: result.kind)
-            VStack(alignment: .leading) {
-                Text(result.title).foregroundStyle(.primary)
-                if let year = result.year, year > 0 {
-                    Text(String(year)).font(.caption).foregroundStyle(.secondary)
-                }
-                if result.inLibrary {
-                    Text("Already in the library").font(.caption).foregroundStyle(.green)
-                }
-            }
-        }
     }
 }

@@ -1,4 +1,5 @@
 // Small helpers for dates, sizes, links and files. Locale-aware where it shows text.
+import type { useI18n } from '../i18n';
 
 /** Local date "YYYY-MM-DD" for <input type="date">. */
 export function toDateInput(date: Date): string {
@@ -110,6 +111,13 @@ export function formatBytes(bytes: number, locale: string): string {
     unit++;
   }
   return `${new Intl.NumberFormat(locale, { maximumFractionDigits: unit >= 3 ? 2 : 0 }).format(value)} ${units[unit]}`;
+}
+
+/** A length: "1 h 56 min" or "45 min". */
+export function formatRuntime(total: number, t: ReturnType<typeof useI18n>['t']): string {
+  const hours = Math.floor(total / 60);
+  const minutes = total % 60;
+  return hours > 0 ? t('details.runtimeHours', { hours, minutes }) : t('details.runtimeMinutes', { minutes });
 }
 
 /** Names joined the local way: "Alex and Sam" / "Alex et Sam". */

@@ -512,7 +512,7 @@ struct ShowEpisodes: Codable, Sendable {
     var next: WatchNext?
 }
 
-/// A movie or a show found by Radarr or Sonarr.
+/// A movie or a show found by the title search (TMDB, Radarr or Sonarr).
 struct MediaSearchResult: Codable, Hashable, Identifiable, Sendable {
     var kind: MediaKind
     var title: String
@@ -521,8 +521,33 @@ struct MediaSearchResult: Codable, Hashable, Identifiable, Sendable {
     var posterUrl: String?
     var externalIds: ExternalIDs
     var inLibrary: Bool
+    // Facts to tell similar titles apart. Each one can be missing (older
+    // server, or the source does not know it).
+    var originalTitle: String?
+    var runtimeMinutes: Int?
+    var seasons: Int?
+    var genres: [String]?
+    /// Directors of a movie, or creators of a show.
+    var directors: [String]?
+    var cast: [String]?
+    /// TMDB or library rating, 0 to 10.
+    var rating: Double?
+    var trailerUrl: String?
 
     var id: String { "\(kind.rawValue)-\(externalIds.tmdb ?? 0)-\(externalIds.tvdb ?? 0)-\(title)" }
+}
+
+/// How the facts of a movie or a show are written.
+enum MediaFacts {
+    /// "1 hr, 56 min".
+    static func runtime(minutes: Int) -> String {
+        Duration.seconds(minutes * 60).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
+    }
+
+    /// "2 seasons".
+    static func seasons(_ count: Int) -> String {
+        String(localized: "\(count) seasons")
+    }
 }
 
 /// TMDB details of a watchlist title (GET watchlist/{id}/details).

@@ -274,6 +274,7 @@ struct MediaEditor: View {
     @State private var externalIds = ExternalIDs()
     @State private var searchText = ""
     @State private var results: [MediaSearchResult] = []
+    @State private var openResult: MediaSearchResult.ID?
     @State private var isSearching = false
     @State private var isSaving = false
 
@@ -340,13 +341,7 @@ struct MediaEditor: View {
                         .disabled(searchText.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }
-            ForEach(results) { result in
-                Button {
-                    choose(result)
-                } label: {
-                    SearchResultRow(result: result)
-                }
-            }
+            SearchResultRows(results: results, openID: $openResult, onPick: choose)
         } footer: {
             Text("Pick a result to fill the title and the poster, or type them yourself below.")
         }
@@ -379,6 +374,7 @@ struct MediaEditor: View {
         let term = searchText.trimmingCharacters(in: .whitespaces)
         guard !term.isEmpty else { return }
         isSearching = true
+        openResult = nil
         Task {
             let query = [URLQueryItem(name: "kind", value: kind.rawValue), URLQueryItem(name: "q", value: term), AppLanguage.queryItem]
             if silently {
