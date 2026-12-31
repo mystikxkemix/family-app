@@ -10,9 +10,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -159,12 +161,14 @@ type SearchResult struct {
 	// InLibrary is true when the tool already has this title.
 	InLibrary bool `json:"inLibrary"`
 
-	// The fields below help to tell similar titles apart. Only a TMDB search
-	// fills them, and each one can be missing.
+	// The fields below help to tell similar titles apart. A TMDB search fills
+	// them; a Radarr/Sonarr search fills those its lookup gives (no Directors
+	// or Cast). Each one can be missing.
 
 	// OriginalTitle is set only when it differs from Title.
-	OriginalTitle  string `json:"originalTitle,omitempty"`
-	RuntimeMinutes int    `json:"runtimeMinutes,omitempty"`
+	OriginalTitle string `json:"originalTitle,omitempty"`
+	// RuntimeMinutes is the length of the movie, or of one episode of a show.
+	RuntimeMinutes int `json:"runtimeMinutes,omitempty"`
 	// Seasons is for shows.
 	Seasons int      `json:"seasons,omitempty"`
 	Genres  []string `json:"genres,omitempty"`
@@ -172,7 +176,9 @@ type SearchResult struct {
 	Directors []string `json:"directors,omitempty"`
 	// Cast is the names of the main actors.
 	Cast []string `json:"cast,omitempty"`
-	// Rating is the TMDB rating, with one decimal; 0 (omitted) without votes.
+	// Rating is out of 10, with one decimal; 0 (omitted) without votes. It is
+	// the TMDB rating, but a Radarr search can fall back to IMDb, and Sonarr
+	// does not name its source.
 	Rating     float64 `json:"rating,omitempty"`
 	TrailerURL string  `json:"trailerUrl,omitempty"`
 }
@@ -199,6 +205,79 @@ type lookupItem struct {
 		CoverType string `json:"coverType"`
 		RemoteURL string `json:"remoteUrl"`
 	} `json:"images"`
+
+	// Optional facts, decoded one by one with optional(): an unexpected type
+	// must not break the search, nor Add which reads the same lookup.
+	OriginalTitle    json.RawMessage `json:"originalTitle"`
+	Runtime          json.RawMessage `json:"runtime"`
+	Genres           json.RawMessage `json:"genres"`
+	Ratings          json.RawMessage `json:"ratings"`
+	Seasons          json.RawMessage `json:"seasons"`
+	YouTubeTrailerID json.RawMessage `json:"youTubeTrailerId"`
+}
+
+// optional decodes a field that may be missing: the zero value when it is
+// absent, null or not of the expected type.
+func optional[T any](data json.RawMessage) T {
+	var value T
+	if json.Unmarshal(data, &value) != nil {
+		var zero T
+		return zero
+	}
+	return value
+}
+
+// score is one rating of a lookup result.
+type score struct {
+	Votes float64 `json:"votes"`
+	Value float64 `json:"value"`
+}
+
+// rating rounds to one decimal, like the TMDB search; 0 without votes.
+func (s score) rating() float64 {
+	if s.Votes <= 0 || s.Value <= 0 {
+		return 0
+	}
+	return math.Round(s.Value*10) / 10
+}
+
+var youTubeIDPattern = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
+
+// addFacts copies the optional fields of a lookup result. Radarr and Sonarr
+// give no directors or cast.
+func (l *Library) addFacts(result *SearchResult, item lookupItem) {
+	result.RuntimeMinutes = max(optional[int](item.Runtime), 0)
+	// A null entry decodes as an empty name: dropped.
+	result.Genres = slices.DeleteFunc(optional[[]string](item.Genres), func(name string) bool { return name == "" })
+
+	if l.kind == store.MediaKindShow {
+		// Sonarr has one flat rating.
+		result.Rating = optional[score](item.Ratings).rating()
+		for _, season := range optional[[]json.RawMessage](item.Seasons) {
+			// Season 0 holds the specials.
+			number := optional[struct {
+				SeasonNumber int `json:"seasonNumber"`
+			}](season).SeasonNumber
+			if number > 0 {
+				result.Seasons++
+			}
+		}
+		return
+	}
+
+	if original := optional[string](item.OriginalTitle); original != result.Title {
+		result.OriginalTitle = original
+	}
+	// Radarr has one rating per source; only these two are out of 10.
+	sources := optional[map[string]json.RawMessage](item.Ratings)
+	for _, source := range []string{"tmdb", "imdb"} {
+		if result.Rating = optional[score](sources[source]).rating(); result.Rating > 0 {
+			break
+		}
+	}
+	if id := optional[string](item.YouTubeTrailerID); youTubeIDPattern.MatchString(id) {
+		result.TrailerURL = "https://www.youtube.com/watch?v=" + id
+	}
 }
 
 func (l *Library) resourcePath() string {
@@ -311,7 +390,7 @@ func (l *Library) toResult(item lookupItem) SearchResult {
 	if !strings.HasPrefix(poster, "https://") {
 		poster = ""
 	}
-	return SearchResult{
+	result := SearchResult{
 		Kind:        l.kind,
 		Title:       item.Title,
 		Year:        item.Year,
@@ -320,6 +399,8 @@ func (l *Library) toResult(item lookupItem) SearchResult {
 		ExternalIDs: store.ExternalIDs{TMDB: item.TMDBID, TVDB: item.TVDBID, IMDB: item.IMDBID},
 		InLibrary:   item.ID != 0,
 	}
+	l.addFacts(&result, item)
+	return result
 }
 
 // destination returns the quality profile and root folder to add titles with:

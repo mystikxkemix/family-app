@@ -108,7 +108,11 @@ logout, push devices), `isAdmin` (admin section of the website) and
   `genres`, `directors`, `cast`, `rating`, `trailerUrl`). Details come from the
   same cache, 8 in parallel, 3 s in total; a title that fails or is late keeps
   its basic fields. An overview missing in French is taken from one English
-  search. The Radarr/Sonarr search does not fill these fields.
+  search. Without a TMDB key, the Radarr/Sonarr search fills what its lookup
+  gives (`arr.addFacts`): never `directors` or `cast`; `originalTitle` and
+  `trailerUrl` for movies only; `seasons` without the specials. Movie rating:
+  TMDB, else IMDb. These fields are decoded tolerantly (`optional`), because
+  `Add` reads the same lookup.
 - Automatic matching (`details.go`, `startMatcher`): a background goroutine
   runs at start, after a title is added without a TMDB id, and after a new
   TMDB key is saved. It keeps a match only if the normalized title (French,
