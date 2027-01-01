@@ -40,6 +40,9 @@ enum APIError: LocalizedError, Equatable {
         case "invalid_credentials": String(localized: "Wrong username or password.")
         case "invalid_code": String(localized: "This code is not valid or has expired.")
         case "conflict": String(localized: "This username is already taken.")
+        case "slot_booked": String(localized: "Another option is already booked here. Undo it first.")
+        case "start_date_required": String(localized: "Choose a start date to plan the trip.")
+        case "date_outside_trip": String(localized: "This day is not part of the trip.")
         case "stale_chore": String(localized: "This chore was just changed. The list is up to date now.")
         case "not_found": String(localized: "This item no longer exists.")
         case "same_password": String(localized: "The new password must be different from the current one.")
@@ -53,6 +56,7 @@ enum APIError: LocalizedError, Equatable {
 enum JSONValue: Encodable, Sendable, ExpressibleByStringLiteral, ExpressibleByBooleanLiteral, ExpressibleByIntegerLiteral {
     case string(String)
     case int(Int)
+    case double(Double)
     case bool(Bool)
     case date(Date)
     case object([String: JSONValue])
@@ -69,6 +73,7 @@ enum JSONValue: Encodable, Sendable, ExpressibleByStringLiteral, ExpressibleByBo
         switch self {
         case .string(let value): try container.encode(value)
         case .int(let value): try container.encode(value)
+        case .double(let value): try container.encode(value)
         case .bool(let value): try container.encode(value)
         case .date(let value): try container.encode(value)
         case .object(let value): try container.encode(value)
@@ -167,6 +172,23 @@ struct APIClient: Sendable {
         _ method: String, _ path: String, query: [URLQueryItem] = [], data body: Data?,
         timeout: TimeInterval = defaultTimeout
     ) async throws -> Response {
+        let data = try await raw(method, path, query: query, data: body, timeout: timeout)
+        if Response.self == NoContent.self, let empty = NoContent() as? Response {
+            return empty
+        }
+        do {
+            return try Self.decoder.decode(Response.self, from: data)
+        } catch {
+            throw APIError.invalidResponse
+        }
+    }
+
+    /// The body of a successful answer as received, e.g. to keep it for
+    /// offline reading. Errors are the same as for the other requests.
+    func raw(
+        _ method: String, _ path: String, query: [URLQueryItem] = [], data body: Data? = nil,
+        timeout: TimeInterval = defaultTimeout
+    ) async throws -> Data {
         var url = baseURL.appending(path: "api/v1/" + path)
         if !query.isEmpty { url.append(queryItems: query) }
 
@@ -195,14 +217,7 @@ struct APIClient: Sendable {
 
         switch http.statusCode {
         case 200..<300:
-            if Response.self == NoContent.self, let empty = NoContent() as? Response {
-                return empty
-            }
-            do {
-                return try Self.decoder.decode(Response.self, from: data)
-            } catch {
-                throw APIError.invalidResponse
-            }
+            return data
         case 401 where token != nil:
             throw APIError.unauthorized
         case 429:

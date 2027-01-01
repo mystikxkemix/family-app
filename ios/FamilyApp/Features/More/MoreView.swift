@@ -3,13 +3,14 @@ import SwiftUI
 /// A screen of the More tab. To add a screen: add a case, its title, its
 /// symbol and its view in `MoreView.screen(_:)`.
 enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
-    case gifts, history, meals, chores, budget, settings
+    case gifts, trips, history, meals, chores, budget, settings
 
     var id: String { rawValue }
 
     var title: LocalizedStringResource {
         switch self {
         case .gifts: "Gifts"
+        case .trips: "Trips"
         case .history: "History"
         case .meals: "Meals"
         case .chores: "Chores"
@@ -21,6 +22,7 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
     var systemImage: String {
         switch self {
         case .gifts: "gift"
+        case .trips: "suitcase"
         case .history: "clock.arrow.circlepath"
         case .meals: "frying.pan"
         case .chores: "bubbles.and.sparkles"
@@ -33,7 +35,7 @@ enum MoreDestination: String, Hashable, CaseIterable, Identifiable {
     func isVisible(for me: MeResponse?) -> Bool {
         switch self {
         case .budget: me?.user.canSeeBudget == true
-        case .gifts, .history, .meals, .chores, .settings: true
+        case .gifts, .trips, .history, .meals, .chores, .settings: true
         }
     }
 }
@@ -69,6 +71,7 @@ struct MoreView: View {
     private func screen(_ destination: MoreDestination) -> some View {
         switch destination {
         case .gifts: GiftsView()
+        case .trips: TripsView()
         case .history: HistoryView()
         case .meals: MealsView()
         case .chores: ChoresView()

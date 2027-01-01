@@ -1,14 +1,16 @@
 import { useState } from 'react';
 import { useI18n } from '../../i18n';
-import { api } from '../../lib/api';
-import { useLoader } from '../../lib/hooks';
+import { api, tripsApi } from '../../lib/api';
+import { navigate, useLoader } from '../../lib/hooks';
 import { useSession } from '../../lib/session';
 import { formatDay, formatTime, fromInput, startOfDay, toDateInput, toDateTimeInput } from '../../lib/format';
 import { downloadEvent } from '../../lib/ics';
-import type { FamilyEvent } from '../../lib/types';
+import type { FamilyEvent, TripCalendarEntry } from '../../lib/types';
 import { useFeedback } from '../../components/Feedback';
 import { EmptyState, Field, IconButton, Loading, Modal, PageHeader, SwipeRow } from '../../components/ui';
 import { Icon } from '../../components/Icon';
+import { parseDay, rangeLabel } from '../trips/dates';
+import { tripPath } from '../trips/model';
 
 /** Upcoming shared events, grouped by day. */
 export function EventsPage() {
@@ -19,10 +21,20 @@ export function EventsPage() {
   const events = useLoader(() => api.get<FamilyEvent[]>('events', { from: startOfDay(new Date()).toISOString() }));
   const [editing, setEditing] = useState<FamilyEvent | 'new'>();
 
-  const days = new Map<number, FamilyEvent[]>();
-  for (const event of events.data ?? []) {
-    const day = startOfDay(new Date(event.startsAt)).getTime();
-    days.set(day, [...(days.get(day) ?? []), event]);
+  // Trips and their cancellation deadlines, read-only, mixed with the events.
+  const calendar = useLoader(tripsApi.calendar);
+
+  const days = new Map<number, { events: FamilyEvent[]; trips: TripCalendarEntry[] }>();
+  const dayOf = (time: number) => {
+    const day = days.get(time) ?? { events: [], trips: [] };
+    days.set(time, day);
+    return day;
+  };
+  for (const event of events.data ?? []) dayOf(startOfDay(new Date(event.startsAt)).getTime()).events.push(event);
+  const today = startOfDay(new Date()).getTime();
+  for (const entry of calendar.data ?? []) {
+    // A trip under way stays under today.
+    if (parseDay(entry.endDate).getTime() >= today) dayOf(Math.max(parseDay(entry.startDate).getTime(), today)).trips.push(entry);
   }
   const sortedDays = [...days.entries()].sort(([a], [b]) => a - b);
 
@@ -36,11 +48,28 @@ export function EventsPage() {
     <section className="page">
       <PageHeader title={t('events.title')} actions={<IconButton icon="plus" label={t('events.new')} kind="primary" onClick={() => setEditing('new')} />} />
       {events.loading && <Loading />}
-      {events.data && events.data.length === 0 && <EmptyState icon="events" title={t('events.emptyTitle')} body={t('events.emptyBody')} />}
-      {sortedDays.map(([day, dayEvents]) => (
+      {events.data && sortedDays.length === 0 && <EmptyState icon="events" title={t('events.emptyTitle')} body={t('events.emptyBody')} />}
+      {sortedDays.map(([day, { events: dayEvents, trips }]) => (
         <div key={day}>
           <h2 className="section-title capitalize">{formatDay(new Date(day), locale)}</h2>
           <ul className="cards">
+            {trips.map((entry) => (
+              <li key={`${entry.tripId}-${entry.kind}-${entry.title}`} className="card">
+                <div className="row-card">
+                  <button type="button" className="row-main" onClick={() => navigate(tripPath(entry.tripId))}>
+                    <span className="event-time muted">
+                      <Icon name="trips" size={20} />
+                    </span>
+                    <span className="row-text">
+                      <strong>{entry.title}</strong>
+                      <span className="muted small">
+                        {entry.kind === 'trip' ? rangeLabel(entry.startDate, entry.endDate, locale) : t('trips.calendarCancelBy')}
+                      </span>
+                    </span>
+                  </button>
+                </div>
+              </li>
+            ))}
             {dayEvents
               .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
               .map((event) => (

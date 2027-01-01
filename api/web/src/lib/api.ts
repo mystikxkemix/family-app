@@ -3,7 +3,7 @@
 // X-Requested-With header, which the API requires for cookie-authenticated
 // calls (a cross-site form cannot set it, so this blocks CSRF).
 
-import type { BulkItemsResult, HistoryEntry, JellyfinMember, ListItem, Meal, MealSlot, MediaKind, Recipe, SharedList, Suggestion, Chore, ChoreEvery, ShowEpisodes, Tonight, ChoresResponse, MediaDownload, MediaRelease, TitleDownloads, TitleLink, ExternalIds, RemovalPreview, RemovalResult } from './types';
+import type { BulkItemsResult, HistoryEntry, JellyfinMember, ListItem, Meal, MealSlot, MediaKind, Recipe, SharedList, Suggestion, Chore, ChoreEvery, ShowEpisodes, Tonight, ChoresResponse, MediaDownload, MediaRelease, TitleDownloads, TitleLink, ExternalIds, RemovalPreview, RemovalResult, GeocodeResult, LinkPreview, TripCalendarEntry, TripDetail, TripSummary } from './types';
 
 /** An error answered by the API, with its stable code (see err.* texts). */
 export class ApiError extends Error {
@@ -277,4 +277,21 @@ export const jellyfinApi = {
   members: () => api.get<JellyfinMember[]>('admin/jellyfin/members'),
   /** Only the changed members: user id -> Jellyfin user id ("" removes the link). */
   setMembers: (members: Record<string, string>) => api.put<JellyfinMember[]>('admin/jellyfin/members', { members }),
+};
+
+// --- Trips --------------------------------------------------------------------
+
+/** Every change below a trip answers the whole trip (TripDetail). */
+export const tripsApi = {
+  list: () => api.get<TripSummary[]>('trips'),
+  get: (tripId: string) => api.get<TripDetail>(`trips/${tripId}`),
+  create: (body: unknown) => api.post<TripDetail>('trips', body),
+  remove: (tripId: string) => api.delete(`trips/${tripId}`),
+  /** `path` is below the trip: "" (the trip itself), "stops", "options/<id>"... */
+  send: (method: 'POST' | 'PATCH' | 'PUT' | 'DELETE', tripId: string, path: string, body?: unknown) =>
+    request<TripDetail>(method, path ? `trips/${tripId}/${path}` : `trips/${tripId}`, body),
+  /** Empty on a server without trips, so the Events page stays as before. */
+  calendar: () => api.get<TripCalendarEntry[]>('trips/calendar').catch(() => [] as TripCalendarEntry[]),
+  linkPreview: (url: string) => api.post<LinkPreview>('trips/link-preview', { url }),
+  geocode: (q: string, lang: string) => api.get<GeocodeResult[]>('trips/geocode', { q, lang }),
 };

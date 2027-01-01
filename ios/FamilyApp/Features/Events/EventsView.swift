@@ -7,13 +7,36 @@ struct EventsView: View {
     @State private var hasLoaded = false
     @State private var editing: EventEditor.Target?
     @State private var calendarEvent: FamilyEvent?
+    /// Planned trips and free cancellation dates, read only.
+    @State private var tripEntries: [TripCalendarEntry] = []
+    @State private var openedTrip: TripRoute?
 
-    /// Events grouped by the day they start, soonest first.
-    private var days: [(day: Date, events: [FamilyEvent])] {
+    private struct Day {
+        let day: Date
+        var events: [FamilyEvent] = []
+        var trips: [TripCalendarEntry] = []
+    }
+
+    /// Events grouped by the day they start, soonest first, with the trip
+    /// entries of the same days. A trip already started shows today.
+    private var days: [Day] {
         let calendar = Calendar.current
-        let grouped = Dictionary(grouping: events) { calendar.startOfDay(for: $0.startsAt) }
-        return grouped.keys.sorted().map { day in
-            (day, grouped[day, default: []].sorted { $0.startsAt < $1.startsAt })
+        var days: [Date: Day] = [:]
+        for event in events {
+            let day = calendar.startOfDay(for: event.startsAt)
+            days[day, default: Day(day: day)].events.append(event)
+        }
+        let today = TripDay.today
+        for entry in tripEntries {
+            let last = entry.kind == .trip ? entry.endDate : entry.startDate
+            guard entry.kind != .unknown, last >= today, let date = TripDay.date(max(entry.startDate, today)) else { continue }
+            let day = calendar.startOfDay(for: date)
+            days[day, default: Day(day: day)].trips.append(entry)
+        }
+        return days.keys.sorted().compactMap { key in
+            var day = days[key]
+            day?.events.sort { $0.startsAt < $1.startsAt }
+            return day
         }
     }
 
@@ -22,6 +45,14 @@ struct EventsView: View {
             List {
                 ForEach(days, id: \.day) { day in
                     Section {
+                        ForEach(day.trips, id: \.self) { entry in
+                            TripEventRow(entry: entry)
+                                .contentShape(Rectangle())
+                                .onTapGesture { openedTrip = TripRoute(id: entry.tripId) }
+                                .accessibilityElement(children: .combine)
+                                .accessibilityAddTraits(.isButton)
+                                .accessibilityIdentifier("events.trip.\(entry.title)")
+                        }
                         ForEach(day.events) { event in
                             EventRow(event: event)
                                 .contentShape(Rectangle())
@@ -45,7 +76,7 @@ struct EventsView: View {
             .readableContentWidth()
             .navigationTitle("Events")
             .overlay {
-                if hasLoaded && events.isEmpty {
+                if hasLoaded && days.isEmpty {
                     ContentUnavailableView {
                         Label("No upcoming events", systemImage: "calendar")
                     } description: {
@@ -65,6 +96,9 @@ struct EventsView: View {
                 ToolbarItem(placement: .secondaryAction) {
                     WideRefreshButton { await load() }
                 }
+            }
+            .navigationDestination(item: $openedTrip) { route in
+                TripDetailView(tripId: route.id)
             }
             .sheet(item: $editing) { target in
                 EventEditor(target: target) { await load() }
@@ -86,11 +120,45 @@ struct EventsView: View {
             events = try await api.get("events", query: [URLQueryItem(name: "from", value: from.formatted(.iso8601))])
             hasLoaded = true
         }
+        await loadTrips()
+    }
+
+    /// Silent: without this route (older server, no network) the events show as before.
+    private func loadTrips() async {
+        guard let api = session.api,
+              let entries: LossyList<TripCalendarEntry> = try? await api.get("trips/calendar")
+        else { return }
+        tripEntries = entries.elements
     }
 
     private func delete(_ event: FamilyEvent) {
         events.removeAll { $0.id == event.id }
         Task { await session.run { api in try await api.delete("events/\(event.id)") } }
+    }
+}
+
+private struct TripEventRow: View {
+    let entry: TripCalendarEntry
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: entry.kind == .cancelBy ? "exclamationmark.circle" : "suitcase")
+                .foregroundStyle(entry.kind == .cancelBy ? Color.orange : Color.accentColor)
+                .frame(minWidth: 64, alignment: .leading)
+            VStack(alignment: .leading, spacing: 2) {
+                if entry.kind == .cancelBy {
+                    Text("Free cancellation ends: \(entry.title)").font(.headline)
+                } else {
+                    Text(entry.title).font(.headline)
+                    Text(verbatim: TripDay.range(entry.startDate, entry.endDate))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Spacer()
+            Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(.tertiary)
+        }
+        .padding(.vertical, 2)
     }
 }
 

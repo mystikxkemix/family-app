@@ -139,6 +139,10 @@ func (s *Store) DeleteUser(ctx context.Context, id bson.ObjectID) error {
 	if err := s.removeFromRotations(ctx, id); err != nil {
 		return err
 	}
+	// Trips forget the hearts and assignments of someone who is gone.
+	if err := s.removeFromTrips(ctx, id); err != nil {
+		return err
+	}
 	// No task stays assigned to someone who is gone.
 	_, err := s.tasks.UpdateMany(ctx, bson.M{"assigneeIds": id}, bson.M{"$pull": bson.M{"assigneeIds": id}})
 	return err

@@ -74,6 +74,7 @@ Or use the image `ghcr.io/mystikxkemix/family-api`, built by CI on each push to
 | `SESSION_TTL_DAYS` | `180` | A login ends after this many days without use. |
 | `CLIENT_IP_HEADER` | empty | Header with the real client IP when behind a proxy (`X-Real-IP`, `CF-Connecting-IP`, `X-Forwarded-For`). Only set it if the proxy always writes this header. |
 | `SETTINGS_FILE` | `/data/settings.json` | The settings file with the secrets (see below). |
+| `GEOCODER_URL` | `https://nominatim.openstreetmap.org` | Nominatim server that places a trip stop on the map. The names you search are sent to it. `off` turns the search off. |
 
 ### Settings file (secrets)
 

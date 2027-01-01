@@ -70,6 +70,8 @@ final class AppSession {
     }
 
     private func start(url: URL, response: AuthResponse) async {
+        // Another account or server: nothing of the previous one stays on the phone.
+        TripsCache.clear()
         UserDefaults.standard.set(url, forKey: Self.serverKey)
         Keychain.write(response.token, for: Self.tokenKey)
         serverURL = url
@@ -90,6 +92,7 @@ final class AppSession {
 
     private func clearLogin() {
         Keychain.delete(Self.tokenKey)
+        TripsCache.clear()
         token = nil
         me = nil
         PushRouter.shared.pending = nil

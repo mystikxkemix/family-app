@@ -64,6 +64,13 @@ type Store struct {
 	// remembers how far each history was read.
 	downloads     *mongo.Collection
 	downloadSyncs *mongo.Collection
+	// trips are the journeys (trips.go); the other collections hold their parts.
+	trips        *mongo.Collection
+	tripStops    *mongo.Collection
+	tripOptions  *mongo.Collection
+	tripSights   *mongo.Collection
+	tripTasks    *mongo.Collection
+	tripExpenses *mongo.Collection
 }
 
 // Open connects to MongoDB, checks the connection and creates the indexes.
@@ -105,6 +112,12 @@ func Open(ctx context.Context, uri, database string) (*Store, error) {
 		chores:               db.Collection("chores"),
 		downloads:            db.Collection("downloads"),
 		downloadSyncs:        db.Collection("download_syncs"),
+		trips:                db.Collection("trips"),
+		tripStops:            db.Collection("trip_stops"),
+		tripOptions:          db.Collection("trip_options"),
+		tripSights:           db.Collection("trip_sights"),
+		tripTasks:            db.Collection("trip_tasks"),
+		tripExpenses:         db.Collection("trip_expenses"),
 	}
 	if err := s.ensureIndexes(ctx); err != nil {
 		_ = client.Disconnect(context.Background())
@@ -224,6 +237,15 @@ func (s *Store) ensureIndexes(ctx context.Context) error {
 		{Keys: bson.D{{Key: "householdId", Value: 1}, {Key: "titleKey", Value: 1}}},
 		{Keys: bson.D{{Key: "householdId", Value: 1}, {Key: "tool", Value: 1}, {Key: "downloadId", Value: 1}}, Options: uniqueWhenSet("downloadId")},
 		{Keys: bson.D{{Key: "householdId", Value: 1}, {Key: "prowlarrIds", Value: 1}}, Options: uniqueWhenSet("prowlarrIds")},
+	}
+	indexes[s.trips] = []mongo.IndexModel{
+		{Keys: bson.D{{Key: "householdId", Value: 1}, {Key: "updatedAt", Value: -1}}},
+	}
+	// Everything below a trip is read trip by trip (and the household first).
+	for _, collection := range s.tripParts() {
+		indexes[collection] = []mongo.IndexModel{
+			{Keys: bson.D{{Key: "householdId", Value: 1}, {Key: "tripId", Value: 1}}},
+		}
 	}
 	for collection, models := range indexes {
 		if _, err := collection.Indexes().CreateMany(ctx, models); err != nil {

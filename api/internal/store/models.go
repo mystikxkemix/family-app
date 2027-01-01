@@ -787,3 +787,177 @@ func (c *Chore) SetRotation(rotation []bson.ObjectID) {
 	}
 	c.AssigneeID = &next
 }
+
+// Trip statuses (Trip.Status).
+const (
+	TripStatusIdea    = "idea"
+	TripStatusPlanned = "planned"
+	TripStatusDone    = "done"
+)
+
+// Kinds of a trip option (TripOption.Kind).
+const (
+	TripOptionStay      = "stay"
+	TripOptionTransport = "transport"
+)
+
+// States of a trip option (TripOption.Status). At most one option of a slot
+// (a stay of one stop, or the transports of one from+to pair) is chosen or booked.
+const (
+	TripOptionOpen   = "option"
+	TripOptionChosen = "chosen"
+	TripOptionBooked = "booked"
+)
+
+var (
+	TripStatuses       = []string{TripStatusIdea, TripStatusPlanned, TripStatusDone}
+	TripOptionStatuses = []string{TripOptionOpen, TripOptionChosen, TripOptionBooked}
+	TripModes          = []string{"plane", "train", "bus", "car", "boat", "other"}
+	TripSightKinds     = []string{"sight", "museum", "nature", "food", "activity", "shop", "other"}
+	TripTaskSections   = []string{"papers", "home", "luggage"}
+	TripExpenseKinds   = []string{"stay", "transport", "food", "activity", "shopping", "other"}
+)
+
+// TripLink is a web page kept with a trip.
+type TripLink struct {
+	Label string `bson:"label" json:"label"`
+	URL   string `bson:"url" json:"url"`
+}
+
+// Trip is a journey, from a vague idea to a done trip. Calendar days are
+// "YYYY-MM-DD" strings, money is in cents, "" or nil means not set.
+type Trip struct {
+	ID          bson.ObjectID `bson:"_id" json:"id"`
+	HouseholdID bson.ObjectID `bson:"householdId" json:"-"`
+	Name        string        `bson:"name" json:"name"`
+	Emoji       string        `bson:"emoji" json:"emoji"`
+	Status      string        `bson:"status" json:"status"`
+	// Duration is free text ("10 days"), for ideas.
+	Duration    string     `bson:"duration" json:"duration"`
+	BudgetCents *int64     `bson:"budgetCents" json:"budgetCents"`
+	Travellers  int        `bson:"travellers" json:"travellers"`
+	Months      []int      `bson:"months" json:"months"`
+	Note        string     `bson:"note" json:"note"`
+	Links       []TripLink `bson:"links" json:"links"`
+	ImageURL    string     `bson:"imageUrl" json:"imageUrl"`
+	HomeCity    string     `bson:"homeCity" json:"homeCity"`
+	StartDate   string     `bson:"startDate" json:"startDate"`
+	// EndDate and Nights are computed from the stops on every read.
+	EndDate          string `bson:"-" json:"endDate"`
+	Nights           int    `bson:"-" json:"nights"`
+	MealsPerDayCents *int64 `bson:"mealsPerDayCents" json:"mealsPerDayCents"`
+	// Currency is the currency used there; ExchangeRate is the EUR value of
+	// one unit of it.
+	Currency          string          `bson:"currency" json:"currency"`
+	ExchangeRate      float64         `bson:"exchangeRate" json:"exchangeRate"`
+	InterestedUserIDs []bson.ObjectID `bson:"interestedUserIds" json:"interestedUserIds"`
+	CreatedBy         bson.ObjectID   `bson:"createdBy" json:"createdBy"`
+	CreatedAt         time.Time       `bson:"createdAt" json:"createdAt"`
+	UpdatedAt         time.Time       `bson:"updatedAt" json:"updatedAt"`
+}
+
+// TripPart is what every document below a trip has.
+type TripPart struct {
+	ID          bson.ObjectID `bson:"_id" json:"id"`
+	HouseholdID bson.ObjectID `bson:"householdId" json:"-"`
+	TripID      bson.ObjectID `bson:"tripId" json:"-"`
+	CreatedAt   time.Time     `bson:"createdAt" json:"-"`
+}
+
+// Part gives the store access to the common fields.
+func (p *TripPart) Part() *TripPart { return p }
+
+// TripStop is a place of the trip, in travel order.
+type TripStop struct {
+	TripPart `bson:",inline"`
+	Name     string   `bson:"name" json:"name"`
+	Nights   int      `bson:"nights" json:"nights"`
+	Position int      `bson:"position" json:"position"`
+	Note     string   `bson:"note" json:"note"`
+	Lat      *float64 `bson:"lat" json:"lat"`
+	Lon      *float64 `bson:"lon" json:"lon"`
+	// ArriveDate and LeaveDate are computed from the trip start date.
+	ArriveDate string `bson:"-" json:"arriveDate"`
+	LeaveDate  string `bson:"-" json:"leaveDate"`
+}
+
+// TripOption is a way to sleep at a stop, or to travel between two stops.
+// StopID, FromStopID and ToStopID are hex ids; "" as From/To means home.
+type TripOption struct {
+	TripPart          `bson:",inline"`
+	Kind              string          `bson:"kind" json:"kind"`
+	StopID            string          `bson:"stopId" json:"stopId"`
+	FromStopID        string          `bson:"fromStopId" json:"fromStopId"`
+	ToStopID          string          `bson:"toStopId" json:"toStopId"`
+	Name              string          `bson:"name" json:"name"`
+	Mode              string          `bson:"mode" json:"mode"`
+	Status            string          `bson:"status" json:"status"`
+	PriceCents        *int64          `bson:"priceCents" json:"priceCents"`
+	DurationMinutes   *int            `bson:"durationMinutes" json:"durationMinutes"`
+	DepartTime        string          `bson:"departTime" json:"departTime"`
+	ArriveTime        string          `bson:"arriveTime" json:"arriveTime"`
+	Area              string          `bson:"area" json:"area"`
+	Breakfast         string          `bson:"breakfast" json:"breakfast"`
+	Address           string          `bson:"address" json:"address"`
+	Phone             string          `bson:"phone" json:"phone"`
+	URL               string          `bson:"url" json:"url"`
+	ImageURL          string          `bson:"imageUrl" json:"imageUrl"`
+	Note              string          `bson:"note" json:"note"`
+	CancelBy          string          `bson:"cancelBy" json:"cancelBy"`
+	Reference         string          `bson:"reference" json:"reference"`
+	Lat               *float64        `bson:"lat" json:"lat"`
+	Lon               *float64        `bson:"lon" json:"lon"`
+	InterestedUserIDs []bson.ObjectID `bson:"interestedUserIds" json:"interestedUserIds"`
+	CreatedBy         bson.ObjectID   `bson:"createdBy" json:"createdBy"`
+}
+
+// TripSight is a thing to see or do. Date "" means not placed on a day.
+type TripSight struct {
+	TripPart          `bson:",inline"`
+	StopID            string          `bson:"stopId" json:"stopId"`
+	Name              string          `bson:"name" json:"name"`
+	Category          string          `bson:"category" json:"category"`
+	DurationMinutes   *int            `bson:"durationMinutes" json:"durationMinutes"`
+	PriceCents        *int64          `bson:"priceCents" json:"priceCents"`
+	URL               string          `bson:"url" json:"url"`
+	ImageURL          string          `bson:"imageUrl" json:"imageUrl"`
+	Address           string          `bson:"address" json:"address"`
+	Note              string          `bson:"note" json:"note"`
+	NeedsBooking      bool            `bson:"needsBooking" json:"needsBooking"`
+	Booked            bool            `bson:"booked" json:"booked"`
+	Reference         string          `bson:"reference" json:"reference"`
+	Lat               *float64        `bson:"lat" json:"lat"`
+	Lon               *float64        `bson:"lon" json:"lon"`
+	Date              string          `bson:"date" json:"date"`
+	Time              string          `bson:"time" json:"time"`
+	Done              bool            `bson:"done" json:"done"`
+	InterestedUserIDs []bson.ObjectID `bson:"interestedUserIds" json:"interestedUserIds"`
+	CreatedBy         bson.ObjectID   `bson:"createdBy" json:"createdBy"`
+}
+
+// TripTask is a line of the preparation checklist.
+type TripTask struct {
+	TripPart `bson:",inline"`
+	Section  string `bson:"section" json:"section"`
+	Text     string `bson:"text" json:"text"`
+	// AssigneeID is a member id, or "".
+	AssigneeID string `bson:"assigneeId" json:"assigneeId"`
+	Checked    bool   `bson:"checked" json:"checked"`
+	Position   int    `bson:"position" json:"position"`
+}
+
+// TripExpense is money spent on the trip.
+type TripExpense struct {
+	TripPart    `bson:",inline"`
+	Label       string `bson:"label" json:"label"`
+	Category    string `bson:"category" json:"category"`
+	AmountCents int64  `bson:"amountCents" json:"amountCents"`
+	Currency    string `bson:"currency" json:"currency"`
+	// Rate is the EUR value of one unit of Currency when the entry was saved.
+	Rate float64 `bson:"rate" json:"rate"`
+	// AmountEurCents is computed on every read.
+	AmountEurCents int64         `bson:"-" json:"amountEurCents"`
+	Date           string        `bson:"date" json:"date"`
+	PaidBy         bson.ObjectID `bson:"paidBy" json:"paidBy"`
+	CreatedBy      bson.ObjectID `bson:"createdBy" json:"createdBy"`
+}

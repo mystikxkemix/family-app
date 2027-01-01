@@ -38,6 +38,9 @@ type Options struct {
 	Admin AdminAccount
 	// TMDBBaseURL replaces the TMDB API address (tests only).
 	TMDBBaseURL string
+	// GeocoderURL is the Nominatim server of the trips place search; "" or
+	// "off" turns it off.
+	GeocoderURL string
 }
 
 // AdminAccount is the first account, from the ADMIN_* environment variables.
@@ -113,6 +116,14 @@ type Server struct {
 	loginLimiter *auth.Limiter
 	// accountLimiter limits login attempts per username, whatever the IP.
 	accountLimiter *auth.Limiter
+	// tripsMu is held while a trip or one of its parts changes (trips.go).
+	tripsMu sync.Mutex
+	// previewLimiter limits the link previews per user; previewDialCheck
+	// refuses the addresses they must not connect to (tests replace it).
+	previewLimiter   *auth.Limiter
+	previewDialCheck func(address string) error
+	geocoder         *geocoder
+
 	// now is the clock of the login locks (loginguard.go) and of the chores
 	// (chores.go); tests replace it.
 	now func() time.Time
@@ -122,6 +133,10 @@ type Server struct {
 // admin account (see createAdmin).
 func New(ctx context.Context, st *store.Store, notifier *push.Notifier, log *slog.Logger, options Options) (*Server, error) {
 	s := &Server{
+		previewLimiter:   auth.NewLimiter(30, 5),
+		previewDialCheck: publicWebAddress,
+		geocoder:         newGeocoder(options.GeocoderURL),
+
 		store:          st,
 		notifier:       notifier,
 		log:            log,
@@ -321,6 +336,33 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/v1/events", s.authed(s.createEvent))
 	mux.HandleFunc("PATCH /api/v1/events/{eventId}", s.authed(s.updateEvent))
 	mux.HandleFunc("DELETE /api/v1/events/{eventId}", s.authed(s.deleteEvent))
+
+	// Trips (trips.go). Changes below a trip answer the whole trip.
+	mux.HandleFunc("GET /api/v1/trips", s.authed(s.listTrips))
+	mux.HandleFunc("POST /api/v1/trips", s.authed(s.createTrip))
+	mux.HandleFunc("GET /api/v1/trips/calendar", s.authed(s.tripCalendar))
+	mux.HandleFunc("GET /api/v1/trips/geocode", s.authed(s.tripGeocode))
+	mux.HandleFunc("POST /api/v1/trips/link-preview", s.authed(s.tripLinkPreview))
+	mux.HandleFunc("GET /api/v1/trips/{tripId}", s.authed(s.getTrip))
+	mux.HandleFunc("PATCH /api/v1/trips/{tripId}", s.authed(s.updateTrip))
+	mux.HandleFunc("DELETE /api/v1/trips/{tripId}", s.authed(s.deleteTrip))
+	mux.HandleFunc("PUT /api/v1/trips/{tripId}/stops/order", s.authed(s.orderTripStops))
+	mux.HandleFunc("POST /api/v1/trips/{tripId}/stops", s.authed(s.createTripStop))
+	mux.HandleFunc("PATCH /api/v1/trips/{tripId}/stops/{stopId}", s.authed(s.updateTripStop))
+	mux.HandleFunc("DELETE /api/v1/trips/{tripId}/stops/{stopId}", s.authed(s.deleteTripStop))
+	mux.HandleFunc("POST /api/v1/trips/{tripId}/options", s.authed(s.createTripOption))
+	mux.HandleFunc("PATCH /api/v1/trips/{tripId}/options/{optionId}", s.authed(s.updateTripOption))
+	mux.HandleFunc("DELETE /api/v1/trips/{tripId}/options/{optionId}", s.authed(s.deleteTripOption))
+	mux.HandleFunc("POST /api/v1/trips/{tripId}/sights", s.authed(s.createTripSight))
+	mux.HandleFunc("PATCH /api/v1/trips/{tripId}/sights/{sightId}", s.authed(s.updateTripSight))
+	mux.HandleFunc("DELETE /api/v1/trips/{tripId}/sights/{sightId}", s.authed(s.deleteTripSight))
+	mux.HandleFunc("POST /api/v1/trips/{tripId}/tasks", s.authed(s.createTripTask))
+	mux.HandleFunc("PATCH /api/v1/trips/{tripId}/tasks/{taskId}", s.authed(s.updateTripTask))
+	mux.HandleFunc("DELETE /api/v1/trips/{tripId}/tasks/{taskId}", s.authed(s.deleteTripTask))
+	mux.HandleFunc("POST /api/v1/trips/{tripId}/expenses", s.authed(s.createTripExpense))
+	mux.HandleFunc("PATCH /api/v1/trips/{tripId}/expenses/{expenseId}", s.authed(s.updateTripExpense))
+	mux.HandleFunc("DELETE /api/v1/trips/{tripId}/expenses/{expenseId}", s.authed(s.deleteTripExpense))
+	mux.HandleFunc("POST /api/v1/trips/{tripId}/tasks/copy", s.authed(s.copyTripTasks))
 
 	// Gift ideas: never listed for the person they are for (gifts.go).
 	mux.HandleFunc("GET /api/v1/gifts", s.authed(s.listGifts))

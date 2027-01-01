@@ -1111,3 +1111,156 @@
     color: var(--accent);
   }
 }
+
+/* ---- Trips (trips.css holds the desktop look) ------------------------------- */
+@media (max-width: 760px) {
+  .trip-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .trip-columns,
+  .trip-main,
+  .trip-side {
+    gap: 12px;
+  }
+
+  .page > .trip-columns,
+  .page > .trip-cover {
+    margin-top: 12px;
+  }
+
+  /* The blocks of a trip page are separate cards: same gap as between the steps. */
+  .trips-page.trip-detail > :not(:first-child):not(.backdrop) {
+    margin-top: 12px;
+    margin-bottom: 0;
+  }
+
+  .trips-page > .route-links {
+    margin-bottom: 12px;
+  }
+
+  .booked-hint {
+    margin: 0 16px 10px;
+  }
+
+  .trip-ideas {
+    grid-template-columns: minmax(0, 1fr);
+    margin: 0;
+  }
+
+  .trips-page > .trip-hero {
+    width: auto;
+  }
+
+  /* Six tabs (with "today"): the control scrolls sideways when they do not fit. */
+  .trip-detail > .segmented {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .trip-detail > .segmented button {
+    flex: 1 0 auto;
+    padding: 7px 8px;
+  }
+
+  .page > .tab-tools {
+    margin-top: 8px;
+  }
+
+  /* Cards stacked inside a column are separate blocks here, not grouped rows. */
+  .trip-main .cards,
+  .trip-main > div > .cards {
+    margin: 0;
+  }
+
+  .trip-columns .section-title,
+  .trip-columns > div > div > .section-title {
+    margin: 10px 16px 0;
+  }
+
+  .option-list.cards {
+    gap: 12px;
+    background: none;
+    overflow: visible;
+  }
+
+  .option-list.cards > .option-card {
+    background: var(--surface);
+    border-radius: var(--radius);
+  }
+
+  .stepper button {
+    min-width: 40px;
+    min-height: 40px;
+  }
+
+  .stop-add.add-row {
+    gap: 8px;
+    border-radius: var(--radius);
+  }
+
+  /* The field needs the room of the leading plus. */
+  .stop-add.add-row > .icon {
+    display: none;
+  }
+
+  /* Bars inside a card are not form rows: keep their own height. */
+  .trips-page .form-card > .trip-progress,
+  .trips-page .form-card > .budget-bar {
+    min-height: 0;
+    margin-bottom: 10px;
+    padding: 0;
+  }
+
+  .trips-page .form-card > .trip-progress::before,
+  .trips-page .form-card > .budget-bar::before {
+    content: none;
+  }
+
+  .trip-heart {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .today .form-card {
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+
+  /* Blocks taller than a row: the sheet scrolls, it does not squeeze them. */
+  .trip-sheet .modal-body > * {
+    flex-shrink: 0;
+  }
+
+  /* The links are a column: the label keeps its own height, not a share of it. */
+  .trip-sheet .link-list > .field-label {
+    flex: none;
+  }
+
+  .modal-body .month-choice > div {
+    margin-top: 4px;
+  }
+
+  .modal-body .link-item {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .modal-body .link-item input + input {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .link-item input {
+    padding: 6px 8px;
+  }
+
+  .modal-body .duration-inputs {
+    margin-left: auto;
+  }
+
+  .modal-body .duration-inputs input {
+    width: 60px;
+    padding: 4px 8px;
+    text-align: right;
+  }
+}
