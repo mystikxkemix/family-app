@@ -46,3 +46,16 @@ func TestLoadSettings(t *testing.T) {
 		t.Fatalf("an unknown key must fail, got %v", err)
 	}
 }
+
+func TestWeatherEnv(t *testing.T) {
+	t.Setenv("WEATHER_URL", "")
+	t.Setenv("WEATHER_ARCHIVE_URL", "")
+	cfg, err := FromEnv()
+	if err != nil || cfg.WeatherURL != DefaultWeatherURL || cfg.WeatherArchiveURL != DefaultWeatherArchiveURL {
+		t.Fatalf("defaults: %v %+v", err, cfg)
+	}
+	t.Setenv("WEATHER_URL", "off")
+	if cfg, err = FromEnv(); err != nil || cfg.WeatherURL != "off" {
+		t.Fatalf("off: %v %q", err, cfg.WeatherURL)
+	}
+}

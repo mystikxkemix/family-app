@@ -1,22 +1,25 @@
 import { useI18n } from '../../i18n';
 import { mapsLink } from '../../lib/format';
-import type { TripDetail, TripSight } from '../../lib/types';
+import type { TripDetail, TripSight, TripWeather } from '../../lib/types';
 import { CheckCircle, Icon } from '../../components/Icon';
 import { longDayLabel, today } from './dates';
 import { entriesOf, stopOfDay, type DayEntry } from './day';
 import { useDayText } from './dayText';
 import { placeName, selectedStay, sightEmoji } from './model';
 import type { TripSend } from './useTrip';
+import { EntryTicket, TicketButton } from './files';
+import { DayWeather, WeatherCredit, weatherOfDay } from './weather';
 
 const nowTime = () => new Date().toTimeString().slice(0, 5);
 
 /** What to do now, the day, tonight's stay, and ideas for a free moment. */
-export function TodayView({ detail, send }: { detail: TripDetail; send: TripSend }) {
+export function TodayView({ detail, send, weather }: { detail: TripDetail; send: TripSend; weather?: TripWeather }) {
   const { t, locale } = useI18n();
   const text = useDayText(detail);
   const day = today();
   const entries = entriesOf(detail, day);
   const stop = stopOfDay(detail, day);
+  const sky = weatherOfDay(detail, weather, day);
   // Tonight: not on the day we leave the last stop.
   const tonight = stop && day < stop.leaveDate ? stop : undefined;
   const stay = tonight && selectedStay(detail, tonight.id);
@@ -44,7 +47,10 @@ export function TodayView({ detail, send }: { detail: TripDetail; send: TripSend
   return (
     <div className="trip-columns today">
       <div className="trip-main">
-        <h2 className="capitalize today-title">{[longDayLabel(day, locale), stop?.name].filter(Boolean).join(', ')}</h2>
+        <div className="trip-line today-head">
+          <h2 className="capitalize today-title">{[longDayLabel(day, locale), stop?.name].filter(Boolean).join(', ')}</h2>
+          {sky && <DayWeather day={sky} />}
+        </div>
         {nextText ? (
           <div className="next-card">
             <span>{nextText.time ? t('trips.nextAt', { time: nextText.time }) : t('trips.next')}</span>
@@ -85,6 +91,7 @@ export function TodayView({ detail, send }: { detail: TripDetail; send: TripSend
                       {line.detail && <span className="muted small">{line.detail}</span>}
                     </span>
                     <span className="muted small">{line.time}</span>
+                    <EntryTicket detail={detail} entry={entry} />
                   </li>
                 );
               })}
@@ -101,6 +108,7 @@ export function TodayView({ detail, send }: { detail: TripDetail; send: TripSend
                 <strong>{stay.name}</strong>
                 <span className="muted small">{[stay.address || stay.area, stay.reference && `${t('trips.reference')} ${stay.reference}`].filter(Boolean).join(' · ')}</span>
                 <div className="option-buttons">
+                  <TicketButton tripId={detail.trip.id} files={detail.files.filter((file) => file.optionId === stay.id)} name={stay.name} />
                   {stay.phone && (
                     <a className="button" href={`tel:${stay.phone.replace(/[^+\d]/g, '')}`}>
                       {t('trips.call')}
@@ -130,6 +138,7 @@ export function TodayView({ detail, send }: { detail: TripDetail; send: TripSend
             </ul>
           </div>
         )}
+        {sky && <WeatherCredit />}
       </div>
     </div>
   );

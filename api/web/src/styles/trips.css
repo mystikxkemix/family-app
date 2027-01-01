@@ -928,3 +928,369 @@ button.today-check.on {
 .trip-line > strong {
   white-space: nowrap;
 }
+
+/* ---- Weather ---------------------------------------------------------------- */
+.weather-card,
+.trip-files,
+.world-list {
+  padding: 12px 14px;
+}
+
+.weather-card h2,
+.trip-files h2,
+.world-list h2 {
+  font-size: 1rem;
+}
+
+.weather-tags {
+  display: flex;
+  gap: 6px;
+}
+
+.weather-card ul {
+  display: flex;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+}
+
+.weather-card li {
+  flex: 1 0 62px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 4px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.weather-card li strong {
+  font-size: 1rem;
+}
+
+.weather-usual {
+  font-size: 0.7rem;
+}
+
+.weather-card p {
+  margin: 8px 0 0;
+}
+
+.weather-icon {
+  display: inline-flex;
+}
+
+.weather-credit {
+  margin: 0;
+}
+
+.day-head-end,
+.day-weather {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.day-head-end {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin-left: auto;
+}
+
+.day-weather {
+  font-size: 0.9rem;
+}
+
+.day-weather .badge {
+  align-self: center;
+}
+
+.today-head > .day-weather {
+  margin-left: auto;
+}
+
+/* ---- Tickets and documents -------------------------------------------------- */
+.trip-main > .day-list {
+  gap: 10px;
+}
+
+.day-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.day-line > .day-entry {
+  flex: 1;
+  min-width: 0;
+}
+
+.ticket-button {
+  flex-shrink: 0;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.ticket-menu {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.ticket-menu summary {
+  list-style: none;
+}
+
+.ticket-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.ticket-menu ul {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 4px);
+  right: 0;
+  width: max-content;
+  max-width: min(260px, 70vw);
+  margin: 0;
+  padding: 4px 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+  list-style: none;
+}
+
+/* On an option card the buttons start at the left: the menu opens to the right. */
+.option-card .ticket-menu ul {
+  right: auto;
+  left: 0;
+}
+
+.ticket-menu li a {
+  display: block;
+  padding: 8px 14px;
+  overflow-wrap: anywhere;
+}
+
+.trip-files ul {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trip-files li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+
+.trip-files li .button {
+  flex-shrink: 0;
+  text-decoration: none;
+}
+
+.trip-files p {
+  margin: 8px 0 0;
+}
+
+.pdf-mark {
+  flex-shrink: 0;
+  padding: 8px 4px;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.modal-body input[type='file'] {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.file-pick {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.file-pick-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.file-pick-input:focus-visible + .button {
+  outline: 2px solid var(--accent-deep);
+  outline-offset: 2px;
+}
+
+.file-pick .button {
+  flex-shrink: 0;
+}
+
+.file-pick-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- World map -------------------------------------------------------------- */
+.world-page > :not(:first-child):not(.backdrop) {
+  margin-bottom: 12px;
+}
+
+.world-map-card {
+  overflow: hidden;
+  padding: 6px;
+}
+
+.world-map.leaflet-container {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  max-height: 660px;
+  /* Leaflet uses high z-index values: they stay inside the map. */
+  isolation: isolate;
+  border-radius: 10px;
+  background: #cfe3ee;
+}
+
+.world-country {
+  fill: #f3efe9;
+  fill-opacity: 1;
+  stroke: #9a938d;
+}
+
+.world-country.visited,
+.world-dot.visited {
+  fill: var(--success);
+  background: var(--success);
+}
+
+.world-country.planned,
+.world-dot.planned {
+  fill: var(--accent-deep);
+  background: var(--accent-deep);
+}
+
+.world-country.dream,
+.world-dot.dream {
+  fill: #e9a82c;
+  background: #e9a82c;
+}
+
+@media (prefers-color-scheme: dark) {
+  .world-map.leaflet-container {
+    background: #1b2a33;
+  }
+
+  .world-country {
+    fill: #3d3734;
+    stroke: #6d6561;
+  }
+}
+
+.world-dot {
+  flex-shrink: 0;
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.world-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-top: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.world-counts li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.world-counts strong {
+  font-size: 1.3rem;
+}
+
+.world-lists {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  align-items: start;
+  gap: 12px;
+}
+
+.world-list ul,
+.world-trips,
+.country-list {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.world-list li + li,
+.country-list li + li,
+.world-list h2 + ul li:first-child {
+  border-top: 1px solid var(--border);
+}
+
+.world-list li button,
+.country-list button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.country-list button:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+.world-why {
+  max-width: 55%;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+
+.world-set {
+  color: var(--accent-deep);
+}
+
+.world-trips li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.modal-body .country-search {
+  width: 100%;
+  flex-shrink: 0;
+}

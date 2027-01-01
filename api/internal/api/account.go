@@ -44,7 +44,8 @@ var errPasswordChangeRequired = &apiError{
 // The website logs in with an HttpOnly cookie instead of a bearer token, so
 // JavaScript never sees the token. Every cookie request must also carry the
 // webHeader: a cross-site page cannot add it without a CORS preflight, which
-// the API never accepts. That blocks CSRF.
+// the API never accepts. That blocks CSRF. One exception: see
+// allowedWithoutHeader.
 const (
 	sessionCookie  = "family_session"
 	webHeader      = "X-Requested-With"
@@ -56,6 +57,19 @@ var errMissingWebHeader = &apiError{Status: http.StatusForbidden, Code: "csrf", 
 // isWebRequest reports whether the request comes from the website.
 func isWebRequest(r *http.Request) bool {
 	return r.Header.Get(webHeader) == webHeaderValue
+}
+
+// allowedWithoutHeader is true for the download of a ticket: a plain link in a
+// new tab cannot send the webHeader. This is safe because the route only reads,
+// the cookie is SameSite=Strict and another site cannot read the answer.
+// Browsers that send Sec-Fetch-Site (HTTPS) must also show that the link is ours
+// or typed by the user.
+func allowedWithoutHeader(r *http.Request) bool {
+	if r.Pattern != downloadPattern {
+		return false
+	}
+	site := r.Header.Get("Sec-Fetch-Site")
+	return site == "" || site == "same-origin" || site == "none"
 }
 
 // requestToken returns the session token of a request: the bearer token of
@@ -108,7 +122,7 @@ func (s *Server) authenticate(handler authedFunc, allowPendingPasswordChange boo
 		if token == "" {
 			return errUnauthorized
 		}
-		if fromCookie && !isWebRequest(r) {
+		if fromCookie && !isWebRequest(r) && !allowedWithoutHeader(r) {
 			return errMissingWebHeader
 		}
 		session, err := s.store.SessionByTokenHash(r.Context(), auth.HashToken(token))

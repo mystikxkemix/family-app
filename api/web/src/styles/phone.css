@@ -1263,4 +1263,16 @@
     padding: 4px 8px;
     text-align: right;
   }
+
+  /* The file name goes under the button: beside it there is no room to read it. */
+  .modal-body .field > .file-pick {
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+  }
+
+  .modal-body .file-pick-name {
+    max-width: 100%;
+  }
 }

@@ -45,6 +45,10 @@ enum APIError: LocalizedError, Equatable {
         case "date_outside_trip": String(localized: "This day is not part of the trip.")
         case "stale_chore": String(localized: "This chore was just changed. The list is up to date now.")
         case "not_found": String(localized: "This item no longer exists.")
+        case "unsupported_file": String(localized: "This file is not a PDF.")
+        case "file_too_large", "http_413": String(localized: "This file is too large (10 MB at most).")
+        case "too_many_files": String(localized: "This trip already has the maximum number of files.")
+        case "storage_full": String(localized: "No room left for files. Delete old ones first.")
         case "same_password": String(localized: "The new password must be different from the current one.")
         default: nil
         }
@@ -187,10 +191,17 @@ struct APIClient: Sendable {
     /// offline reading. Errors are the same as for the other requests.
     func raw(
         _ method: String, _ path: String, query: [URLQueryItem] = [], data body: Data? = nil,
-        timeout: TimeInterval = defaultTimeout
+        contentType: String = "application/json", timeout: TimeInterval = defaultTimeout
     ) async throws -> Data {
         var url = baseURL.appending(path: "api/v1/" + path)
-        if !query.isEmpty { url.append(queryItems: query) }
+        if !query.isEmpty {
+            url.append(queryItems: query)
+            // A "+" left as is would be read as a space by the server.
+            if var components = URLComponents(url: url, resolvingAgainstBaseURL: false) {
+                components.percentEncodedQuery = components.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+                url = components.url ?? url
+            }
+        }
 
         var request = URLRequest(url: url, timeoutInterval: timeout)
         request.httpMethod = method
@@ -199,7 +210,7 @@ struct APIClient: Sendable {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }
         if let body {
-            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.setValue(contentType, forHTTPHeaderField: "Content-Type")
             request.httpBody = body
         }
 

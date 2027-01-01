@@ -13,6 +13,9 @@ struct TripsView: View {
     @State private var planning: Trip?
     @State private var showsAdd = false
     @State private var deleting: Trip?
+    /// Nil with a server without the world map: no button then.
+    @State private var world: TripWorld?
+    @State private var showsWorld = false
 
     private var planned: [Trip] { trips.filter { $0.status == .planned } }
     /// The server sorts planned trips by start date: the first one not over.
@@ -81,6 +84,12 @@ struct TripsView: View {
                 }
             }
             .toolbar {
+                if world != nil {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button("World map", systemImage: "globe.europe.africa") { showsWorld = true }
+                            .accessibilityIdentifier("trips.worldMap")
+                    }
+                }
                 if canEdit {
                     ToolbarItem(placement: .primaryAction) {
                         Button("Add", systemImage: "plus") { showsAdd = true }
@@ -94,6 +103,10 @@ struct TripsView: View {
             }
             .navigationDestination(item: $opened) { route in
                 TripDetailView(tripId: route.id, initialTitle: route.title)
+                    .onDisappear { Task { await load() } }
+            }
+            .navigationDestination(isPresented: $showsWorld) {
+                WorldMapView(initialWorld: world, trips: trips, offlineDate: offlineDate)
                     .onDisappear { Task { await load() } }
             }
             .sheet(isPresented: $showsAdd, onDismiss: openPending) {
@@ -185,10 +198,15 @@ struct TripsView: View {
                 hasLoaded = true
                 TripsCache.write(data, key: TripsCache.listKey)
                 if let members = session.me?.members { TripsMembers.save(members) }
+                TripsCache.pruneFileTrips(keep: Set(trips.filter { $0.status == .planned }.map(\.id)))
+                await loadWorld(api)
                 // The planned trips are kept for the journey, even never opened.
                 for trip in trips where trip.status == .planned {
-                    if let detail = try? await api.raw("GET", "trips/\(trip.id)") {
-                        TripsCache.write(detail, key: trip.id)
+                    if let data = try? await api.raw("GET", "trips/\(trip.id)") {
+                        TripsCache.write(data, key: trip.id)
+                        if let detail = try? APIClient.decoder.decode(TripDetail.self, from: data) {
+                            TripFileStore.sync(detail, session: session)
+                        }
                     }
                 }
             } catch APIError.network(let message) {
@@ -196,9 +214,22 @@ struct TripsView: View {
                       let saved = try? APIClient.decoder.decode(LossyList<Trip>.self, from: cached.data)
                 else { throw APIError.network(message) }
                 trips = saved.elements
+                world = TripWorld.cached
                 offlineDate = cached.date
                 hasLoaded = true
             }
+        }
+    }
+
+    private func loadWorld(_ api: APIClient) async {
+        do {
+            world = try await TripWorld.load(api)
+        } catch APIError.server(status: _, code: _, message: _) {
+            // An older server: "world" is read as an unknown trip.
+            world = nil
+            TripsCache.remove(TripWorld.cacheKey)
+        } catch {
+            world = world ?? TripWorld.cached
         }
     }
 

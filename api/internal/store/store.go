@@ -71,6 +71,8 @@ type Store struct {
 	tripSights   *mongo.Collection
 	tripTasks    *mongo.Collection
 	tripExpenses *mongo.Collection
+	// tripFiles holds the PDF tickets, bytes included.
+	tripFiles *mongo.Collection
 }
 
 // Open connects to MongoDB, checks the connection and creates the indexes.
@@ -118,6 +120,7 @@ func Open(ctx context.Context, uri, database string) (*Store, error) {
 		tripSights:           db.Collection("trip_sights"),
 		tripTasks:            db.Collection("trip_tasks"),
 		tripExpenses:         db.Collection("trip_expenses"),
+		tripFiles:            db.Collection("trip_files"),
 	}
 	if err := s.ensureIndexes(ctx); err != nil {
 		_ = client.Disconnect(context.Background())
@@ -275,9 +278,9 @@ func findAll[T any](ctx context.Context, collection *mongo.Collection, filter an
 }
 
 // findOne decodes one document, mapping "no document" to ErrNotFound.
-func findOne[T any](ctx context.Context, collection *mongo.Collection, filter any) (*T, error) {
+func findOne[T any](ctx context.Context, collection *mongo.Collection, filter any, opts ...options.Lister[options.FindOneOptions]) (*T, error) {
 	var result T
-	err := collection.FindOne(ctx, filter).Decode(&result)
+	err := collection.FindOne(ctx, filter, opts...).Decode(&result)
 	if errors.Is(err, mongo.ErrNoDocuments) {
 		return nil, ErrNotFound
 	}

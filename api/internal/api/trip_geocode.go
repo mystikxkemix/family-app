@@ -33,6 +33,8 @@ type geocodeResult struct {
 	Label string  `json:"label"`
 	Lat   float64 `json:"lat"`
 	Lon   float64 `json:"lon"`
+	// CountryCode is "" when Nominatim does not know it.
+	CountryCode string `json:"countryCode"`
 }
 
 type geocodeCached struct {
@@ -118,7 +120,7 @@ func (g *geocoder) search(ctx context.Context, query, language string) ([]geocod
 }
 
 func (g *geocoder) request(ctx context.Context, query, language string) ([]geocodeResult, error) {
-	address := g.baseURL + "/search?" + url.Values{"q": {query}, "format": {"jsonv2"}, "limit": {"5"}}.Encode()
+	address := g.baseURL + "/search?" + url.Values{"q": {query}, "format": {"jsonv2"}, "limit": {"5"}, "addressdetails": {"1"}}.Encode()
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
 	if err != nil {
 		return nil, err
@@ -143,6 +145,9 @@ func (g *geocoder) request(ctx context.Context, query, language string) ([]geoco
 		DisplayName string `json:"display_name"`
 		Lat         string `json:"lat"`
 		Lon         string `json:"lon"`
+		Address     struct {
+			CountryCode string `json:"country_code"`
+		} `json:"address"`
 	}
 	if err := json.NewDecoder(io.LimitReader(response.Body, 1<<20)).Decode(&places); err != nil {
 		return nil, err
@@ -158,7 +163,11 @@ func (g *geocoder) request(ctx context.Context, query, language string) ([]geoco
 		if name == "" {
 			name, _, _ = strings.Cut(place.DisplayName, ",")
 		}
-		results = append(results, geocodeResult{Name: name, Label: place.DisplayName, Lat: lat, Lon: lon})
+		country, err := cleanCountryCode("country_code", place.Address.CountryCode)
+		if err != nil {
+			country = ""
+		}
+		results = append(results, geocodeResult{Name: name, Label: place.DisplayName, Lat: lat, Lon: lon, CountryCode: country})
 	}
 	return results, nil
 }

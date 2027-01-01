@@ -75,6 +75,19 @@ Or use the image `ghcr.io/mystikxkemix/family-api`, built by CI on each push to
 | `CLIENT_IP_HEADER` | empty | Header with the real client IP when behind a proxy (`X-Real-IP`, `CF-Connecting-IP`, `X-Forwarded-For`). Only set it if the proxy always writes this header. |
 | `SETTINGS_FILE` | `/data/settings.json` | The settings file with the secrets (see below). |
 | `GEOCODER_URL` | `https://nominatim.openstreetmap.org` | Nominatim server that places a trip stop on the map. The names you search are sent to it. `off` turns the search off. |
+| `WEATHER_URL` | `https://api.open-meteo.com` | Open-Meteo server of the trip weather forecast. Only coordinates rounded to 0.1 degree are sent to it, never names. `off` turns all the weather off. |
+| `WEATHER_ARCHIVE_URL` | `https://archive-api.open-meteo.com` | Open-Meteo server of past weather, for the "usual weather" of days after the forecast. Same privacy rule. `off` removes only the usual weather. |
+
+### Trip tickets (PDF)
+
+The PDF files of the trips are stored in MongoDB (collection `trip_files`),
+bytes included: a backup of the database holds them too. Limits: PDF only,
+10 MB per file, 50 files per trip, 500 MB per household. Only members of the
+household can download them.
+
+Behind a reverse proxy, allow the upload size: with nginx (also Nginx Proxy
+Manager), set `client_max_body_size 11m;` or more. The nginx default is 1 MB,
+which refuses most tickets.
 
 ### Settings file (secrets)
 
@@ -160,7 +173,8 @@ The API is made to be reachable from the internet.
   server owner) can see every gift.
 - The budget (salaries) is only visible to accounts an admin allows
   ("Can see budget" in Admin > Users). It is never sent in push notifications.
-- Small request bodies only (64 KB), strict JSON, no CORS (the app is native),
+- Small request bodies only (64 KB, except the PDF upload: 10 MB, checked after
+  login), strict JSON, no CORS (the app is native),
   security headers on every answer.
 - The image is distroless and runs as a non-root user.
 - Keep MongoDB itself **off the internet**: only the API should be public.

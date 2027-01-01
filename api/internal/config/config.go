@@ -26,6 +26,13 @@ const DefaultSettingsFile = "/data/settings.json"
 // DefaultGeocoderURL is the public OpenStreetMap search server.
 const DefaultGeocoderURL = "https://nominatim.openstreetmap.org"
 
+// DefaultWeatherURL and DefaultWeatherArchiveURL are the public Open-Meteo
+// servers (forecast and past weather).
+const (
+	DefaultWeatherURL        = "https://api.open-meteo.com"
+	DefaultWeatherArchiveURL = "https://archive-api.open-meteo.com"
+)
+
 // Config holds the plain runtime settings of the API.
 type Config struct {
 	// Port is the TCP port the HTTP server listens on.
@@ -54,6 +61,10 @@ type Config struct {
 	// GeocoderURL is the Nominatim server that finds the place of a trip stop;
 	// "off" turns the search off.
 	GeocoderURL string
+	// WeatherURL and WeatherArchiveURL are the Open-Meteo servers of the trip
+	// weather; WeatherURL "off" turns the weather off.
+	WeatherURL        string
+	WeatherArchiveURL string
 }
 
 // FromEnv builds the config from the environment, with defaults for local use.
@@ -76,6 +87,9 @@ func FromEnv() (Config, error) {
 		AdminPassword:  os.Getenv("ADMIN_PASSWORD"),
 		TMDBBaseURL:    os.Getenv("TMDB_BASE_URL"),
 		GeocoderURL:    stringEnv("GEOCODER_URL", DefaultGeocoderURL),
+
+		WeatherURL:        stringEnv("WEATHER_URL", DefaultWeatherURL),
+		WeatherArchiveURL: stringEnv("WEATHER_ARCHIVE_URL", DefaultWeatherArchiveURL),
 	}, nil
 }
 

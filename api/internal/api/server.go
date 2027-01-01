@@ -21,7 +21,8 @@ import (
 	"familyapp/internal/tmdb"
 )
 
-// maxBodyBytes caps request bodies. The app only sends small JSON documents.
+// maxBodyBytes caps request bodies. The app only sends small JSON documents;
+// the one exception is the PDF upload (see handle).
 const maxBodyBytes = 64 << 10
 
 // Options configures the server.
@@ -41,6 +42,11 @@ type Options struct {
 	// GeocoderURL is the Nominatim server of the trips place search; "" or
 	// "off" turns it off.
 	GeocoderURL string
+	// WeatherURL and WeatherArchiveURL are the Open-Meteo servers of the trip
+	// weather; "" or "off" turns the forecast (and all the weather) or the
+	// usual weather off.
+	WeatherURL        string
+	WeatherArchiveURL string
 }
 
 // AdminAccount is the first account, from the ADMIN_* environment variables.
@@ -123,6 +129,9 @@ type Server struct {
 	previewLimiter   *auth.Limiter
 	previewDialCheck func(address string) error
 	geocoder         *geocoder
+	weather          *weatherClient
+	// uploads counts the file uploads running per user (trip_files.go).
+	uploads uploadSlots
 
 	// now is the clock of the login locks (loginguard.go) and of the chores
 	// (chores.go); tests replace it.
@@ -136,6 +145,7 @@ func New(ctx context.Context, st *store.Store, notifier *push.Notifier, log *slo
 		previewLimiter:   auth.NewLimiter(30, 5),
 		previewDialCheck: publicWebAddress,
 		geocoder:         newGeocoder(options.GeocoderURL),
+		weather:          newWeatherClient(options.WeatherURL, options.WeatherArchiveURL),
 
 		store:          st,
 		notifier:       notifier,
@@ -342,6 +352,14 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/v1/trips", s.authed(s.createTrip))
 	mux.HandleFunc("GET /api/v1/trips/calendar", s.authed(s.tripCalendar))
 	mux.HandleFunc("GET /api/v1/trips/geocode", s.authed(s.tripGeocode))
+	mux.HandleFunc("GET /api/v1/trips/world", s.authed(s.tripWorld))
+	mux.HandleFunc("PUT /api/v1/trips/world/{code}", s.authed(s.tickCountry))
+	mux.HandleFunc("DELETE /api/v1/trips/world/{code}", s.authed(s.untickCountry))
+	mux.HandleFunc("GET /api/v1/trips/{tripId}/weather", s.authed(s.tripWeather))
+	mux.HandleFunc(uploadPattern, s.authed(s.uploadTripFile))
+	mux.HandleFunc(downloadPattern, s.authed(s.downloadTripFile))
+	mux.HandleFunc("PATCH /api/v1/trips/{tripId}/files/{fileId}", s.authed(s.updateTripFile))
+	mux.HandleFunc("DELETE /api/v1/trips/{tripId}/files/{fileId}", s.authed(s.deleteTripFile))
 	mux.HandleFunc("POST /api/v1/trips/link-preview", s.authed(s.tripLinkPreview))
 	mux.HandleFunc("GET /api/v1/trips/{tripId}", s.authed(s.getTrip))
 	mux.HandleFunc("PATCH /api/v1/trips/{tripId}", s.authed(s.updateTrip))
@@ -411,7 +429,13 @@ func (s *Server) Handler() http.Handler {
 // handle turns a handlerFunc into an http.HandlerFunc that writes its error.
 func (s *Server) handle(handler handlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
+		limit := int64(maxBodyBytes)
+		// The upload of a ticket has its own limit. Nothing is read before the
+		// handler has checked who is calling.
+		if r.Pattern == uploadPattern {
+			limit = maxTripFileBytes
+		}
+		r.Body = http.MaxBytesReader(w, r.Body, limit)
 		if err := handler(w, r); err != nil {
 			if internal := writeError(w, err); internal {
 				s.log.Error("request failed", "method", r.Method, "path", r.URL.Path, "error", err)

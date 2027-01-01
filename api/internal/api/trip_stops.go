@@ -12,12 +12,13 @@ import (
 const maxTripStops = 30
 
 type tripStopRequest struct {
-	Name   *string  `json:"name"`
-	Nights *int     `json:"nights"`
-	Note   *string  `json:"note"`
-	Lat    *float64 `json:"lat"`
-	Lon    *float64 `json:"lon"`
-	Clear  []string `json:"clear"`
+	Name        *string  `json:"name"`
+	Nights      *int     `json:"nights"`
+	Note        *string  `json:"note"`
+	Lat         *float64 `json:"lat"`
+	Lon         *float64 `json:"lon"`
+	CountryCode *string  `json:"countryCode"`
+	Clear       []string `json:"clear"`
 }
 
 func (request tripStopRequest) fields(creating bool) (*tripFields, error) {
@@ -26,6 +27,7 @@ func (request tripStopRequest) fields(creating bool) (*tripFields, error) {
 	f.text("note", request.Note, false, 1000)
 	number(f, "nights", request.Nights, 0, 60)
 	f.coordinates(request.Lat, request.Lon)
+	f.country("countryCode", request.CountryCode)
 	f.clear(request.Clear, "lat", "lon")
 	return f, f.err
 }
@@ -116,6 +118,9 @@ func (s *Server) deleteTripStop(w http.ResponseWriter, r *http.Request, caller p
 		}
 		ctx, household, hex := r.Context(), caller.HouseholdID, id.Hex()
 		ofStop := bson.M{"$or": bson.A{bson.M{"stopId": hex}, bson.M{"fromStopId": hex}, bson.M{"toStopId": hex}}}
+		if err := s.detachStopFiles(ctx, trip, hex); err != nil {
+			return err
+		}
 		if err := s.store.TripOptions().DeleteMany(ctx, household, trip.ID, ofStop); err != nil {
 			return err
 		}

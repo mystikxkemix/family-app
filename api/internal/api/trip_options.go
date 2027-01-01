@@ -225,6 +225,9 @@ func (s *Server) deleteTripOption(w http.ResponseWriter, r *http.Request, caller
 		if err != nil {
 			return err
 		}
+		if err := s.detachFiles(r.Context(), trip, "optionId", id.Hex()); err != nil {
+			return err
+		}
 		return s.store.TripOptions().Delete(r.Context(), caller.HouseholdID, trip.ID, id)
 	})
 }

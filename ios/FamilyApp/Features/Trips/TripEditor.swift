@@ -29,6 +29,10 @@ struct TripEditor: View {
     @State private var isSaving = false
     @State private var confirmsDelete = false
     @State private var isFilled = false
+    @State private var countryCode = ""
+    /// The country was chosen by hand: the name no longer changes it.
+    @State private var countryPicked = false
+    @State private var countryCodes: [String] = []
 
     private struct EditableLink: Identifiable {
         let id = UUID()
@@ -45,6 +49,19 @@ struct TripEditor: View {
                     .accessibilityIdentifier("editor.name")
                 TextField("Emoji", text: $emoji)
                     .accessibilityIdentifier("trip.emoji")
+                if showsCountry {
+                    NavigationLink {
+                        CountryPickerView(selected: countryCode) { code in
+                            countryCode = code
+                            countryPicked = true
+                        }
+                    } label: {
+                        LabeledContent("Country") {
+                            Text(verbatim: countryCode.isEmpty ? String(localized: "None") : Countries.name(countryCode))
+                        }
+                    }
+                    .accessibilityIdentifier("trip.country")
+                }
             }
             if !isNew {
                 Section {
@@ -121,6 +138,22 @@ struct TripEditor: View {
                 && !(status == .planned && startDate.isEmpty),
             showsCancel: showsCancel, cancel: cancel, save: save)
         .onAppear(perform: fill)
+        .task {
+            countryCodes = await WorldShapes.codes()
+            matchCountry()
+        }
+        .onChange(of: name) { matchCountry() }
+    }
+
+    private var showsCountry: Bool {
+        model?.detail?.trip.supportsCountry ?? true
+    }
+
+    /// An idea named after a country gets that country by itself.
+    private func matchCountry() {
+        let saved = model?.detail?.trip
+        guard status == .idea, !countryPicked, saved?.countryCode.isEmpty ?? true, showsCountry else { return }
+        countryCode = Countries.code(matching: name, in: countryCodes)
     }
 
     private var currencies: [String] {
@@ -162,6 +195,7 @@ struct TripEditor: View {
             duration = trip.duration
             budget = trip.budgetCents.map(BudgetFormat.editText) ?? ""
             travellers = trip.travellers
+            countryCode = trip.countryCode
             months = Set(trip.months)
             note = trip.note
             links = trip.links.map { EditableLink(label: $0.label, url: $0.url) }
@@ -194,6 +228,8 @@ struct TripEditor: View {
             }),
             "imageUrl": .string(imageUrl.trimmingCharacters(in: .whitespaces)),
         ]
+        // Only when it changes: an older server refuses the field.
+        if countryCode != (model?.detail?.trip.countryCode ?? "") { body["countryCode"] = .string(countryCode) }
         var clear: [JSONValue] = []
         func amount(_ field: String, _ text: String) {
             if let cents = BudgetFormat.cents(from: text), !text.isEmpty {
@@ -231,8 +267,16 @@ struct TripEditor: View {
             } else {
                 saved = await session.run { api in
                     // The answer is the whole trip (201).
-                    let detail: TripDetail = try await api.post("trips", body)
-                    createdId = detail.trip.id
+                    var sent = body
+                    do {
+                        let detail: TripDetail = try await api.post("trips", sent)
+                        createdId = detail.trip.id
+                    } catch APIError.server(status: 400, code: _, message: _) where sent["countryCode"] != nil {
+                        // An older server does not know the countries.
+                        sent["countryCode"] = nil
+                        let detail: TripDetail = try await api.post("trips", sent)
+                        createdId = detail.trip.id
+                    }
                 }
             }
             isSaving = false

@@ -37,6 +37,76 @@ enum TripsCache {
         try? FileManager.default.removeItem(at: file(key))
     }
 
+    /// Everything saved for one trip: its detail, weather and files.
+    static func removeTrip(_ tripId: String) {
+        remove(tripId)
+        remove(weatherKey(tripId))
+        removeFiles(tripId)
+    }
+
+    static func weatherKey(_ tripId: String) -> String { "weather-\(tripId)" }
+
+    // MARK: PDF files, one folder per trip
+
+    private static var filesFolder: URL {
+        folder.appending(path: "files", directoryHint: .isDirectory)
+    }
+
+    private static func filesFolder(_ tripId: String) -> URL {
+        filesFolder.appending(path: tripId, directoryHint: .isDirectory)
+    }
+
+    private static func pdf(_ tripId: String, _ fileId: String) -> URL {
+        filesFolder(tripId).appending(path: "\(fileId).pdf")
+    }
+
+    static func readFile(_ tripId: String, _ fileId: String) -> Data? {
+        try? Data(contentsOf: pdf(tripId, fileId))
+    }
+
+    static func hasFile(_ tripId: String, _ fileId: String) -> Bool {
+        FileManager.default.fileExists(atPath: pdf(tripId, fileId).path)
+    }
+
+    static func writeFile(_ data: Data, tripId: String, fileId: String) {
+        var directory = folder
+        try? FileManager.default.createDirectory(at: filesFolder(tripId), withIntermediateDirectories: true)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? directory.setResourceValues(values)
+        try? data.write(to: pdf(tripId, fileId), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    }
+
+    /// Bytes used by all the saved files.
+    static func filesSize() -> Int {
+        guard let all = FileManager.default.enumerator(at: filesFolder, includingPropertiesForKeys: [.fileSizeKey]) else { return 0 }
+        var total = 0
+        for case let url as URL in all where url.pathExtension == "pdf" {
+            total += (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
+        }
+        return total
+    }
+
+    static func removeFiles(_ tripId: String) {
+        try? FileManager.default.removeItem(at: filesFolder(tripId))
+    }
+
+    /// Removes the saved files of a trip that no longer has them.
+    static func pruneFiles(_ tripId: String, keep fileIds: Set<String>) {
+        let url = filesFolder(tripId)
+        for name in (try? FileManager.default.contentsOfDirectory(atPath: url.path)) ?? []
+        where !fileIds.contains((name as NSString).deletingPathExtension) {
+            try? FileManager.default.removeItem(at: url.appending(path: name))
+        }
+    }
+
+    /// Removes the files of the trips not in the list.
+    static func pruneFileTrips(keep tripIds: Set<String>) {
+        for name in (try? FileManager.default.contentsOfDirectory(atPath: filesFolder.path)) ?? [] where !tripIds.contains(name) {
+            removeFiles(name)
+        }
+    }
+
     static func clear() {
         try? FileManager.default.removeItem(at: folder)
     }

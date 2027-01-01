@@ -16,6 +16,7 @@ import { HistoryPage } from './features/history/HistoryPage';
 import { PlacesPage } from './features/places/PlacesPage';
 import { TripsPage } from './features/trips/TripsPage';
 import { TripDetailPage } from './features/trips/TripDetailPage';
+import { WorldPage } from './features/trips/WorldPage';
 import { EventsPage } from './features/events/EventsPage';
 import { GiftsPage } from './features/gifts/GiftsPage';
 import { MealsPage } from './features/meals/MealsPage';
@@ -198,6 +199,8 @@ function Route({ path, moreTabs }: { path: string; moreTabs: Tab[] }) {
       return <PlacesPage />;
     case '/trips':
       return <TripsPage />;
+    case '/trips/world':
+      return <WorldPage />;
     case '/events':
       return <EventsPage />;
     case '/gifts':

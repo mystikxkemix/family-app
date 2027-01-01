@@ -15,6 +15,9 @@ struct TripProgrammeTab: View {
     var body: some View {
         List {
             if let date = model.offlineDate { TripOfflineSection(date: date) }
+            if !days.isEmpty {
+                TripWeatherCards(weather: model.weather, stops: detail.stops)
+            }
             ForEach(days, id: \.self) { day in
                 Section {
                     let entries = TripDayEntry.entries(of: day, in: detail)
@@ -25,10 +28,14 @@ struct TripProgrammeTab: View {
                         TripDayEntryRow(model: model, entry: entry)
                     }
                 } header: {
+                    let stop = TripDayEntry.stop(of: day, in: detail)
                     HStack {
                         Text(verbatim: TripDay.short(day))
                         Spacer()
-                        Text(verbatim: TripDayEntry.stop(of: day, in: detail)?.name ?? "")
+                        Text(verbatim: stop?.name ?? "")
+                        if let weather = model.weather.day(day, stopId: stop?.id) {
+                            TripDayWeatherLabel(day: weather)
+                        }
                     }
                 }
             }

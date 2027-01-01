@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useI18n } from '../../i18n';
 import { navigate } from '../../lib/hooks';
-import type { TripDetail, TripSight } from '../../lib/types';
+import type { TripDetail, TripSight, TripWeather } from '../../lib/types';
 import { EmptyState } from '../../components/ui';
 import { daysOf, dayLabel } from './dates';
 import { entriesOf, stopOfDay, type DayEntry } from './day';
@@ -9,9 +9,11 @@ import { useDayText } from './dayText';
 import { legKey, sightEmoji, tripPath } from './model';
 import { SightEditor } from './SightEditor';
 import type { TripSend } from './useTrip';
+import { EntryTicket } from './files';
+import { DayWeather, WeatherCards, weatherOfDay } from './weather';
 
 /** One card per day, and the sights still to place. */
-export function ProgrammeTab({ detail, send, onPlan }: { detail: TripDetail; send: TripSend; onPlan: () => void }) {
+export function ProgrammeTab({ detail, send, weather, onPlan }: { detail: TripDetail; send: TripSend; weather?: TripWeather; onPlan: () => void }) {
   const { t, locale } = useI18n();
   const { trip, stops, sights } = detail;
   const [editing, setEditing] = useState<TripSight>();
@@ -55,21 +57,27 @@ export function ProgrammeTab({ detail, send, onPlan }: { detail: TripDetail; sen
 
   return (
     <div className="trip-columns">
-      <ol className="trip-main day-list">
+      <div className="trip-main">
+        <WeatherCards detail={detail} weather={weather} />
+        <ol className="day-list">
         {days.map((day) => {
           const entries = entriesOf(detail, day);
+          const sky = weatherOfDay(detail, weather, day);
           return (
             <li key={day} className="card day-card">
               <div className="trip-line">
                 <h2 className="capitalize">{dayLabel(day, locale)}</h2>
-                <span className="muted small">{stopOfDay(detail, day)?.name}</span>
+                <span className="day-head-end">
+                  <span className="muted small">{stopOfDay(detail, day)?.name}</span>
+                  {sky && <DayWeather day={sky} />}
+                </span>
               </div>
               {entries.length === 0 && <p className="muted small">{t('trips.freeDay')}</p>}
               <ul>
                 {entries.map((entry) => {
                   const line = text(entry);
                   return (
-                    <li key={entry.key}>
+                    <li key={entry.key} className="day-line">
                       <button type="button" className={`day-entry${entry.kind === 'sight' && entry.sight.done ? ' done' : ''}`} onClick={() => open(entry)}>
                         <span className="day-time muted">{line.time}</span>
                         <span aria-hidden="true">{line.emoji}</span>
@@ -78,6 +86,7 @@ export function ProgrammeTab({ detail, send, onPlan }: { detail: TripDetail; sen
                           {line.detail && <span className="muted small">{line.detail}</span>}
                         </span>
                       </button>
+                      <EntryTicket detail={detail} entry={entry} />
                     </li>
                   );
                 })}
@@ -85,7 +94,8 @@ export function ProgrammeTab({ detail, send, onPlan }: { detail: TripDetail; sen
             </li>
           );
         })}
-      </ol>
+        </ol>
+      </div>
       <div className="trip-side first-on-phone">
         <div className="card to-place">
           <h2>{t('trips.toPlaceCount', { count: toPlace.length })}</h2>

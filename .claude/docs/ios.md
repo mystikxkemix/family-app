@@ -141,3 +141,14 @@ Made with the Codex CLI: see `ios/Design/README.md`. Gotchas: run
   without its title. Set the route in the sheet's `onDismiss` (`TripsView.openPending`).
 - A view that must keep its state across a tab switch (the trip chips) must not
   hang on a `Group` around a `switch`: its modifiers apply to each case. Use a `ZStack`.
+- `.sheet` / `.confirmationDialog` on a `List` `Section` apply to every row and
+  break: hang them on the `List` (`TripFileSheets`).
+- In a list row, a bordered `Button` with a `Label` takes the list's label style
+  and, with `fixedSize()`, becomes a tall icon-only shape: use a text label.
+- World map: drawn from `world.json` in a `Canvas` (`WorldMapCanvas`), because
+  MapKit cannot zoom out to the whole world on a phone. The drag gesture is only
+  active when zoomed, so the list scrolls from the map at the normal size.
+- In toolbars use "OK" to close a sheet: "Done" is translated "Fait" (a task done).
+- UI test `testTripsExtras`: PDFs are uploaded through the API (the system file
+  picker is hard to drive); the fake Open-Meteo is `Scripts/fake-weather.py`,
+  served by the fake Jellyfin nginx.

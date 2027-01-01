@@ -79,7 +79,11 @@ struct TripDetailView: View {
             case .budget: TripBudgetTab(model: model, detail: detail)
             }
         }
-        .refreshable { await model.load() }
+        .refreshable {
+            await model.load()
+            await model.loadWeather()
+        }
+        .task(id: model.weatherInputs) { await model.loadWeather() }
         .safeAreaInset(edge: .top, spacing: 0) {
             chips(available, selected: tab)
         }

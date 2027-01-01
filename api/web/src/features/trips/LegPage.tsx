@@ -9,6 +9,7 @@ import { durationLabel, modeEmoji, placeName, transportsOf, tripPath } from './m
 import { OptionButtons, OptionHead } from './OptionActions';
 import { OptionEditor } from './OptionEditor';
 import type { TripSend } from './useTrip';
+import { OptionTickets } from './files';
 
 /** The ways to go from one place to the next, with their duration and price. */
 export function LegPage({ detail, legKey, send }: { detail: TripDetail; legKey: string; send: TripSend }) {
@@ -89,6 +90,7 @@ export function LegPage({ detail, legKey, send }: { detail: TripDetail; legKey: 
             {option.note && <p className="muted small">{option.note}</p>}
             <div className="option-end">
               <OptionHead option={option} send={send} onEdit={() => setEditing({ option })} />
+              <OptionTickets detail={detail} option={option} send={send} />
               <OptionButtons option={option} bookedElsewhere={booked !== undefined && booked.id !== option.id} send={send} onBook={() => setEditing({ option, booking: true })} />
             </div>
           </li>

@@ -7,6 +7,7 @@ struct TripPrepareTab: View {
     let detail: TripDetail
 
     @State private var copying = false
+    @State private var fileRequest = TripFileRequest()
 
     private var checked: Int { detail.tasks.filter(\.checked).count }
 
@@ -16,6 +17,9 @@ struct TripPrepareTab: View {
     var body: some View {
         List {
             if let date = model.offlineDate { TripOfflineSection(date: date) }
+            if detail.supportsFiles {
+                TripFilesSection(model: model, detail: detail, request: $fileRequest)
+            }
             Section {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("\(checked) of \(detail.tasks.count) done").font(.headline)
@@ -46,6 +50,7 @@ struct TripPrepareTab: View {
             }
         }
         .readableContentWidth()
+        .modifier(TripFileSheets(model: model, request: $fileRequest))
         .sheet(isPresented: $copying) {
             CopyTasksSheet(model: model)
         }
