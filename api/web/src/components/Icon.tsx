@@ -30,6 +30,7 @@ const paths: Record<string, string> = {
   map: 'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14',
   link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
   star: 'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9 6.8 19.6l1-5.8L3.5 9.7l5.9-.9z',
+  trips: 'M5 8h14v12H5zM9 8V4h6v4M9 8v12M15 8v12',
   logout: 'M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10',
   copy: 'M8 8h12v12H8zM4 16V4h12',
   film: 'M4 5h16v14H4zM8 5v14M16 5v14M4 9h4M4 15h4M16 9h4M16 15h4',

@@ -21,6 +21,16 @@
         }
       }
     },
+    "%@ gives %@ to %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ doit donner %2$@ à %3$@"
+          }
+        }
+      }
+    },
     "%@ is not set up on the server.": {
       "localizations": {
         "fr": {
@@ -77,6 +87,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ de trop"
+          }
+        }
+      }
+    },
+    "%@ per night": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ par nuit"
           }
         }
       }
@@ -147,6 +167,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ : %2$@"
+          }
+        }
+      }
+    },
+    "%@: journey to choose": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ : trajet à choisir"
           }
         }
       }
@@ -431,6 +461,136 @@
         }
       }
     },
+    "%lld links": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld link"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld links"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld lien"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld liens"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld nights": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld night"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld nights"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld nuit"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld nuits"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld of %lld done": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld sur %2$lld faits"
+          }
+        }
+      }
+    },
+    "%lld options": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld option"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld options"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld option"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld options"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld seasons": {
       "localizations": {
         "en": {
@@ -471,6 +631,46 @@
         }
       }
     },
+    "%lld things to find": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld thing to find"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld things to find"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld chose à trouver"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld choses à trouver"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld to do": {
       "localizations": {
         "en": {
@@ -504,6 +704,46 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "%lld à faire"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld travellers": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld traveller"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld travellers"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld voyageur"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld voyageurs"
                 }
               }
             }
@@ -553,6 +793,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "/an"
+          }
+        }
+      }
+    },
+    "1 %@ in euros": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 %@ en euros"
           }
         }
       }
@@ -637,6 +887,66 @@
         }
       }
     },
+    "Add a date": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter une date"
+          }
+        }
+      }
+    },
+    "Add a link": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter un lien"
+          }
+        }
+      }
+    },
+    "Add a stop": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter une étape"
+          }
+        }
+      }
+    },
+    "Add a stop to this trip first.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajoutez d’abord une étape à ce voyage."
+          }
+        }
+      }
+    },
+    "Add a thing to see": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter une chose à voir"
+          }
+        }
+      }
+    },
+    "Add a time": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter une heure"
+          }
+        }
+      }
+    },
     "Add a TMDB key in the Admin page of the website to see details.": {
       "localizations": {
         "fr": {
@@ -717,12 +1027,32 @@
         }
       }
     },
+    "Add an option": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter une option"
+          }
+        }
+      }
+    },
     "Add spending": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Ajouter une dépense"
+          }
+        }
+      }
+    },
+    "Add the cities in the order you will visit them.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajoutez les villes dans l’ordre de la visite."
           }
         }
       }
@@ -837,6 +1167,16 @@
         }
       }
     },
+    "Address": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adresse"
+          }
+        }
+      }
+    },
     "Address or area": {
       "localizations": {
         "fr": {
@@ -897,6 +1237,16 @@
         }
       }
     },
+    "Also planned": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aussi prévus"
+          }
+        }
+      }
+    },
     "Amount": {
       "localizations": {
         "fr": {
@@ -913,6 +1263,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Un admin relie chaque personne à son compte Jellyfin sur le site web."
+          }
+        }
+      }
+    },
+    "Another option is already booked here. Undo it first.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une autre option est déjà réservée ici. Annulez-la d’abord."
+          }
+        }
+      }
+    },
+    "Arrival": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrivée"
+          }
+        }
+      }
+    },
+    "Arrival: %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrivée : %@"
           }
         }
       }
@@ -997,6 +1377,36 @@
         }
       }
     },
+    "Before leaving": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avant de partir"
+          }
+        }
+      }
+    },
+    "Best months": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meilleurs mois"
+          }
+        }
+      }
+    },
+    "Best months: %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meilleurs mois : %@"
+          }
+        }
+      }
+    },
     "Blocked": {
       "localizations": {
         "fr": {
@@ -1027,6 +1437,46 @@
         }
       }
     },
+    "Boat": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bateau"
+          }
+        }
+      }
+    },
+    "Booked": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réservé"
+          }
+        }
+      }
+    },
+    "Booking": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réservation"
+          }
+        }
+      }
+    },
+    "Bookings": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réservations"
+          }
+        }
+      }
+    },
     "Bought": {
       "localizations": {
         "fr": {
@@ -1047,12 +1497,52 @@
         }
       }
     },
+    "Breakfast": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Petit-déjeuner"
+          }
+        }
+      }
+    },
+    "Breakfast: %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Petit-déjeuner : %@"
+          }
+        }
+      }
+    },
     "Budget": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Budget"
+          }
+        }
+      }
+    },
+    "Budget ceiling": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Budget maximum"
+          }
+        }
+      }
+    },
+    "Bus": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bus"
           }
         }
       }
@@ -1077,6 +1567,16 @@
         }
       }
     },
+    "Call": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appeler"
+          }
+        }
+      }
+    },
     "Cancel": {
       "localizations": {
         "fr": {
@@ -1093,6 +1593,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Impossible de joindre le serveur : %@"
+          }
+        }
+      }
+    },
+    "Car": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voiture"
           }
         }
       }
@@ -1167,12 +1677,42 @@
         }
       }
     },
+    "Cheapest": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le moins cher"
+          }
+        }
+      }
+    },
     "Checked %@ ago": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Vérifié il y a %@"
+          }
+        }
+      }
+    },
+    "Choose": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir"
+          }
+        }
+      }
+    },
+    "Choose a start date to plan the trip.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisissez une date de départ pour planifier le voyage."
           }
         }
       }
@@ -1217,6 +1757,26 @@
         }
       }
     },
+    "Chosen": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisi"
+          }
+        }
+      }
+    },
+    "City or place": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ville ou lieu"
+          }
+        }
+      }
+    },
     "Confirm new password": {
       "localizations": {
         "fr": {
@@ -1233,6 +1793,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Connexions"
+          }
+        }
+      }
+    },
+    "Copy": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copier"
+          }
+        }
+      }
+    },
+    "Copy from another trip": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reprendre d’un autre voyage"
+          }
+        }
+      }
+    },
+    "Copy the reference %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copier la référence %@"
           }
         }
       }
@@ -1327,6 +1917,26 @@
         }
       }
     },
+    "Day": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jour"
+          }
+        }
+      }
+    },
+    "Day %lld of %lld": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jour %1$lld sur %2$lld"
+          }
+        }
+      }
+    },
     "Delete": {
       "localizations": {
         "fr": {
@@ -1343,6 +1953,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Supprimer le mois"
+          }
+        }
+      }
+    },
+    "Delete stop": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer l’étape"
           }
         }
       }
@@ -1377,12 +1997,32 @@
         }
       }
     },
+    "Delete this option?": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer cette option ?"
+          }
+        }
+      }
+    },
     "Delete this project?": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Supprimer ce projet ?"
+          }
+        }
+      }
+    },
+    "Delete this stop?": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer cette étape ?"
           }
         }
       }
@@ -1397,12 +2037,72 @@
         }
       }
     },
+    "Delete this trip?": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer ce voyage ?"
+          }
+        }
+      }
+    },
+    "Delete trip": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer le voyage"
+          }
+        }
+      }
+    },
     "Deleted line": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Poste supprimé"
+          }
+        }
+      }
+    },
+    "Departure": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Départ"
+          }
+        }
+      }
+    },
+    "Destination": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Destination"
+          }
+        }
+      }
+    },
+    "Destination idea": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Idée de destination"
+          }
+        }
+      }
+    },
+    "Details": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Détails"
           }
         }
       }
@@ -1443,6 +2143,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Annuler les modifications"
+          }
+        }
+      }
+    },
+    "District": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quartier"
           }
         }
       }
@@ -1547,6 +2257,36 @@
         }
       }
     },
+    "Duration": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durée"
+          }
+        }
+      }
+    },
+    "Duration (e.g. 10 days)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durée (ex. 10 jours)"
+          }
+        }
+      }
+    },
+    "Duration (minutes)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durée (minutes)"
+          }
+        }
+      }
+    },
     "Edit": {
       "localizations": {
         "fr": {
@@ -1637,12 +2377,42 @@
         }
       }
     },
+    "Edit stop": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifier l’étape"
+          }
+        }
+      }
+    },
     "Edit task": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Modifier la tâche"
+          }
+        }
+      }
+    },
+    "Edit trip": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifier le voyage"
+          }
+        }
+      }
+    },
+    "Emoji": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Emoji"
           }
         }
       }
@@ -1713,6 +2483,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Épisode (vide pour toute la saison)"
+          }
+        }
+      }
+    },
+    "Estimated": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimé"
           }
         }
       }
@@ -1837,6 +2617,16 @@
         }
       }
     },
+    "Food": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repas"
+          }
+        }
+      }
+    },
     "For": {
       "localizations": {
         "fr": {
@@ -1883,6 +2673,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ancien membre"
+          }
+        }
+      }
+    },
+    "Free": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gratuit"
+          }
+        }
+      }
+    },
+    "Free cancellation ends: %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fin d’annulation gratuite : %@"
+          }
+        }
+      }
+    },
+    "Free cancellation until": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annulation gratuite jusqu’au"
+          }
+        }
+      }
+    },
+    "Free cancellation until %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annulation gratuite jusqu’au %@"
+          }
+        }
+      }
+    },
+    "Free day": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Journée libre"
+          }
+        }
+      }
+    },
+    "From": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Depuis"
           }
         }
       }
@@ -1957,6 +2807,36 @@
         }
       }
     },
+    "Home": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maison"
+          }
+        }
+      }
+    },
+    "Hotel": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hôtel"
+          }
+        }
+      }
+    },
+    "Hours": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heures"
+          }
+        }
+      }
+    },
     "Household": {
       "localizations": {
         "fr": {
@@ -1973,6 +2853,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nom du foyer"
+          }
+        }
+      }
+    },
+    "How to travel: %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trajet à trouver : %@"
+          }
+        }
+      }
+    },
+    "I want to": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "J’ai envie"
           }
         }
       }
@@ -1997,12 +2897,82 @@
         }
       }
     },
+    "Idea": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Idée"
+          }
+        }
+      }
+    },
     "Ideas": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Idées"
+          }
+        }
+      }
+    },
+    "Ideas for later": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Idées pour plus tard"
+          }
+        }
+      }
+    },
+    "Ideas nearby": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Idées sur place"
+          }
+        }
+      }
+    },
+    "in %lld days": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "in %lld day"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "in %lld days"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "dans %lld jour"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "dans %lld jours"
+                }
+              }
+            }
           }
         }
       }
@@ -2073,6 +3043,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ses salaires, dépenses et sa note sont supprimés pour tout le monde."
+          }
+        }
+      }
+    },
+    "Its stays and journeys are deleted. Things to see are kept.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ses hébergements et trajets sont supprimés. Les choses à voir sont gardées."
+          }
+        }
+      }
+    },
+    "Its stops, options, sights, lists and expenses are deleted too.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les étapes, options, visites, listes et dépenses sont aussi supprimées."
           }
         }
       }
@@ -2227,12 +3217,52 @@
         }
       }
     },
+    "Journey": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trajet"
+          }
+        }
+      }
+    },
+    "Keep the museums, walks and restaurants you want to try there.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gardez les musées, balades et restaurants à essayer sur place."
+          }
+        }
+      }
+    },
+    "Keep the places you dream of, then turn one into a trip.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gardez les destinations qui vous font rêver, puis faites-en un voyage."
+          }
+        }
+      }
+    },
     "Label": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Libellé"
+          }
+        }
+      }
+    },
+    "Leaving from (city)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ville de départ"
           }
         }
       }
@@ -2297,6 +3327,26 @@
         }
       }
     },
+    "Link or name": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lien ou nom"
+          }
+        }
+      }
+    },
+    "Links": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liens"
+          }
+        }
+      }
+    },
     "Links to fix": {
       "localizations": {
         "fr": {
@@ -2323,6 +3373,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Listes"
+          }
+        }
+      }
+    },
+    "Local currency": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monnaie locale"
           }
         }
       }
@@ -2367,12 +3427,42 @@
         }
       }
     },
+    "Luggage": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valise"
+          }
+        }
+      }
+    },
     "Lunch": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Déjeuner"
+          }
+        }
+      }
+    },
+    "Map": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carte"
+          }
+        }
+      }
+    },
+    "Mark booked": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réservé"
           }
         }
       }
@@ -2403,6 +3493,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Repas"
+          }
+        }
+      }
+    },
+    "Meals per day": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repas par jour"
+          }
+        }
+      }
+    },
+    "Means": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moyen"
+          }
+        }
+      }
+    },
+    "Minutes": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minutes"
           }
         }
       }
@@ -2467,12 +3587,42 @@
         }
       }
     },
+    "Move down": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descendre"
+          }
+        }
+      }
+    },
+    "Move to another day: %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À mettre un autre jour : %@"
+          }
+        }
+      }
+    },
     "Move to…": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Déplacer vers…"
+          }
+        }
+      }
+    },
+    "Move up": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monter"
           }
         }
       }
@@ -2497,12 +3647,52 @@
         }
       }
     },
+    "Museum": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Musée"
+          }
+        }
+      }
+    },
     "Name": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Nom"
+          }
+        }
+      }
+    },
+    "Name (company, train...)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nom (compagnie, train…)"
+          }
+        }
+      }
+    },
+    "Name of the place": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nom du lieu"
+          }
+        }
+      }
+    },
+    "Nature": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nature"
           }
         }
       }
@@ -2533,6 +3723,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nouveau cadeau"
+          }
+        }
+      }
+    },
+    "New idea": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouvelle idée"
+          }
+        }
+      }
+    },
+    "New journey option": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouveau trajet"
           }
         }
       }
@@ -2597,12 +3807,62 @@
         }
       }
     },
+    "New stay": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouvel hébergement"
+          }
+        }
+      }
+    },
+    "New stop": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouvelle étape"
+          }
+        }
+      }
+    },
+    "New thing to see": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouvelle chose à voir"
+          }
+        }
+      }
+    },
+    "Next": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suivant"
+          }
+        }
+      }
+    },
     "Next week": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Semaine prochaine"
+          }
+        }
+      }
+    },
+    "Nights: %lld": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nuits : %lld"
           }
         }
       }
@@ -2623,6 +3883,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aucune dépense par carte. Choisissez le paiement Carte pour une dépense afin de suivre ce qui est dépensé."
+          }
+        }
+      }
+    },
+    "No dates yet": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore de dates"
           }
         }
       }
@@ -2697,12 +3967,42 @@
         }
       }
     },
+    "No other trip yet": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas d’autre voyage"
+          }
+        }
+      }
+    },
+    "No place to sleep yet": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun hébergement"
+          }
+        }
+      }
+    },
     "No places yet": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Aucun lieu"
+          }
+        }
+      }
+    },
+    "No price": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de prix"
           }
         }
       }
@@ -2747,12 +4047,32 @@
         }
       }
     },
+    "No stop": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune étape"
+          }
+        }
+      }
+    },
     "No tasks yet": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Aucune tâche"
+          }
+        }
+      }
+    },
+    "No trips yet": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun voyage"
           }
         }
       }
@@ -2767,12 +4087,42 @@
         }
       }
     },
+    "No way to travel yet": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun trajet"
+          }
+        }
+      }
+    },
+    "Nobody": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personne"
+          }
+        }
+      }
+    },
     "Nobody assigned": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Personne n’est assigné"
+          }
+        }
+      }
+    },
+    "Nobody yet": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personne pour l’instant"
           }
         }
       }
@@ -2857,6 +4207,16 @@
         }
       }
     },
+    "Not tied to a stop": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sans étape"
+          }
+        }
+      }
+    },
     "Note": {
       "localizations": {
         "fr": {
@@ -2917,6 +4277,16 @@
         }
       }
     },
+    "Notes and links are kept. The end date follows from the nights of the stops.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les notes et les liens sont gardés. La date de fin suit les nuits des étapes."
+          }
+        }
+      }
+    },
     "Nothing here": {
       "localizations": {
         "fr": {
@@ -2933,6 +4303,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rien à corriger"
+          }
+        }
+      }
+    },
+    "Nothing to see yet": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien à voir pour l’instant"
           }
         }
       }
@@ -2973,6 +4353,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Notifications activées"
+          }
+        }
+      }
+    },
+    "Now": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En cours"
+          }
+        }
+      }
+    },
+    "Offline, data from %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hors ligne, données du %@"
           }
         }
       }
@@ -3137,6 +4537,16 @@
         }
       }
     },
+    "Other journeys": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autres trajets"
+          }
+        }
+      }
+    },
     "Our list": {
       "localizations": {
         "fr": {
@@ -3167,6 +4577,26 @@
         }
       }
     },
+    "Paid by": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Payé par"
+          }
+        }
+      }
+    },
+    "Papers": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Papiers"
+          }
+        }
+      }
+    },
     "Password": {
       "localizations": {
         "fr": {
@@ -3187,12 +4617,32 @@
         }
       }
     },
+    "Past trips": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voyages passés"
+          }
+        }
+      }
+    },
     "Payment": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Paiement"
+          }
+        }
+      }
+    },
+    "Phone": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Téléphone"
           }
         }
       }
@@ -3227,12 +4677,52 @@
         }
       }
     },
+    "Picture address (https)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adresse d’une image (https)"
+          }
+        }
+      }
+    },
+    "Place on a day": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Placer un jour"
+          }
+        }
+      }
+    },
+    "Place to sleep in %@ to choose": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hébergement à %@ à choisir"
+          }
+        }
+      }
+    },
     "Places": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Lieux"
+          }
+        }
+      }
+    },
+    "Plan": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planifier"
           }
         }
       }
@@ -3247,12 +4737,102 @@
         }
       }
     },
+    "Plan the trip to build its programme day by day.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planifiez le voyage pour faire le programme jour par jour."
+          }
+        }
+      }
+    },
+    "Plan this trip": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planifier ce voyage"
+          }
+        }
+      }
+    },
+    "Plane": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avion"
+          }
+        }
+      }
+    },
+    "Planned": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prévu"
+          }
+        }
+      }
+    },
+    "planned": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "prévus"
+          }
+        }
+      }
+    },
+    "planned, on a ceiling of %@ · %@ left": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "prévus, sur un maximum de %1$@ · reste %2$@"
+          }
+        }
+      }
+    },
+    "planned, on a ceiling of %@ · %@ over": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "prévus, sur un maximum de %1$@ · %2$@ de trop"
+          }
+        }
+      }
+    },
+    "Prepare": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Préparer"
+          }
+        }
+      }
+    },
     "Price (optional)": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Prix (facultatif)"
+          }
+        }
+      }
+    },
+    "Programme": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Programme"
           }
         }
       }
@@ -3283,6 +4863,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Notifications push"
+          }
+        }
+      }
+    },
+    "Quick add": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajout rapide"
           }
         }
       }
@@ -3347,6 +4937,16 @@
         }
       }
     },
+    "Reference: %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Référence : %@"
+          }
+        }
+      }
+    },
     "Refresh": {
       "localizations": {
         "fr": {
@@ -3403,6 +5003,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Renommer le projet"
+          }
+        }
+      }
+    },
+    "Reorder stops": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changer l’ordre des étapes"
           }
         }
       }
@@ -3537,6 +5147,16 @@
         }
       }
     },
+    "Search on Rome2Rio": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chercher sur Rome2Rio"
+          }
+        }
+      }
+    },
     "Search recipes": {
       "localizations": {
         "fr": {
@@ -3553,6 +5173,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chercher des versions (Prowlarr)"
+          }
+        }
+      }
+    },
+    "Search routes": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chercher des itinéraires"
           }
         }
       }
@@ -3687,6 +5317,16 @@
         }
       }
     },
+    "Shopping": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Achats"
+          }
+        }
+      }
+    },
     "Show": {
       "localizations": {
         "fr": {
@@ -3713,6 +5353,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Séries"
+          }
+        }
+      }
+    },
+    "Sight": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visite"
           }
         }
       }
@@ -3797,6 +5447,16 @@
         }
       }
     },
+    "Start date": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Date de départ"
+          }
+        }
+      }
+    },
     "Start with this month: the members, their salaries and the shared expenses.": {
       "localizations": {
         "fr": {
@@ -3813,6 +5473,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Début"
+          }
+        }
+      }
+    },
+    "Stations or airports": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gares ou aéroports"
           }
         }
       }
@@ -3837,6 +5507,56 @@
         }
       }
     },
+    "Stay": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hébergement"
+          }
+        }
+      }
+    },
+    "Stay in %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hébergement à %@"
+          }
+        }
+      }
+    },
+    "Stays in %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hébergements à %@"
+          }
+        }
+      }
+    },
+    "Steps": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Étapes"
+          }
+        }
+      }
+    },
+    "Stop": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Étape"
+          }
+        }
+      }
+    },
     "Summary": {
       "localizations": {
         "fr": {
@@ -3853,6 +5573,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Balayez un projet vers la gauche pour le renommer ou le supprimer."
+          }
+        }
+      }
+    },
+    "The app reads the title, the picture and the price when the page gives them. You correct the rest.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’app lit le titre, la photo et le prix quand la page les donne. Vous corrigez le reste."
           }
         }
       }
@@ -3897,12 +5627,162 @@
         }
       }
     },
+    "Thing to see": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chose à voir"
+          }
+        }
+      }
+    },
+    "This day is not part of the trip.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce jour ne fait pas partie du voyage."
+          }
+        }
+      }
+    },
+    "Time": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heure"
+          }
+        }
+      }
+    },
     "TMDB": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "TMDB"
+          }
+        }
+      }
+    },
+    "To book": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À réserver"
+          }
+        }
+      }
+    },
+    "To book: %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À réserver : %@"
+          }
+        }
+      }
+    },
+    "To choose": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À choisir"
+          }
+        }
+      }
+    },
+    "To find": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À trouver"
+          }
+        }
+      }
+    },
+    "To place": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À placer"
+          }
+        }
+      }
+    },
+    "To see": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À voir"
+          }
+        }
+      }
+    },
+    "Total price": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prix total"
+          }
+        }
+      }
+    },
+    "Train": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Train"
+          }
+        }
+      }
+    },
+    "Transport": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transport"
+          }
+        }
+      }
+    },
+    "Travellers: %lld": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voyageurs : %lld"
+          }
+        }
+      }
+    },
+    "Trip": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voyage"
+          }
+        }
+      }
+    },
+    "Trips": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voyages"
           }
         }
       }
@@ -4347,6 +6227,16 @@
         }
       }
     },
+    "Undo": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annuler"
+          }
+        }
+      }
+    },
     "Unlink": {
       "localizations": {
         "fr": {
@@ -4407,6 +6297,26 @@
         }
       }
     },
+    "Visits booked": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visites réservées"
+          }
+        }
+      }
+    },
+    "Visits planned": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visites prévues"
+          }
+        }
+      }
+    },
     "Wanted, not downloaded yet": {
       "localizations": {
         "fr": {
@@ -4457,6 +6367,26 @@
         }
       }
     },
+    "Web address": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adresse web"
+          }
+        }
+      }
+    },
+    "Website": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Site web"
+          }
+        }
+      }
+    },
     "Website (optional)": {
       "localizations": {
         "fr": {
@@ -4483,6 +6413,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bienvenue"
+          }
+        }
+      }
+    },
+    "What is it?": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qu’est-ce que c’est ?"
+          }
+        }
+      }
+    },
+    "What is missing": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce qui manque"
+          }
+        }
+      }
+    },
+    "Where to sleep in %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Où dormir à %@"
+          }
+        }
+      }
+    },
+    "Where?": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Où ?"
           }
         }
       }

@@ -14,6 +14,8 @@ import { WatchlistPage } from './features/watchlist/WatchlistPage';
 import { MediaDetailPage } from './features/watchlist/MediaDetailPage';
 import { HistoryPage } from './features/history/HistoryPage';
 import { PlacesPage } from './features/places/PlacesPage';
+import { TripsPage } from './features/trips/TripsPage';
+import { TripDetailPage } from './features/trips/TripDetailPage';
 import { EventsPage } from './features/events/EventsPage';
 import { GiftsPage } from './features/gifts/GiftsPage';
 import { MealsPage } from './features/meals/MealsPage';
@@ -37,6 +39,7 @@ const tabs: Tab[] = [
   { path: '/watchlist', label: 'nav.watchlist', icon: 'watchlist' },
   { path: '/history', label: 'nav.history', icon: 'history' },
   { path: '/places', label: 'nav.places', icon: 'places' },
+  { path: '/trips', label: 'nav.trips', icon: 'trips' },
   { path: '/events', label: 'nav.events', icon: 'events' },
   { path: '/gifts', label: 'nav.gifts', icon: 'gifts' },
   { path: '/meals', label: 'nav.meals', icon: 'meals' },
@@ -50,7 +53,7 @@ const tabs: Tab[] = [
  * Phone tab order, the same as the iPhone app: the first four stay in the tab
  * bar, the others go under "More". Desktop keeps the order of `tabs`.
  */
-const phoneOrder = ['/lists', '/watchlist', '/places', '/events', '/gifts', '/projects', '/history', '/meals', '/chores', '/budget', '/settings', '/admin'];
+const phoneOrder = ['/lists', '/watchlist', '/places', '/events', '/gifts', '/trips', '/projects', '/history', '/meals', '/chores', '/budget', '/settings', '/admin'];
 /** A tab bar has at most 5 items (UITabBarController): 4 tabs + "More" above that. */
 const maxPhoneTabs = 5;
 
@@ -179,6 +182,8 @@ function Route({ path, moreTabs }: { path: string; moreTabs: Tab[] }) {
   if (projectMatch) return <ProjectDetailPage projectId={projectMatch[1]} />;
   const mediaMatch = /^\/watchlist\/([0-9a-f]{24})$/.exec(path);
   if (mediaMatch) return <MediaDetailPage mediaId={mediaMatch[1]} />;
+  const tripMatch = /^\/trips\/([0-9a-f]{24})(?:\/(.*))?$/.exec(path);
+  if (tripMatch) return <TripDetailPage tripId={tripMatch[1]} rest={tripMatch[2] ?? ''} />;
   switch (path) {
     case '/more':
       return <MorePage tabs={moreTabs} />;
@@ -191,6 +196,8 @@ function Route({ path, moreTabs }: { path: string; moreTabs: Tab[] }) {
       return <HistoryPage />;
     case '/places':
       return <PlacesPage />;
+    case '/trips':
+      return <TripsPage />;
     case '/events':
       return <EventsPage />;
     case '/gifts':

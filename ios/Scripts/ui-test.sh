@@ -27,7 +27,9 @@ port=8188
 prefix=family-uitest
 work=build/ui-test
 
+watcher=""
 cleanup() {
+  if [ -n "$watcher" ]; then kill "$watcher" 2>/dev/null || true; fi
   docker rm -f "${prefix}-api" "${prefix}-mongo" "${prefix}-jellyfin" >/dev/null 2>&1 || true
   docker network rm "${prefix}" >/dev/null 2>&1 || true
 }
@@ -53,6 +55,7 @@ JSON
 chmod 644 "${work}/api-settings.json"
 docker run -d --name "${prefix}-api" --network "${prefix}" -p "${port}:8080" \
   -v "$(pwd)/${work}/api-settings.json:/data/settings.json:ro" \
+  -e "GEOCODER_URL=off" \
   -e "MONGODB_URI=mongodb://${prefix}-mongo:27017" \
   -e "ADMIN_USERNAME=admin" -e "ADMIN_PASSWORD=${admin_password}" family-api:uitest >/dev/null
 for _ in $(seq 1 30); do
@@ -72,6 +75,30 @@ cat > "${work}/settings.json" <<JSON
   "screenshotsDir": "$(pwd)/${screenshots}"
 }
 JSON
+
+# The offline test cannot reach Docker itself: it drops a file "api-stop" or
+# "api-start" here and waits for "<name>-done".
+rm -f "${work}"/api-stop "${work}"/api-start "${work}"/api-*-done
+(
+  while true; do
+    if [ -f "${work}/api-stop" ]; then
+      rm "${work}/api-stop"
+      docker stop "${prefix}-api" >/dev/null
+      touch "${work}/api-stop-done"
+    fi
+    if [ -f "${work}/api-start" ]; then
+      rm "${work}/api-start"
+      docker start "${prefix}-api" >/dev/null
+      for _ in $(seq 1 30); do
+        curl -fs "http://localhost:${port}/healthz" >/dev/null && break
+        sleep 1
+      done
+      touch "${work}/api-start-done"
+    fi
+    sleep 0.5
+  done
+) &
+watcher=$!
 
 # Find or create the dedicated simulator.
 simulator=$(xcrun simctl list devices available -j | python3 -c '

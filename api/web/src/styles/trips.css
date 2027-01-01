@@ -1,0 +1,930 @@
+/* Trips ("Voyages"). Phone rules are at the end of phone.css. */
+
+/* ---- Cover, hero and ideas -------------------------------------------------- */
+.trip-cover {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+  min-height: 150px;
+  border-radius: var(--radius);
+  color: #fff;
+}
+
+.trip-cover.small {
+  min-height: 92px;
+  border-radius: 0;
+}
+
+.trip-cover.tone-0 {
+  background: linear-gradient(135deg, #f26e57, #e64d6b);
+}
+
+.trip-cover.tone-1 {
+  background: linear-gradient(135deg, #3f7fd8, #6a5acd);
+}
+
+.trip-cover.tone-2 {
+  background: linear-gradient(135deg, #1f9e89, #2f7fb8);
+}
+
+.trip-cover.tone-3 {
+  background: linear-gradient(135deg, #e09a2b, #d9603b);
+}
+
+.trip-cover.tone-4 {
+  background: linear-gradient(135deg, #7c5cbf, #c0508f);
+}
+
+.trip-cover img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.trip-cover-emoji {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  font-size: 56px;
+  line-height: 1;
+}
+
+.trip-cover.small .trip-cover-emoji {
+  top: 50%;
+  right: 50%;
+  transform: translate(50%, -50%);
+  font-size: 44px;
+}
+
+.trip-cover-text {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding: 28px 16px 14px;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.55));
+  overflow-wrap: anywhere;
+}
+
+.trip-cover-text h2 {
+  font-size: 1.6rem;
+}
+
+.trip-cover-text p {
+  margin: 4px 0 0;
+  font-weight: 500;
+}
+
+.trip-cover-text p.trip-hero-stops {
+  font-size: 0.85rem;
+  font-weight: 400;
+  opacity: 0.9;
+}
+
+.trip-hero {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius);
+  background: none;
+  box-shadow: var(--shadow);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.trip-ideas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 12px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trip-idea {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.trip-idea-open {
+  display: block;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.trip-idea-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px 12px;
+}
+
+.trip-idea-body p {
+  margin: 0;
+}
+
+.trip-idea-end {
+  margin-top: auto;
+}
+
+/* ---- Lines, links, hearts --------------------------------------------------- */
+.trip-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.trip-line h2 {
+  min-width: 0;
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+
+.grow-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.trip-link-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 2px 0;
+  border: none;
+  background: none;
+  color: var(--accent-deep);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.trip-link-button:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+.trip-name {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.trip-name .icon {
+  color: var(--muted);
+}
+
+button.trip-row {
+  width: 100%;
+  gap: 10px;
+  padding: 10px 14px;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+div.trip-row {
+  gap: 10px;
+  padding: 10px 14px;
+}
+
+.trip-heart {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 4px;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.trip-heart.active {
+  color: var(--accent-deep);
+}
+
+.month-strip {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 2px;
+}
+
+.month-strip span {
+  border-radius: 4px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 0.65rem;
+  line-height: 18px;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.month-strip span.on {
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+}
+
+/* ---- One trip --------------------------------------------------------------- */
+.trips-page {
+  max-width: 1040px;
+}
+
+.trip-about {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+}
+
+.trip-note {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.trip-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trip-links li {
+  min-width: 0;
+}
+
+.trip-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 340px);
+  align-items: start;
+  gap: 14px;
+}
+
+.trip-main,
+.trip-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.trip-main > div {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+@media (max-width: 1080px) {
+  .trip-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .first-on-phone {
+    order: -1;
+  }
+}
+
+/* ---- Route: journeys and stops ---------------------------------------------- */
+.trip-leg {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px dashed var(--border);
+  border-color: color-mix(in srgb, var(--muted) 40%, transparent);
+  border-radius: var(--radius);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.trip-leg .badge,
+.trip-stop .badge {
+  flex-shrink: 0;
+  align-self: center;
+}
+
+.trip-stop {
+  display: flex;
+  gap: 12px;
+  padding: 12px 14px;
+}
+
+.stop-dot {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 26px;
+  text-align: center;
+}
+
+.stop-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.stop-body p {
+  margin: 0;
+}
+
+.stop-stay {
+  display: inline-flex;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.stop-tools {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.stepper button {
+  min-width: 34px;
+  min-height: 32px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--accent-deep);
+  font: inherit;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.stepper button:disabled {
+  color: var(--muted);
+  opacity: 0.4;
+  cursor: default;
+}
+
+.stop-tools .drag-handle {
+  margin-left: auto;
+}
+
+.trip-stop.dragging {
+  opacity: 0.5;
+}
+
+.trip-stop.drop-before {
+  box-shadow: 0 -3px 0 var(--accent);
+}
+
+.trip-stop.drop-after {
+  box-shadow: 0 3px 0 var(--accent);
+}
+
+.stop-add input {
+  flex: 1;
+  min-width: 0;
+}
+
+.stop-add input.stop-add-nights {
+  flex: 0 0 48px;
+  text-align: right;
+}
+
+.trip-missing {
+  padding: 12px 14px;
+}
+
+.trip-missing h2,
+.to-place h2 {
+  font-size: 1rem;
+}
+
+.trip-missing ul,
+.to-place ul,
+.day-card ul,
+.idea-list {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trip-missing li + li {
+  border-top: 1px solid var(--border);
+}
+
+.trip-missing li button {
+  width: 100%;
+  padding: 8px 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* ---- Map --------------------------------------------------------------------- */
+.trip-map-card {
+  overflow: hidden;
+}
+
+.trip-map {
+  height: 300px;
+  /* Leaflet uses high z-index values: they stay inside the map. */
+  isolation: isolate;
+  background: var(--surface-2);
+}
+
+.map-pin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.map-pin.stay {
+  background: #3f7fd8;
+}
+
+.map-pin.sight {
+  background: #1f9e89;
+}
+
+.map-route {
+  stroke: var(--accent-deep);
+}
+
+@media (prefers-color-scheme: dark) {
+  .trip-map .leaflet-tile {
+    filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9);
+  }
+}
+
+/* ---- Forms ------------------------------------------------------------------ */
+.month-choice {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.month-choice > div {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+}
+
+.month-choice > .field-label {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.month-choice button {
+  min-height: 32px;
+  border: none;
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.month-choice button.on {
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+.link-list {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.link-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) auto;
+  gap: 6px;
+  width: 100%;
+}
+
+.link-item input {
+  min-width: 0;
+}
+
+.locate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.duration-inputs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.duration-inputs input {
+  width: 72px;
+}
+
+/* ---- Comparisons ------------------------------------------------------------ */
+.option-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.option-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 14px;
+  overflow-wrap: anywhere;
+}
+
+.cards > .option-card.selected,
+.option-card.selected {
+  border: 2px solid var(--accent);
+}
+
+.option-card h2 {
+  font-size: 1.05rem;
+}
+
+.option-card p {
+  margin: 0;
+}
+
+.option-card p .badge {
+  margin-left: 8px;
+}
+
+.option-price {
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.option-facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 12px;
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.option-facts dt {
+  color: var(--muted);
+}
+
+.option-facts dd {
+  margin: 0;
+}
+
+.option-end {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: auto;
+}
+
+/* The state tag stays on the centre line of the heart. */
+.option-end .badge {
+  align-self: center;
+}
+
+.booked-hint {
+  margin: 0 0 10px;
+}
+
+.option-end .spacer {
+  flex: 1;
+}
+
+.option-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.option-sum {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.duration-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--surface-2);
+}
+
+.duration-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+}
+
+.route-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.route-links .button {
+  text-decoration: none;
+}
+
+/* ---- Sights and days -------------------------------------------------------- */
+.tab-tools {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.sight-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.day-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.day-card,
+.to-place {
+  padding: 12px 14px;
+}
+
+.day-card p {
+  margin: 6px 0 0;
+}
+
+.day-entry {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.day-time {
+  flex: 0 0 62px;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.day-entry.done .row-text > span:first-child,
+.row-text.done > strong,
+.row-text.done > span:first-child {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+.to-place li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.to-place .trip-link-button {
+  color: var(--text);
+}
+
+.to-place select {
+  flex-shrink: 0;
+  max-width: 50%;
+}
+
+/* ---- Today ------------------------------------------------------------------ */
+.today-title {
+  font-size: 1.15rem;
+}
+
+.next-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: linear-gradient(135deg, #f26e57, #e64d6b);
+  color: #fff;
+}
+
+.next-card .muted {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.next-card .button {
+  margin-top: 6px;
+  border: none;
+  background: #fff;
+  color: #c0392b;
+  text-decoration: none;
+}
+
+.today-entry {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+}
+
+.today-check {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  background: none;
+  text-align: center;
+}
+
+button.today-check {
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+button.today-check.on {
+  color: var(--accent);
+}
+
+.today .form-card .button,
+.route-links .button {
+  text-decoration: none;
+}
+
+.idea-list li {
+  padding: 4px 0;
+}
+
+/* ---- Prepare ---------------------------------------------------------------- */
+.trip-progress {
+  margin-top: 4px;
+}
+
+.task-check {
+  flex-shrink: 0;
+  margin-left: 8px;
+  padding: 4px;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.task-who {
+  max-width: 130px;
+}
+
+.booking-row .row-text a {
+  overflow-wrap: anywhere;
+}
+
+.cancel-soon {
+  color: var(--warning);
+  font-weight: 600;
+}
+
+/* ---- Budget ----------------------------------------------------------------- */
+.budget-total {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.over {
+  color: var(--danger);
+}
+
+.budget-bar {
+  display: flex;
+  overflow: hidden;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--surface-2);
+}
+
+.budget-bar span.booked {
+  background: var(--success);
+}
+
+.budget-bar span.chosen {
+  background: var(--accent);
+}
+
+.budget-bar span.estimated {
+  background: color-mix(in srgb, var(--muted) 55%, transparent);
+}
+
+.budget-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.budget-lines {
+  margin: 0;
+  padding: 4px 14px;
+  list-style: none;
+}
+
+.budget-lines li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+}
+
+.budget-lines li + li {
+  border-top: 1px solid var(--border);
+}
+
+.budget-lines .badge {
+  align-self: center;
+}
+
+.expense-amount {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.settlement {
+  font-weight: 600;
+}
+
+/* A title and its button: the button moves down rather than breaking the title. */
+.trip-line {
+  flex-wrap: wrap;
+}
+
+.trip-line > .section-title,
+.trip-line > strong {
+  white-space: nowrap;
+}

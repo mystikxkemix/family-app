@@ -988,3 +988,228 @@ export interface TitleLink {
   app?: LinkTitle;
   status: LinkStatus;
 }
+
+// --- Trips ----------------------------------------------------------------------
+// Days are "YYYY-MM-DD" and times "HH:MM": local calendar values, never instants.
+// "Not set" is "" for strings and ids, null for numbers. Money is integer cents.
+
+export const tripStatuses = ['idea', 'planned', 'done'] as const;
+export type TripStatus = (typeof tripStatuses)[number];
+
+export interface TripLink {
+  label: string;
+  url: string;
+}
+
+export interface Trip {
+  id: string;
+  name: string;
+  emoji: string;
+  status: TripStatus;
+  duration: string;
+  budgetCents: number | null;
+  travellers: number;
+  months: number[];
+  note: string;
+  links: TripLink[];
+  imageUrl: string;
+  homeCity: string;
+  startDate: string;
+  endDate: string;
+  nights: number;
+  mealsPerDayCents: number | null;
+  currency: string;
+  exchangeRate: number;
+  interestedUserIds: string[];
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TripSummary extends Trip {
+  stopCount: number;
+  missingCount: number;
+  stopNames: string[];
+}
+
+export interface TripStop {
+  id: string;
+  name: string;
+  nights: number;
+  position: number;
+  note: string;
+  lat: number | null;
+  lon: number | null;
+  arriveDate: string;
+  leaveDate: string;
+}
+
+export interface TripLeg {
+  key: string;
+  /** "" is home. */
+  fromStopId: string;
+  toStopId: string;
+  fromName: string;
+  toName: string;
+  date: string;
+  selectedOptionId: string | null;
+  optionCount: number;
+}
+
+export const transportModes = ['plane', 'train', 'bus', 'car', 'boat', 'other'] as const;
+export type TransportMode = (typeof transportModes)[number];
+export type OptionKind = 'stay' | 'transport';
+export type OptionStatus = 'option' | 'chosen' | 'booked';
+
+export interface TripOption {
+  id: string;
+  kind: OptionKind;
+  stopId: string;
+  fromStopId: string;
+  toStopId: string;
+  name: string;
+  mode: TransportMode | '';
+  status: OptionStatus;
+  priceCents: number | null;
+  durationMinutes: number | null;
+  departTime: string;
+  arriveTime: string;
+  area: string;
+  breakfast: string;
+  address: string;
+  phone: string;
+  url: string;
+  imageUrl: string;
+  note: string;
+  cancelBy: string;
+  reference: string;
+  lat: number | null;
+  lon: number | null;
+  interestedUserIds: string[];
+  createdBy: string;
+}
+
+export const sightCategories = ['sight', 'museum', 'nature', 'food', 'activity', 'shop', 'other'] as const;
+export type SightCategory = (typeof sightCategories)[number];
+
+export interface TripSight {
+  id: string;
+  /** "" when it is not tied to a stop. */
+  stopId: string;
+  name: string;
+  category: SightCategory;
+  durationMinutes: number | null;
+  priceCents: number | null;
+  url: string;
+  imageUrl: string;
+  address: string;
+  note: string;
+  needsBooking: boolean;
+  booked: boolean;
+  reference: string;
+  lat: number | null;
+  lon: number | null;
+  /** "" while it is "to place". */
+  date: string;
+  time: string;
+  done: boolean;
+  interestedUserIds: string[];
+  createdBy: string;
+}
+
+export const taskSections = ['papers', 'home', 'luggage'] as const;
+export type TaskSection = (typeof taskSections)[number];
+
+export interface TripTask {
+  id: string;
+  section: TaskSection;
+  text: string;
+  assigneeId: string;
+  checked: boolean;
+  position: number;
+}
+
+export const expenseCategories = ['stay', 'transport', 'food', 'activity', 'shopping', 'other'] as const;
+export type ExpenseCategory = (typeof expenseCategories)[number];
+
+export interface TripExpense {
+  id: string;
+  label: string;
+  category: ExpenseCategory;
+  amountCents: number;
+  currency: string;
+  rate: number;
+  amountEurCents: number;
+  date: string;
+  paidBy: string;
+  createdBy: string;
+}
+
+export interface TripMissing {
+  kind: 'stay' | 'transport' | 'booking' | 'sightDate';
+  stopId: string;
+  legKey: string;
+  sightId: string;
+  name: string;
+  optionCount: number;
+}
+
+export type BudgetState = 'booked' | 'chosen' | 'estimated';
+
+export interface TripBudgetLine {
+  kind: 'transport' | 'stay' | 'sights' | 'meals';
+  refId: string;
+  name: string;
+  state: BudgetState;
+  amountCents: number;
+}
+
+export interface TripBudget {
+  lines: TripBudgetLine[];
+  bookedCents: number;
+  chosenCents: number;
+  estimatedCents: number;
+  totalCents: number;
+  limitCents: number | null;
+  spentCents: number;
+  spentByUser: { userId: string; cents: number }[];
+  settlement: { fromUserId: string; toUserId: string; cents: number }[];
+}
+
+export interface TripDetail {
+  trip: Trip;
+  stops: TripStop[];
+  legs: TripLeg[];
+  options: TripOption[];
+  sights: TripSight[];
+  tasks: TripTask[];
+  expenses: TripExpense[];
+  missing: TripMissing[];
+  budget: TripBudget;
+}
+
+/** A read-only entry of the Events page. */
+export interface TripCalendarEntry {
+  tripId: string;
+  kind: 'trip' | 'cancelBy';
+  title: string;
+  startDate: string;
+  endDate: string;
+}
+
+export interface LinkPreview {
+  url: string;
+  title: string;
+  siteName: string;
+  description: string;
+  imageUrl: string;
+  priceCents: number | null;
+  currency: string;
+}
+
+export interface GeocodeResult {
+  name: string;
+  label: string;
+  lat: number;
+  lon: number;
+}

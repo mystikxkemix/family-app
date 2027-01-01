@@ -122,3 +122,22 @@ hard way:
 Made with the Codex CLI: see `ios/Design/README.md`. Gotchas: run
 `codex exec ... < /dev/null` (it waits on stdin otherwise) and use
 `--image=FILE` with `=` (with a space it eats the prompt).
+
+## Trips screens
+
+- Days ("YYYY-MM-DD") and times ("HH:MM") stay strings (`TripDay`), never UTC.
+  Every mutation answers the whole `TripDetail`: set the state from it.
+- Offline: `TripsCache` (Application Support, cleared on login and logout)
+  serves the list and the details read only.
+- A `navigationDestination` closure can keep the `@State` values of the moment
+  it was built: `QuickAddSheet` passes its steps an `@Observable` draft.
+- A `Button` row in a `List` tints its whole text: use `.buttonStyle(.plain)`.
+- UI test `testTrips`: `ui-test.sh` stops and restarts the API when the test
+  drops `build/ui-test/api-stop` or `api-start` (offline check); the geocoder
+  is off, so the test sets coordinates through the API.
+- Run alone, a test that must change the admin password first can fail on
+  `password.new` (no keyboard focus): run it after `testScreensAfterLogin`.
+- Do not push a screen while a sheet is closing: the navigation bar can stay
+  without its title. Set the route in the sheet's `onDismiss` (`TripsView.openPending`).
+- A view that must keep its state across a tab switch (the trip chips) must not
+  hang on a `Group` around a `switch`: its modifiers apply to each case. Use a `ZStack`.

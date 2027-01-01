@@ -134,6 +134,241 @@ final class FamilyAppUITests: XCTestCase {
         snapshot("58-move-target-list")
     }
 
+    /// A trip from idea to plan: two stops, two hotels and the chosen one, a
+    /// sight placed on a day, then the same trip without the server (read-only
+    /// cache; ui-test.sh stops and restarts the API) and in French.
+    func testTrips() throws {
+        continueAfterFailure = false
+        settings = try UITestSettings.load()
+        app.launchArguments = ["-uiTesting", "-uiTestReset", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        loginAllowingChangedPassword()
+
+        openMore("more.trips")
+        XCTAssertTrue(app.staticTexts["No trips yet"].waitForExistence(timeout: 10))
+        snapshot("70-trips-empty")
+
+        // An idea, from the quick add.
+        app.buttons["toolbar.add"].tap()
+        type("Japan", into: element(identifier: "quickAdd.text"))
+        app.buttons["quickAdd.next"].tap()
+        XCTAssertTrue(app.buttons["quickAdd.form"].waitForExistence(timeout: 5))
+        snapshot("71-trips-quick-add")
+        app.buttons["quickAdd.form"].tap()
+        XCTAssertTrue(app.textFields["trip.duration"].waitForExistence(timeout: 5))
+        type("10 days", into: app.textFields["trip.duration"])
+        type("4000", into: app.textFields["trip.budget"])
+        snapshot("72-trips-new-idea")
+        app.buttons["editor.save"].tap()
+
+        // The trip opens: plan it.
+        XCTAssertTrue(app.buttons["trip.plan"].waitForExistence(timeout: 10), "the new idea did not open")
+        XCTAssertTrue(
+            app.navigationBars.matching(NSPredicate(format: "identifier CONTAINS %@", "Japan")).firstMatch.exists,
+            "no title on the new trip")
+        snapshot("73-trips-idea")
+        app.buttons["trip.plan"].tap()
+        type("Lyon", into: app.textFields["trip.homeCity"])
+        snapshot("74-trips-plan-sheet")
+        app.buttons["editor.save"].tap()
+
+        for name in ["Tokyo", "Kyoto"] {
+            let add = app.buttons["trip.addStop"]
+            reveal(add)
+            add.tap()
+            type(name, into: app.textFields["editor.name"])
+            app.buttons["editor.save"].tap()
+            XCTAssertTrue(app.textFields["editor.name"].waitForNonExistence(timeout: 10), "\(name) not saved")
+        }
+        scrollToTop()
+        snapshot("75-trips-steps")
+
+        // Two hotels in Tokyo, one chosen.
+        let stay = app.buttons["trip.stay.Tokyo"]
+        reveal(stay)
+        stay.tap()
+        for (name, price) in [("Sakura Hotel", "420"), ("Bamboo Inn", "510")] {
+            let add = app.buttons["options.add"]
+            XCTAssertTrue(add.waitForExistence(timeout: 5))
+            reveal(add)
+            add.tap()
+            type(name, into: app.textFields["editor.name"])
+            type(price, into: app.textFields["option.price"])
+            app.buttons["editor.save"].tap()
+            XCTAssertTrue(app.textFields["editor.name"].waitForNonExistence(timeout: 10), "\(name) not saved")
+        }
+        scrollToTop()
+        snapshot("76-trips-stays")
+        let choose = app.buttons["option.choose.Sakura Hotel"]
+        reveal(choose)
+        choose.tap()
+        XCTAssertTrue(app.buttons["option.undo.Sakura Hotel"].waitForExistence(timeout: 10), "hotel not chosen")
+        scrollToTop()
+        snapshot("77-trips-stay-chosen")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        // A thing to see, placed on a day.
+        let sights = app.buttons["trip.tab.sights"]
+        XCTAssertTrue(sights.waitForExistence(timeout: 5))
+        sights.tap()
+        app.buttons["trip.addSight"].tap()
+        type("Old temple", into: app.textFields["editor.name"])
+        app.buttons["editor.save"].tap()
+        let place = app.buttons["sight.place.Old temple"]
+        XCTAssertTrue(place.waitForExistence(timeout: 10), "sight not added")
+        place.tap()
+        let day = app.buttons.matching(NSPredicate(format: "label MATCHES %@", "(Mon|Tue|Wed|Thu|Fri|Sat|Sun), .*")).firstMatch
+        XCTAssertTrue(day.waitForExistence(timeout: 5), "no day in the menu")
+        day.tap()
+        wait(for: place, labelContaining: ",")
+        snapshot("78-trips-sights")
+
+        app.buttons["trip.tab.programme"].tap()
+        XCTAssertTrue(app.staticTexts["Old temple"].firstMatch.waitForExistence(timeout: 5), "sight not in the programme")
+        snapshot("79-trips-programme")
+        app.buttons["trip.tab.prepare"].tap()
+        snapshot("80-trips-prepare")
+        app.buttons["trip.tab.budget"].tap()
+        XCTAssertTrue(element(containing: "Sakura Hotel").waitForExistence(timeout: 5) || element(containing: "Stay").exists)
+        snapshot("81-trips-budget")
+        app.buttons["trip.tab.steps"].tap()
+        // The coordinates are off in the tests (GEOCODER_URL=off): no map.
+        snapshot("82-trips-steps-after")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.descendants(matching: .any)["trips.row.Japan"].firstMatch.waitForExistence(timeout: 10))
+        // Back on the list, the planned trip is fetched for offline reading.
+        Thread.sleep(forTimeInterval: 2)
+        snapshot("83-trips-list")
+
+        // The trip starts today, with places on the map and a way to travel
+        // (set through the API: the tests have no geocoder).
+        let token = try XCTUnwrap(
+            try apiCall("POST", "auth/login", ["username": settings.adminUsername, "password": "password-1"])["token"] as? String)
+        let trips = try XCTUnwrap(try apiJSON("GET", "trips", nil, token: token) as? [[String: Any]])
+        let id = try XCTUnwrap(trips.first { $0["name"] as? String == "Japan" }?["id"] as? String)
+        let format = DateFormatter()
+        format.dateFormat = "yyyy-MM-dd"
+        let detail = try apiCall("PATCH", "trips/\(id)", ["startDate": format.string(from: Date())], token: token)
+        let stops = try XCTUnwrap(detail["stops"] as? [[String: Any]])
+        var ids: [String] = []
+        for (stop, place) in zip(stops, [(35.68, 139.69), (35.01, 135.77)]) {
+            let stopID = try XCTUnwrap(stop["id"] as? String)
+            ids.append(stopID)
+            _ = try apiCall("PATCH", "trips/\(id)/stops/\(stopID)", ["lat": place.0, "lon": place.1], token: token)
+        }
+        for (name, mode, price) in [("Bullet train", "train", 18000), ("Night bus", "bus", 7000)] {
+            _ = try apiCall(
+                "POST", "trips/\(id)/options",
+                ["kind": "transport", "fromStopId": ids[0], "toStopId": ids[1], "name": name, "mode": mode,
+                 "priceCents": price, "durationMinutes": mode == "train" ? 135 : 480, "departTime": "09:30"],
+                token: token)
+        }
+
+        // Leave More on its list, for openMore below.
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        tab("Events").tap()
+        XCTAssertTrue(element(identifier: "events.trip.Japan").waitForExistence(timeout: 10)
+            || app.staticTexts["Japan"].firstMatch.exists, "the trip is not in the calendar")
+        snapshot("89-trips-events")
+
+        openMore("more.trips")
+        let japan = element(identifier: "trips.row.Japan")
+        XCTAssertTrue(japan.waitForExistence(timeout: 10))
+        japan.tap()
+        XCTAssertTrue(app.buttons["trip.tab.today"].waitForExistence(timeout: 10), "no Today tab during the trip")
+        snapshot("90-trips-today")
+        app.buttons["trip.tab.steps"].tap()
+        let map = element(identifier: "trip.map")
+        XCTAssertTrue(map.waitForExistence(timeout: 10), "no map")
+        Thread.sleep(forTimeInterval: 3)
+        snapshot("91-trips-steps-map")
+        map.tap()
+        Thread.sleep(forTimeInterval: 3)
+        snapshot("92-trips-map")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        let leg = app.buttons["trip.leg.Tokyo → Kyoto"]
+        reveal(leg)
+        leg.tap()
+        XCTAssertTrue(app.staticTexts["Bullet train"].waitForExistence(timeout: 10))
+        snapshot("93-trips-transports")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        // Without the server: the cached trip, read only.
+        try server("stop")
+        relaunchKeepingSession()
+        dismissErrorAlert()
+        openMore("more.trips")
+        dismissErrorAlert()
+        let row = app.descendants(matching: .any)["trips.row.Japan"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 20), "no cached trip list")
+        XCTAssertTrue(element(identifier: "trips.offline").waitForExistence(timeout: 5), "no offline line on the list")
+        XCTAssertFalse(app.buttons["toolbar.add"].exists, "adding offered offline")
+        snapshot("84-trips-offline-list")
+        row.tap()
+        // The trip runs: it opens on "Today".
+        XCTAssertTrue(app.buttons["trip.tab.steps"].waitForExistence(timeout: 20), "no cached trip detail")
+        app.buttons["trip.tab.steps"].tap()
+        XCTAssertTrue(element(identifier: "trip.map").waitForExistence(timeout: 10), "no cached stops")
+        XCTAssertTrue(element(identifier: "trips.offline").exists, "no offline line on the trip")
+        XCTAssertFalse(app.buttons["trip.addStop"].exists, "editing offered offline")
+        snapshot("85-trips-offline-trip")
+        try server("start")
+
+        // French: the chips must fit.
+        app.terminate()
+        app.launchArguments = ["-uiTesting", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
+        app.launch()
+        XCTAssertTrue(tab("Plus").waitForExistence(timeout: 15), "session lost after relaunch")
+        tab("Plus").tap()
+        element(identifier: "more.trips").tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 15))
+        snapshot("86-trips-fr-list")
+        row.tap()
+        XCTAssertTrue(app.buttons["trip.tab.budget"].waitForExistence(timeout: 10))
+        snapshot("87-trips-fr-trip")
+        // The last chips are off screen: scroll the chips.
+        app.buttons["trip.tab.programme"].swipeLeft()
+        app.buttons["trip.tab.budget"].tap()
+        snapshot("88-trips-fr-budget")
+    }
+
+    /// Asks ui-test.sh to stop or start the test API, and waits until done.
+    private func server(_ action: String) throws {
+        let work = URL(fileURLWithPath: settings.screenshotsDir).deletingLastPathComponent().deletingLastPathComponent()
+        let done = work.appending(path: "api-\(action)-done")
+        try? FileManager.default.removeItem(at: done)
+        try Data().write(to: work.appending(path: "api-\(action)"))
+        let deadline = Date().addingTimeInterval(60)
+        while !FileManager.default.fileExists(atPath: done.path) {
+            XCTAssertLessThan(Date(), deadline, "ui-test.sh did not \(action) the API")
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+    }
+
+    private func dismissErrorAlert() {
+        let ok = app.alerts.buttons["OK"]
+        if ok.waitForExistence(timeout: 5) { ok.tap() }
+    }
+
+    private func element(identifier: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+    }
+
+    /// Scrolls up until the element can be tapped.
+    private func reveal(_ element: XCUIElement) {
+        _ = element.waitForExistence(timeout: 5)
+        for _ in 1...6 where !(element.exists && element.isHittable) {
+            app.swipeUp()
+        }
+    }
+
+    private func scrollToTop() {
+        app.swipeDown()
+        app.swipeDown()
+        Thread.sleep(forTimeInterval: 0.5)
+    }
+
     /// The Edit button of one screen: an iPad shows the lists and the open list
     /// side by side, each with its own.
     private func editButton(inBar title: String) -> XCUIElement {
@@ -976,6 +1211,13 @@ final class FamilyAppUITests: XCTestCase {
     private func apiCall(
         _ method: String, _ path: String, _ body: [String: Any]?, token: String? = nil, allowConflict: Bool = false
     ) throws -> [String: Any] {
+        try apiJSON(method, path, body, token: token, allowConflict: allowConflict) as? [String: Any] ?? [:]
+    }
+
+    /// Like apiCall, for the routes that answer a list.
+    private func apiJSON(
+        _ method: String, _ path: String, _ body: [String: Any]?, token: String? = nil, allowConflict: Bool = false
+    ) throws -> Any {
         let url = try XCTUnwrap(URL(string: "\(settings.serverURL)/api/v1/\(path)"))
         var request = URLRequest(url: url)
         request.httpMethod = method
@@ -996,10 +1238,10 @@ final class FamilyAppUITests: XCTestCase {
         done.wait()
         let text = String(data: answer.data ?? Data(), encoding: .utf8) ?? ""
         if allowConflict && answer.status == 409 {
-            return [:]
+            return [String: Any]()
         }
         XCTAssertTrue((200..<300).contains(answer.status), "\(method) \(path): \(answer.status) \(text)")
-        return (try? JSONSerialization.jsonObject(with: answer.data ?? Data())) as? [String: Any] ?? [:]
+        return (try? JSONSerialization.jsonObject(with: answer.data ?? Data())) ?? [String: Any]()
     }
 
     /// Keeps a screenshot in the test report and in build/ui-test/screenshots.

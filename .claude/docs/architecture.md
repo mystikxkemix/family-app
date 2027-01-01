@@ -25,7 +25,8 @@ Everything shared belongs to a **household** and every query filters on
 `sessions`, `invites`, `devices`, `lists`, `list_items`, `media`, `places`,
 `events`, `login_failures`, `budget_months`, `budget_expenses`, `gifts`, `recipes`,
 `meals`, `chores`, `projects`, `tasks`, `viewings`, `library`, `dismissed_suggestions`,
-`downloads`, `download_syncs`. IDs are Mongo ObjectIDs (hex strings in JSON). Indexes are created at
+`downloads`, `download_syncs`, `trips`, `trip_stops`, `trip_options`,
+`trip_sights`, `trip_tasks`, `trip_expenses`. IDs are Mongo ObjectIDs (hex strings in JSON). Indexes are created at
 start in `store.ensureIndexes`; TTL indexes expire sessions and invites.
 
 User flags: `mustChangePassword` (blocks everything except profile, password,
@@ -437,6 +438,27 @@ rotation is empty), `dueDate` (`YYYY-MM-DD`), `lastDoneAt/By`, `version`.
 - `DeleteUser` removes the member from the rotations (`Chore.SetRotation`
   keeps a valid turn).
 - No push, no reminder, no statistics (decided for v1).
+
+## Trips (internal/api/trip*.go, internal/store/trips.go)
+
+- Every change below a trip goes through `changeTrip` and answers the whole
+  `TripDetail`. `tripsMu` serializes all changes: one selected option per slot,
+  the limits and the order rely on it.
+- End date, nights, stop dates, legs, `missing` and budget are computed on read
+  (`trip_plan.go`), never stored. Days are `YYYY-MM-DD` strings, not instants.
+- `stopId`, `fromStopId`, `toStopId` and `assigneeId` are strings; `""` means
+  home (legs) or none.
+- The five part collections share `store.TripParts`. A new one must also be in
+  the `DeleteTrip` cascade. `DeleteUser` removes the member from hearts and
+  task assignees; expenses keep `paidBy`.
+- Only a change from a start date to another shifts the sight dates. Transport
+  options whose leg no longer exists are kept.
+- Link preview fetches a URL typed by a user: the SSRF guard checks the dialled
+  IP and port in `net.Dialer.Control`, so redirects and DNS are covered. Tests
+  replace `Server.previewDialCheck` to reach `httptest`.
+- Geocoder: Nominatim allows 1 request per second (global queue + cache).
+  `GEOCODER_URL=off` disables it. With an empty `Options.GeocoderURL` it is off,
+  so tests never reach the real service.
 
 ## iPhone app (ios/)
 

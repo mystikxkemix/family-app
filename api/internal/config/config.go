@@ -23,6 +23,9 @@ import (
 // DefaultSettingsFile is where the Docker image looks for the settings file.
 const DefaultSettingsFile = "/data/settings.json"
 
+// DefaultGeocoderURL is the public OpenStreetMap search server.
+const DefaultGeocoderURL = "https://nominatim.openstreetmap.org"
+
 // Config holds the plain runtime settings of the API.
 type Config struct {
 	// Port is the TCP port the HTTP server listens on.
@@ -48,6 +51,9 @@ type Config struct {
 	// TMDBBaseURL replaces the TMDB API address. Development only (a local
 	// fake TMDB); leave it empty in production.
 	TMDBBaseURL string
+	// GeocoderURL is the Nominatim server that finds the place of a trip stop;
+	// "off" turns the search off.
+	GeocoderURL string
 }
 
 // FromEnv builds the config from the environment, with defaults for local use.
@@ -69,6 +75,7 @@ func FromEnv() (Config, error) {
 		AdminUsername:  stringEnv("ADMIN_USERNAME", "admin"),
 		AdminPassword:  os.Getenv("ADMIN_PASSWORD"),
 		TMDBBaseURL:    os.Getenv("TMDB_BASE_URL"),
+		GeocoderURL:    stringEnv("GEOCODER_URL", DefaultGeocoderURL),
 	}, nil
 }
 
