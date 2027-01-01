@@ -72,6 +72,15 @@ struct TripDayEntryRow: View {
         }
     }
 
+    private var files: [TripFile] {
+        guard let detail = model.detail else { return [] }
+        switch entry.source {
+        case .journey(let option, _): return option.map { detail.files(optionId: $0.id) } ?? []
+        case .arrival(let stay, _): return stay.map { detail.files(optionId: $0.id) } ?? []
+        case .sight(let sight): return detail.files(sightId: sight.id)
+        }
+    }
+
     private var isDone: Bool {
         if case .sight(let sight) = entry.source { return sight.done }
         return false
@@ -92,6 +101,7 @@ struct TripDayEntryRow: View {
                 .strikethrough(isDone)
                 .foregroundStyle(isDone ? .secondary : .primary)
             Spacer(minLength: 0)
+            TripTicketButton(model: model, files: files, identifier: title)
             if checkable, case .sight(let sight) = entry.source {
                 Button {
                     Task { await model.send("PATCH", "sights/\(sight.id)", ["done": JSONValue.bool(!sight.done)]) }

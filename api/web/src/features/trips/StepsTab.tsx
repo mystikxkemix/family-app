@@ -28,7 +28,7 @@ export function StepsTab({ detail, send }: { detail: TripDetail; send: TripSend 
   const place = async (stopId: string, stopName: string, moved: boolean) => {
     const found = await locate(stopName, lang);
     if (found) await send('PATCH', `stops/${stopId}`, found);
-    else if (moved) await send('PATCH', `stops/${stopId}`, { clear: ['lat', 'lon'] });
+    else if (moved) await send('PATCH', `stops/${stopId}`, { clear: ['lat', 'lon'], countryCode: '' });
   };
 
   const add = async (event: FormEvent) => {

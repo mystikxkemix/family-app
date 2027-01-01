@@ -30,6 +30,11 @@ struct TripTodayTab: View {
                         .foregroundStyle(.secondary)
                     Text(verbatim: [TripDay.short(today), stop?.name ?? ""].filter { !$0.isEmpty }.joined(separator: ", "))
                         .font(.title2.bold())
+                    if let weather = model.weather.day(today, stopId: stop?.id) {
+                        TripDayWeatherLabel(day: weather, showsText: true)
+                            .padding(.top, 4)
+                        TripWeatherCredit()
+                    }
                 }
             }
             if let next {
@@ -55,6 +60,7 @@ struct TripTodayTab: View {
                             Text("Reference: \(stay.reference)").font(.subheadline).textSelection(.enabled)
                         }
                     }
+                    TripTicketButton(model: model, files: detail.files(optionId: stay.id), identifier: "tonight")
                     if let url = TripLinks.phone(stay.phone) {
                         Link(destination: url) { Label("Call", systemImage: "phone") }
                     }

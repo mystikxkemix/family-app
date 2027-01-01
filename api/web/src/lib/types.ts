@@ -1005,6 +1005,8 @@ export interface Trip {
   id: string;
   name: string;
   emoji: string;
+  /** ISO 3166-1 alpha-2, "" when not set. */
+  countryCode: string;
   status: TripStatus;
   duration: string;
   budgetCents: number | null;
@@ -1035,6 +1037,8 @@ export interface TripSummary extends Trip {
 export interface TripStop {
   id: string;
   name: string;
+  /** ISO 3166-1 alpha-2, "" when not set. */
+  countryCode: string;
   nights: number;
   position: number;
   note: string;
@@ -1186,6 +1190,50 @@ export interface TripDetail {
   expenses: TripExpense[];
   missing: TripMissing[];
   budget: TripBudget;
+  /** PDF tickets and documents, oldest first. */
+  files: TripFile[];
+}
+
+/** At most one of optionId and sightId is set; none: the whole trip. */
+export interface TripFile {
+  id: string;
+  name: string;
+  size: number;
+  optionId: string;
+  sightId: string;
+  createdBy: string;
+  createdAt: string;
+}
+
+export interface WeatherDay {
+  date: string;
+  /** "usual" is the average of past years, for days with no forecast yet. */
+  kind: 'forecast' | 'usual';
+  /** WMO weather code, null for "usual". */
+  code: number | null;
+  minC: number | null;
+  maxC: number | null;
+  rainPercent: number | null;
+}
+
+export interface TripWeather {
+  stops: { stopId: string; days: WeatherDay[] }[];
+}
+
+export type CountryStatus = 'visited' | 'planned' | 'dream';
+
+export interface WorldCountry {
+  code: string;
+  status: CountryStatus;
+  /** Ticked "already visited" by hand. */
+  manual: boolean;
+  tripIds: string[];
+}
+
+export interface TripWorld {
+  countries: WorldCountry[];
+  places: { tripId: string; stopId: string; name: string; lat: number; lon: number; countryCode: string; status: CountryStatus }[];
+  withoutCountry: string[];
 }
 
 /** A read-only entry of the Events page. */
@@ -1208,6 +1256,8 @@ export interface LinkPreview {
 }
 
 export interface GeocodeResult {
+  /** "" when unknown. */
+  countryCode: string;
   name: string;
   label: string;
   lat: number;

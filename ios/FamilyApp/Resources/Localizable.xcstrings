@@ -827,6 +827,16 @@
         }
       }
     },
+    "Actions": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actions"
+          }
+        }
+      }
+    },
     "Activity": {
       "localizations": {
         "fr": {
@@ -887,6 +897,16 @@
         }
       }
     },
+    "Add a country": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter un pays"
+          }
+        }
+      }
+    },
     "Add a date": {
       "localizations": {
         "fr": {
@@ -903,6 +923,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ajouter un lien"
+          }
+        }
+      }
+    },
+    "Add a PDF": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter un PDF"
           }
         }
       }
@@ -1117,6 +1147,16 @@
         }
       }
     },
+    "Added by hand": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouté à la main"
+          }
+        }
+      }
+    },
     "Added from %@": {
       "localizations": {
         "fr": {
@@ -1233,6 +1273,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Déjà dans la liste"
+          }
+        }
+      }
+    },
+    "Already visited": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déjà visité"
           }
         }
       }
@@ -1587,6 +1637,16 @@
         }
       }
     },
+    "Cannot open this file": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible d’ouvrir ce fichier"
+          }
+        }
+      }
+    },
     "Cannot reach the server: %@": {
       "localizations": {
         "fr": {
@@ -1777,6 +1837,16 @@
         }
       }
     },
+    "Cloudy": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nuageux"
+          }
+        }
+      }
+    },
     "Confirm new password": {
       "localizations": {
         "fr": {
@@ -1823,6 +1893,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Copier la référence %@"
+          }
+        }
+      }
+    },
+    "Country": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pays"
           }
         }
       }
@@ -1983,6 +2063,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Supprimer le projet et ses tâches"
+          }
+        }
+      }
+    },
+    "Delete this file?": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer ce fichier ?"
           }
         }
       }
@@ -2253,6 +2343,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Téléchargements"
+          }
+        }
+      }
+    },
+    "Dreamed of": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rêvés"
+          }
+        }
+      }
+    },
+    "dreamed of": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "rêvés"
           }
         }
       }
@@ -2617,6 +2727,16 @@
         }
       }
     },
+    "Fog": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brouillard"
+          }
+        }
+      }
+    },
     "Food": {
       "localizations": {
         "fr": {
@@ -2663,6 +2783,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pour vous"
+          }
+        }
+      }
+    },
+    "Forecast": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prévisions"
           }
         }
       }
@@ -2793,6 +2923,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Courses"
+          }
+        }
+      }
+    },
+    "high %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "maximum %@"
           }
         }
       }
@@ -3227,6 +3367,16 @@
         }
       }
     },
+    "Journeys": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trajets"
+          }
+        }
+      }
+    },
     "Keep the museums, walks and restaurants you want to try there.": {
       "localizations": {
         "fr": {
@@ -3423,6 +3573,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Se déconnecter ?"
+          }
+        }
+      }
+    },
+    "low %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "minimum %@"
           }
         }
       }
@@ -3887,6 +4047,16 @@
         }
       }
     },
+    "No country yet": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun pays pour le moment"
+          }
+        }
+      }
+    },
     "No dates yet": {
       "localizations": {
         "fr": {
@@ -3913,6 +4083,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aucun téléchargement"
+          }
+        }
+      }
+    },
+    "No file yet": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun fichier pour le moment"
           }
         }
       }
@@ -4037,6 +4217,16 @@
         }
       }
     },
+    "No room left for files. Delete old ones first.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus de place pour les fichiers. Supprimez d’abord des anciens."
+          }
+        }
+      }
+    },
     "No spending yet this month.": {
       "localizations": {
         "fr": {
@@ -4123,6 +4313,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Personne pour l’instant"
+          }
+        }
+      }
+    },
+    "None": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun"
           }
         }
       }
@@ -4423,6 +4623,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Un ingrédient par ligne"
+          }
+        }
+      }
+    },
+    "Open": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir"
           }
         }
       }
@@ -4787,6 +4997,16 @@
         }
       }
     },
+    "Planned countries": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prévus"
+          }
+        }
+      }
+    },
     "planned, on a ceiling of %@ · %@ left": {
       "localizations": {
         "fr": {
@@ -4883,6 +5103,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Radarr"
+          }
+        }
+      }
+    },
+    "Rain": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pluie"
+          }
+        }
+      }
+    },
+    "rain %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pluie %@"
           }
         }
       }
@@ -4993,6 +5233,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Renommer"
+          }
+        }
+      }
+    },
+    "Rename or move": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renommer ou déplacer"
           }
         }
       }
@@ -5277,6 +5527,16 @@
         }
       }
     },
+    "Set the country": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir le pays"
+          }
+        }
+      }
+    },
     "Settings": {
       "localizations": {
         "fr": {
@@ -5363,6 +5623,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Visite"
+          }
+        }
+      }
+    },
+    "Snow": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neige"
           }
         }
       }
@@ -5527,6 +5797,16 @@
         }
       }
     },
+    "Stays": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hébergements"
+          }
+        }
+      }
+    },
     "Stays in %@": {
       "localizations": {
         "fr": {
@@ -5557,12 +5837,32 @@
         }
       }
     },
+    "Storm": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orage"
+          }
+        }
+      }
+    },
     "Summary": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Résumé"
+          }
+        }
+      }
+    },
+    "Sunny": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ensoleillé"
           }
         }
       }
@@ -5607,6 +5907,16 @@
         }
       }
     },
+    "The tickets of your next trips also open without network.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les billets de vos prochains voyages s’ouvrent aussi sans réseau."
+          }
+        }
+      }
+    },
     "The torrents you send will show up here.": {
       "localizations": {
         "fr": {
@@ -5637,12 +5947,82 @@
         }
       }
     },
+    "Things to see": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À voir"
+          }
+        }
+      }
+    },
     "This day is not part of the trip.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Ce jour ne fait pas partie du voyage."
+          }
+        }
+      }
+    },
+    "This file is not a PDF.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce fichier n’est pas un PDF."
+          }
+        }
+      }
+    },
+    "This file is not saved on this iPhone. Open it once with network.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce fichier n’est pas enregistré sur cet iPhone. Ouvrez-le une fois avec du réseau."
+          }
+        }
+      }
+    },
+    "This file is too large (10 MB at most).": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce fichier est trop lourd (10 Mo au maximum)."
+          }
+        }
+      }
+    },
+    "This trip already has the maximum number of files.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce voyage a déjà le nombre maximum de fichiers."
+          }
+        }
+      }
+    },
+    "Ticket": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Billet"
+          }
+        }
+      }
+    },
+    "Tickets and documents": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Billets et documents"
           }
         }
       }
@@ -5727,6 +6107,16 @@
         }
       }
     },
+    "Too early for a forecast: average of the last 5 years.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trop tôt pour une prévision : moyenne des 5 dernières années."
+          }
+        }
+      }
+    },
     "Total price": {
       "localizations": {
         "fr": {
@@ -5783,6 +6173,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Voyages"
+          }
+        }
+      }
+    },
+    "Trips without a country": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voyages sans pays"
           }
         }
       }
@@ -6277,6 +6677,26 @@
         }
       }
     },
+    "usual": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "habituel"
+          }
+        }
+      }
+    },
+    "Usual weather": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temps habituel"
+          }
+        }
+      }
+    },
     "Valid until %@, for one person.": {
       "localizations": {
         "fr": {
@@ -6293,6 +6713,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Version"
+          }
+        }
+      }
+    },
+    "Visited": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visités"
+          }
+        }
+      }
+    },
+    "visited": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "visités"
+          }
+        }
+      }
+    },
+    "Visited during a trip.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visité pendant un voyage."
           }
         }
       }
@@ -6363,6 +6813,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "À regarder"
+          }
+        }
+      }
+    },
+    "Weather: Open-Meteo.com": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Météo : Open-Meteo.com"
           }
         }
       }
@@ -6477,12 +6937,32 @@
         }
       }
     },
+    "Whole trip": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tout le voyage"
+          }
+        }
+      }
+    },
     "Why is it blocked? Required.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Pourquoi est-elle bloquée ? Obligatoire."
+          }
+        }
+      }
+    },
+    "World map": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carte du monde"
           }
         }
       }

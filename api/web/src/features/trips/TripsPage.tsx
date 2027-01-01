@@ -61,7 +61,13 @@ export function TripsPage() {
 
   return (
     <section className="page trips-page">
-      <PageHeader title={t('trips.title')} actions={<IconButton icon="plus" label={t('trips.newIdea')} kind="primary" onClick={() => setAdding(true)} />} />
+      <PageHeader title={t('trips.title')} actions={
+          <>
+            <IconButton icon="map" label={t('trips.worldMap')} onClick={() => navigate('/trips/world')} />
+            <IconButton icon="plus" label={t('trips.newIdea')} kind="primary" onClick={() => setAdding(true)} />
+          </>
+        }
+      />
       {trips.loading && <Loading />}
       {trips.data && all.length === 0 && <EmptyState icon="trips" title={t('trips.emptyTitle')} body={t('trips.emptyBody')} />}
 

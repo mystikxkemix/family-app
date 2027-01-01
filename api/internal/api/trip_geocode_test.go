@@ -17,14 +17,14 @@ func TestGeocoder(t *testing.T) {
 		mu.Lock()
 		times = append(times, time.Now())
 		mu.Unlock()
-		if r.URL.Path != "/search" || r.Header.Get("User-Agent") != userAgent || r.URL.Query().Get("limit") != "5" {
+		if r.URL.Path != "/search" || r.Header.Get("User-Agent") != userAgent || r.URL.Query().Get("limit") != "5" || r.URL.Query().Get("addressdetails") != "1" {
 			t.Errorf("request: %s %v", r.URL, r.Header)
 		}
 		if r.URL.Query().Get("q") == "broken" {
 			w.WriteHeader(http.StatusInternalServerError)
 			return
 		}
-		fmt.Fprintf(w, `[{"name":"","display_name":"Porto, Portugal %s","lat":"41.15","lon":"-8.61"},{"lat":"x","lon":"1"}]`,
+		fmt.Fprintf(w, `[{"name":"","display_name":"Porto, Portugal %s","lat":"41.15","lon":"-8.61","address":{"country_code":"pt"}},{"lat":"x","lon":"1"}]`,
 			r.Header.Get("Accept-Language"))
 	}))
 	defer fake.Close()
@@ -32,7 +32,7 @@ func TestGeocoder(t *testing.T) {
 	server := newGeocoder(fake.URL + "/")
 	server.interval = 50 * time.Millisecond
 	results, err := server.search(t.Context(), "Porto", "fr-FR")
-	if err != nil || len(results) != 1 || results[0].Name != "Porto" || results[0].Lat != 41.15 || results[0].Label != "Porto, Portugal fr-FR" {
+	if err != nil || len(results) != 1 || results[0].Name != "Porto" || results[0].Lat != 41.15 || results[0].Label != "Porto, Portugal fr-FR" || results[0].CountryCode != "PT" {
 		t.Fatalf("%v %+v", err, results)
 	}
 	// Cached, whatever the case; another language asks again.

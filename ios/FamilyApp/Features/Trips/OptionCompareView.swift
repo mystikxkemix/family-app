@@ -193,6 +193,12 @@ private struct OptionListView<Header: View>: View {
             ) { interested in
                 patch(option, ["interested": .bool(interested)])
             }
+            TripTicketButton(model: model, files: model.detail?.files(optionId: option.id) ?? [], identifier: option.name)
+            if model.canEdit && option.status == .booked && model.detail?.supportsFiles == true {
+                TripAddPDFButton(model: model, target: .option(option.id), identifier: "option.addPDF.\(option.name)")
+                    .buttonStyle(.borderless)
+                    .font(.subheadline)
+            }
             if model.canEdit { actions(option) }
         }
         .padding(.vertical, 4)

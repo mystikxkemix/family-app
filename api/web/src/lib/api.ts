@@ -3,7 +3,7 @@
 // X-Requested-With header, which the API requires for cookie-authenticated
 // calls (a cross-site form cannot set it, so this blocks CSRF).
 
-import type { BulkItemsResult, HistoryEntry, JellyfinMember, ListItem, Meal, MealSlot, MediaKind, Recipe, SharedList, Suggestion, Chore, ChoreEvery, ShowEpisodes, Tonight, ChoresResponse, MediaDownload, MediaRelease, TitleDownloads, TitleLink, ExternalIds, RemovalPreview, RemovalResult, GeocodeResult, LinkPreview, TripCalendarEntry, TripDetail, TripSummary } from './types';
+import type { BulkItemsResult, HistoryEntry, JellyfinMember, ListItem, Meal, MealSlot, MediaKind, Recipe, SharedList, Suggestion, Chore, ChoreEvery, ShowEpisodes, Tonight, ChoresResponse, MediaDownload, MediaRelease, TitleDownloads, TitleLink, ExternalIds, RemovalPreview, RemovalResult, GeocodeResult, LinkPreview, TripCalendarEntry, TripDetail, TripSummary, TripWeather, TripWorld } from './types';
 
 /** An error answered by the API, with its stable code (see err.* texts). */
 export class ApiError extends Error {
@@ -42,23 +42,24 @@ export async function request<T>(method: string, path: string, body?: unknown, q
   const headers: Record<string, string> = { Accept: 'application/json', 'X-Requested-With': 'family-web' };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
 
-  let response: Response;
-  try {
-    response = await fetch(url, {
-      method,
-      headers,
-      credentials: 'same-origin',
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-  } catch {
-    throw new ApiError(0, 'network', 'network error');
-  }
-
+  const response = await send(url, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
   if (response.ok) {
     if (response.status === 204) return undefined as T;
     return (await response.json()) as T;
   }
+  throw await failureOf(response, path);
+}
 
+async function send(url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, { ...init, credentials: 'same-origin' });
+  } catch {
+    throw new ApiError(0, 'network', 'network error');
+  }
+}
+
+/** The error of a failed answer, after telling the session when it concerns it. */
+async function failureOf(response: Response, path: string): Promise<ApiError> {
   let code = `http_${response.status}`;
   let message = response.statusText;
   let retryAfter: number | undefined;
@@ -69,6 +70,8 @@ export async function request<T>(method: string, path: string, body?: unknown, q
     if (typeof failure.retryAfter === 'number') retryAfter = failure.retryAfter;
   } catch {
     // Not JSON (proxy error page...): keep the HTTP status.
+    // A proxy in front of the server can refuse a large upload by itself.
+    if (response.status === 413) code = 'file_too_large';
   }
   // Login answers 401 for a wrong password: that is not "session expired".
   if (response.status === 401 && path !== 'auth/login') {
@@ -77,7 +80,15 @@ export async function request<T>(method: string, path: string, body?: unknown, q
   if (response.status === 403 && code === 'password_change_required') {
     window.dispatchEvent(new Event(sessionEvents.passwordChangeRequired));
   }
-  throw new ApiError(response.status, code, message, retryAfter);
+  return new ApiError(response.status, code, message, retryAfter);
+}
+
+/** The body is the raw PDF, not JSON. */
+export async function uploadPdf<T>(path: string, file: Blob): Promise<T> {
+  const headers = { Accept: 'application/json', 'X-Requested-With': 'family-web', 'Content-Type': 'application/pdf' };
+  const response = await send(`/api/v1/${path}`, { method: 'POST', headers, body: file });
+  if (response.ok) return (await response.json()) as T;
+  throw await failureOf(response, path);
 }
 
 export const api = {
@@ -288,8 +299,17 @@ export const tripsApi = {
   create: (body: unknown) => api.post<TripDetail>('trips', body),
   remove: (tripId: string) => api.delete(`trips/${tripId}`),
   /** `path` is below the trip: "" (the trip itself), "stops", "options/<id>"... */
-  send: (method: 'POST' | 'PATCH' | 'PUT' | 'DELETE', tripId: string, path: string, body?: unknown) =>
-    request<TripDetail>(method, path ? `trips/${tripId}/${path}` : `trips/${tripId}`, body),
+  send: (method: 'POST' | 'PATCH' | 'PUT' | 'DELETE', tripId: string, path: string, body?: unknown) => {
+    const full = path ? `trips/${tripId}/${path}` : `trips/${tripId}`;
+    // A Blob is a file upload: POST files?name=...
+    return body instanceof Blob ? uploadPdf<TripDetail>(full, body) : request<TripDetail>(method, full, body);
+  },
+  /** The address of a stored PDF, opened by the browser itself (cookie auth). */
+  fileUrl: (tripId: string, fileId: string) => `/api/v1/trips/${tripId}/files/${fileId}`,
+  weather: (tripId: string) => api.get<TripWeather>(`trips/${tripId}/weather`),
+  world: () => api.get<TripWorld>('trips/world'),
+  /** Ticks or unticks "already visited" by hand. */
+  setVisited: (code: string, visited: boolean) => request<TripWorld>(visited ? 'PUT' : 'DELETE', `trips/world/${code}`),
   /** Empty on a server without trips, so the Events page stays as before. */
   calendar: () => api.get<TripCalendarEntry[]>('trips/calendar').catch(() => [] as TripCalendarEntry[]),
   linkPreview: (url: string) => api.post<LinkPreview>('trips/link-preview', { url }),

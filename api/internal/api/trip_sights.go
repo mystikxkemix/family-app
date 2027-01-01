@@ -145,6 +145,9 @@ func (s *Server) deleteTripSight(w http.ResponseWriter, r *http.Request, caller 
 		if err != nil {
 			return err
 		}
+		if err := s.detachFiles(r.Context(), trip, "sightId", id.Hex()); err != nil {
+			return err
+		}
 		return s.store.TripSights().Delete(r.Context(), caller.HouseholdID, trip.ID, id)
 	})
 }

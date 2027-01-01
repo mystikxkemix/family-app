@@ -333,6 +333,264 @@ final class FamilyAppUITests: XCTestCase {
         snapshot("88-trips-fr-budget")
     }
 
+    /// Weather, PDF tickets and the world map of the trips. Runs after
+    /// testTrips (alphabetical order), which needs an app without any trip.
+    func testTripsExtras() throws {
+        continueAfterFailure = false
+        settings = try UITestSettings.load()
+        app.launchArguments = ["-uiTesting", "-uiTestReset", "-AppleLanguages", "(en)", "-AppleLocale", "en_GB"]
+        app.launch()
+        loginAllowingChangedPassword()
+
+        // An idea named after a country gets it by itself.
+        openMore("more.trips")
+        app.buttons["toolbar.add"].tap()
+        type("Iceland", into: element(identifier: "quickAdd.text"))
+        app.buttons["quickAdd.next"].tap()
+        XCTAssertTrue(app.buttons["quickAdd.form"].waitForExistence(timeout: 5))
+        app.buttons["quickAdd.form"].tap()
+        let country = element(identifier: "trip.country")
+        XCTAssertTrue(country.waitForExistence(timeout: 5), "no country row")
+        wait(for: country, labelContaining: "Iceland")
+        snapshot("100-extras-country")
+        app.buttons["editor.save"].tap()
+        XCTAssertTrue(app.buttons["trip.plan"].waitForExistence(timeout: 10), "the idea was not created")
+
+        // A trip running now, with places and tickets, through the API: the
+        // tests have no geocoder, and the system file picker is hard to drive.
+        let token = try XCTUnwrap(
+            try apiCall("POST", "auth/login", ["username": settings.adminUsername, "password": "password-1"])["token"] as? String)
+        let format = DateFormatter()
+        format.locale = Locale(identifier: "en_US_POSIX")
+        format.dateFormat = "yyyy-MM-dd"
+        let created = try apiCall("POST", "trips", ["name": "Norway", "emoji": "🏔", "countryCode": "NO"], token: token)
+        let id = try XCTUnwrap((created["trip"] as? [String: Any])?["id"] as? String)
+        _ = try apiCall(
+            "PATCH", "trips/\(id)", ["status": "planned", "startDate": format.string(from: Date()), "homeCity": "Lyon"],
+            token: token)
+        var stopIds: [String] = []
+        for (name, lat, lon) in [("Oslo", 59.9, 10.7), ("Bergen", 60.4, 5.3)] {
+            let detail = try apiCall(
+                "POST", "trips/\(id)/stops", ["name": name, "nights": 2, "lat": lat, "lon": lon, "countryCode": "NO"],
+                token: token)
+            stopIds.append(try XCTUnwrap((detail["stops"] as? [[String: Any]])?.last?["id"] as? String))
+        }
+        func option(_ body: [String: Any]) throws -> String {
+            let detail = try apiCall("POST", "trips/\(id)/options", body, token: token)
+            let options = detail["options"] as? [[String: Any]]
+            return try XCTUnwrap(options?.first { $0["name"] as? String == body["name"] as? String }?["id"] as? String)
+        }
+        let flight = try option([
+            "kind": "transport", "fromStopId": "", "toStopId": stopIds[0], "name": "Morning flight", "mode": "plane",
+            "status": "booked", "departTime": "09:30", "arriveTime": "12:00",
+        ])
+        let hotel = try option(["kind": "stay", "stopId": stopIds[0], "name": "Harbour Hotel", "status": "booked"])
+        for (name, query) in [
+            ("Boarding pass", "optionId=\(flight)"), ("Hotel voucher", "optionId=\(hotel)"), ("Insurance", ""), ("Old paper", ""),
+        ] {
+            try uploadPDF(name, trip: id, query: query, token: token)
+        }
+
+        relaunchKeepingSession()
+        openMore("more.trips")
+        let row = element(identifier: "trips.row.Norway")
+        XCTAssertTrue(row.waitForExistence(timeout: 15))
+        reveal(row)
+        row.tap()
+        // Today: the weather and the tickets.
+        XCTAssertTrue(app.buttons["trip.tab.today"].waitForExistence(timeout: 10))
+        let today = element(identifier: "weather.day.\(format.string(from: Date()))")
+        XCTAssertTrue(today.waitForExistence(timeout: 15), "no weather today")
+        XCTAssertTrue(today.label.contains("14°"), today.label)
+        snapshot("101-extras-today")
+        let arrival = app.buttons["ticket.Arrival: Harbour Hotel"]
+        XCTAssertLessThan(arrival.frame.height, 50, "the ticket button is stretched")
+        let tonight = app.buttons["ticket.tonight"]
+        reveal(tonight)
+        snapshot("101-extras-tonight")
+        tonight.tap()
+        XCTAssertTrue(element(identifier: "pdf.view").waitForExistence(timeout: 10), "the PDF did not open")
+        Thread.sleep(forTimeInterval: 1)
+        snapshot("102-extras-pdf")
+        app.buttons["pdf.done"].tap()
+
+        app.buttons["trip.tab.programme"].tap()
+        XCTAssertTrue(element(identifier: "weather.card.Oslo").waitForExistence(timeout: 10), "no weather card")
+        snapshot("103-extras-programme")
+        XCTAssertTrue(element(containing: "Too early for a forecast").exists || app.staticTexts["Bergen"].exists)
+        app.swipeUp()
+        snapshot("104-extras-programme-days")
+        XCTAssertTrue(
+            app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "ticket.")).firstMatch.exists,
+            "no ticket button in the programme")
+
+        app.buttons["trip.tab.prepare"].tap()
+        XCTAssertTrue(app.buttons["files.add"].waitForExistence(timeout: 10), "no import button")
+        XCTAssertTrue(app.buttons["file.open.Boarding pass"].exists, "file not listed")
+        snapshot("105-extras-files")
+        app.buttons["file.menu.Old paper"].tap()
+        app.buttons["Delete"].tap()
+        let confirm = app.buttons["Delete"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        confirm.tap()
+        XCTAssertTrue(app.buttons["file.open.Old paper"].waitForNonExistence(timeout: 10), "file not deleted")
+        app.buttons["file.menu.Insurance"].tap()
+        app.buttons["Rename or move"].tap()
+        type(" 2", into: app.textFields["file.name"])
+        snapshot("106-extras-file-edit")
+        app.buttons["editor.save"].tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier CONTAINS %@ AND identifier CONTAINS %@",
+            "file.open.", "2")).firstMatch.waitForExistence(timeout: 10), "file not renamed")
+
+        // The world map, with a country ticked by hand.
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        let globe = app.buttons["trips.worldMap"]
+        XCTAssertTrue(globe.waitForExistence(timeout: 10), "no world map button")
+        globe.tap()
+        XCTAssertTrue(element(identifier: "world.map").waitForExistence(timeout: 10))
+        let add = app.buttons["world.add"]
+        reveal(add)
+        add.tap()
+        let search = app.searchFields.firstMatch
+        type("Peru", into: search)
+        app.buttons["country.PE"].tap()
+        let peru = app.buttons["world.row.PE"]
+        XCTAssertTrue(peru.waitForExistence(timeout: 10), "the country was not added")
+        scrollToTop()
+        Thread.sleep(forTimeInterval: 4)
+        snapshot("107-extras-world")
+        // The drawn map: a tap on Peru, then on Norway once zoomed and moved.
+        let map = element(identifier: "world.map")
+        func point(_ x: Double, _ y: Double) -> XCUICoordinate {
+            map.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y))
+        }
+        point(0.292, 0.756).tap()
+        XCTAssertTrue(app.navigationBars["Peru"].waitForExistence(timeout: 5), "no country under the tap")
+        let visited = app.switches["world.visited"]
+        XCTAssertTrue(visited.waitForExistence(timeout: 5))
+        XCTAssertEqual(visited.value as? String, "1")
+        snapshot("108-extras-country-sheet")
+        app.buttons["OK"].tap()
+        XCTAssertTrue(visited.waitForNonExistence(timeout: 5))
+        // Double tap zooms around the finger: Norway stays under it.
+        point(0.525, 0.386).doubleTap()
+        Thread.sleep(forTimeInterval: 1)
+        snapshot("115-extras-world-zoomed")
+        point(0.525, 0.386).tap()
+        XCTAssertTrue(app.navigationBars["Norway"].waitForExistence(timeout: 5), "the zoom moved the point")
+        app.buttons["OK"].tap()
+        XCTAssertTrue(visited.waitForNonExistence(timeout: 5))
+        // Zoomed, one finger moves the map, not the list.
+        let top = map.frame.minY
+        point(0.5, 0.4).press(forDuration: 0.05, thenDragTo: point(0.6, 0.7), withVelocity: .slow, thenHoldForDuration: 0.2)
+        XCTAssertEqual(map.frame.minY, top, accuracy: 1, "the list scrolled instead of the map")
+        point(0.625, 0.686).tap()
+        XCTAssertTrue(app.navigationBars["Norway"].waitForExistence(timeout: 5), "the map did not move")
+        app.buttons["OK"].tap()
+        XCTAssertTrue(visited.waitForNonExistence(timeout: 5))
+        // Double tap again: the whole world. Then a pinch.
+        point(0.5, 0.5).doubleTap()
+        Thread.sleep(forTimeInterval: 1)
+        point(0.292, 0.756).tap()
+        XCTAssertTrue(app.navigationBars["Peru"].waitForExistence(timeout: 5), "the zoom was not reset")
+        app.buttons["OK"].tap()
+        XCTAssertTrue(visited.waitForNonExistence(timeout: 5))
+        map.pinch(withScale: 2.5, velocity: 2)
+        Thread.sleep(forTimeInterval: 1)
+        snapshot("116-extras-world-pinched")
+        point(0.5, 0.5).doubleTap()
+        Thread.sleep(forTimeInterval: 1)
+        // At the normal size, one finger on the map scrolls the list.
+        point(0.5, 0.8).press(forDuration: 0.05, thenDragTo: point(0.5, 0.2))
+        XCTAssertLessThan(map.frame.minY, top - 20, "the list does not scroll from the map")
+        app.swipeUp()
+        snapshot("109-extras-world-lists")
+
+        // Without the server: the saved tickets still open, also the ones never
+        // opened, and the weather stays.
+        try server("stop")
+        relaunchKeepingSession()
+        dismissErrorAlert()
+        openMore("more.trips")
+        dismissErrorAlert()
+        XCTAssertTrue(row.waitForExistence(timeout: 20), "no cached trip list")
+        reveal(row)
+        row.tap()
+        XCTAssertTrue(today.waitForExistence(timeout: 20), "no cached weather")
+        app.buttons["trip.tab.prepare"].tap()
+        XCTAssertFalse(app.buttons["files.add"].exists, "import offered offline")
+        app.buttons["file.open.Boarding pass"].tap()
+        XCTAssertTrue(element(identifier: "pdf.view").waitForExistence(timeout: 10), "the PDF did not open offline")
+        Thread.sleep(forTimeInterval: 1)
+        snapshot("110-extras-offline-pdf")
+        app.buttons["pdf.done"].tap()
+        try server("start")
+
+        // French, in dark mode.
+        XCUIDevice.shared.appearance = .dark
+        defer { XCUIDevice.shared.appearance = .light }
+        app.terminate()
+        app.launchArguments = ["-uiTesting", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
+        app.launch()
+        XCTAssertTrue(tab("Plus").waitForExistence(timeout: 15), "session lost after relaunch")
+        tab("Plus").tap()
+        element(identifier: "more.trips").tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 15))
+        reveal(row)
+        row.tap()
+        XCTAssertTrue(today.waitForExistence(timeout: 15))
+        snapshot("111-extras-fr-today")
+        reveal(app.buttons["ticket.tonight"])
+        snapshot("111-extras-fr-tonight")
+        app.swipeDown()
+        app.buttons["trip.tab.programme"].tap()
+        XCTAssertTrue(element(identifier: "weather.card.Oslo").waitForExistence(timeout: 10))
+        snapshot("112-extras-fr-programme")
+        app.buttons["trip.tab.prepare"].tap()
+        XCTAssertTrue(app.buttons["files.add"].waitForExistence(timeout: 10))
+        snapshot("113-extras-fr-files")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(globe.waitForExistence(timeout: 10))
+        globe.tap()
+        XCTAssertTrue(app.buttons["world.row.PE"].waitForExistence(timeout: 10))
+        Thread.sleep(forTimeInterval: 4)
+        snapshot("114-extras-fr-world")
+        let frenchMap = element(identifier: "world.map")
+        frenchMap.coordinate(withNormalizedOffset: CGVector(dx: 0.292, dy: 0.756)).tap()
+        XCTAssertTrue(app.navigationBars["Pérou"].waitForExistence(timeout: 5))
+        snapshot("117-extras-fr-country-sheet")
+        app.buttons["OK"].tap()
+        XCTAssertTrue(app.switches["world.visited"].waitForNonExistence(timeout: 5))
+        frenchMap.coordinate(withNormalizedOffset: CGVector(dx: 0.525, dy: 0.386)).doubleTap()
+        Thread.sleep(forTimeInterval: 1)
+        snapshot("118-extras-fr-world-zoomed")
+    }
+
+    /// A small real PDF, sent as the website or the app would.
+    private func uploadPDF(_ name: String, trip: String, query: String, token: String) throws {
+        let bounds = CGRect(x: 0, y: 0, width: 595, height: 842)
+        let data = UIGraphicsPDFRenderer(bounds: bounds).pdfData { context in
+            context.beginPage()
+            (name as NSString).draw(at: CGPoint(x: 60, y: 60), withAttributes: [.font: UIFont.boldSystemFont(ofSize: 36)])
+        }
+        let encoded = try XCTUnwrap(name.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed))
+        let url = try XCTUnwrap(URL(string: "\(settings.serverURL)/api/v1/trips/\(trip)/files?name=\(encoded)&\(query)"))
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("application/pdf", forHTTPHeaderField: "Content-Type")
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.httpBody = data
+        let answer = APIAnswer()
+        let done = DispatchSemaphore(value: 0)
+        URLSession.shared.dataTask(with: request) { data, response, _ in
+            answer.data = data
+            answer.status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            done.signal()
+        }.resume()
+        done.wait()
+        XCTAssertEqual(answer.status, 201, String(data: answer.data ?? Data(), encoding: .utf8) ?? "")
+    }
+
     /// Asks ui-test.sh to stop or start the test API, and waits until done.
     private func server(_ action: String) throws {
         let work = URL(fileURLWithPath: settings.screenshotsDir).deletingLastPathComponent().deletingLastPathComponent()

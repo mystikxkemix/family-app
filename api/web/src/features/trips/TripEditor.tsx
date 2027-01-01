@@ -4,6 +4,8 @@ import { centsToInput } from '../../lib/format';
 import { tripStatuses, type Trip, type TripLink, type TripStatus } from '../../lib/types';
 import { Field, Modal } from '../../components/ui';
 import { Icon } from '../../components/Icon';
+import { CountrySelect } from './CountrySelect';
+import { countryNamed, useWorld } from './countries';
 import { optionalCents, setNumber, withScheme } from './model';
 
 /** Values a new trip starts with (from the quick add). */
@@ -46,6 +48,10 @@ export function TripEditor({
   const [links, setLinks] = useState<TripLink[]>(trip?.links ?? prefill?.links ?? []);
   const [imageUrl, setImageUrl] = useState(trip?.imageUrl ?? prefill?.imageUrl ?? '');
   const [busy, setBusy] = useState(false);
+  const [pickedCountry, setPickedCountry] = useState(trip?.countryCode || undefined);
+  const world = useWorld();
+  // An idea named after a country gets it by itself, until someone chooses.
+  const country = pickedCountry ?? (status === 'idea' && world ? countryNamed(name, world) : '');
 
   const budgetCents = optionalCents(budget);
   const mealCents = optionalCents(meals);
@@ -84,6 +90,7 @@ export function TripEditor({
       note: note.trim(),
       links: links.filter((link) => link.url.trim() !== '').map((link) => ({ label: link.label.trim(), url: withScheme(link.url) })),
       imageUrl: withScheme(imageUrl),
+      countryCode: country,
     };
     setNumber(body, 'budgetCents', budgetCents, trip?.budgetCents);
     setNumber(body, 'mealsPerDayCents', mealCents, trip?.mealsPerDayCents);
@@ -113,6 +120,9 @@ export function TripEditor({
       </Field>
       <Field label={t('trips.emoji')}>
         <input value={emoji} onChange={(e) => setEmoji(e.target.value)} maxLength={8} placeholder="🧳" />
+      </Field>
+      <Field label={t('trips.country')}>
+        <CountrySelect value={country} onChange={setPickedCountry} />
       </Field>
       <Field label={t('trips.status')}>
         <select value={status} onChange={(e) => setStatus(e.target.value as TripStatus)}>

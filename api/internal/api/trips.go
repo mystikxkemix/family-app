@@ -33,6 +33,7 @@ type tripRequest struct {
 	Links            *[]store.TripLink `json:"links"`
 	ImageURL         *string           `json:"imageUrl"`
 	HomeCity         *string           `json:"homeCity"`
+	CountryCode      *string           `json:"countryCode"`
 	StartDate        *string           `json:"startDate"`
 	MealsPerDayCents *int64            `json:"mealsPerDayCents"`
 	Currency         *string           `json:"currency"`
@@ -50,6 +51,7 @@ func (request tripRequest) fields(creating bool) (*tripFields, error) {
 	f.text("note", request.Note, false, 2000)
 	f.link("imageUrl", request.ImageURL)
 	f.text("homeCity", request.HomeCity, false, 80)
+	f.country("countryCode", request.CountryCode)
 	f.day("startDate", request.StartDate)
 	number(f, "budgetCents", request.BudgetCents, 0, maxTripCents)
 	number(f, "mealsPerDayCents", request.MealsPerDayCents, 0, maxTripCents)
@@ -257,6 +259,7 @@ type tripDetail struct {
 	Sights   []store.TripSight   `json:"sights"`
 	Tasks    []store.TripTask    `json:"tasks"`
 	Expenses []store.TripExpense `json:"expenses"`
+	Files    []store.TripFile    `json:"files"`
 	Missing  []tripGap           `json:"missing"`
 	Budget   tripBudget          `json:"budget"`
 }
@@ -291,6 +294,9 @@ func (s *Server) writeTrip(w http.ResponseWriter, ctx context.Context, caller pr
 		return err
 	}
 	if detail.Expenses, err = s.store.TripExpenses().OfTrip(ctx, household, tripID); err != nil {
+		return err
+	}
+	if detail.Files, err = s.store.TripFiles().OfTrip(ctx, household, tripID); err != nil {
 		return err
 	}
 	members, err := s.store.HouseholdMembers(ctx, household)

@@ -9,6 +9,7 @@ import { staysOf, tripPath, webLink } from './model';
 import { OptionButtons, OptionHead } from './OptionActions';
 import { OptionEditor } from './OptionEditor';
 import type { TripSend } from './useTrip';
+import { OptionTickets } from './files';
 
 /** The places to sleep at one stop, side by side. */
 export function StayPage({ detail, stopId, send }: { detail: TripDetail; stopId: string; send: TripSend }) {
@@ -88,6 +89,7 @@ export function StayPage({ detail, stopId, send }: { detail: TripDetail; stopId:
             {option.note && <p className="muted small">{option.note}</p>}
             <div className="option-end">
               <OptionHead option={option} send={send} onEdit={() => setEditing({ option })} />
+              <OptionTickets detail={detail} option={option} send={send} />
               <OptionButtons option={option} bookedElsewhere={booked !== undefined && booked.id !== option.id} send={send} onBook={() => setEditing({ option, booking: true })} />
             </div>
           </li>

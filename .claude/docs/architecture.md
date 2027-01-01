@@ -26,7 +26,7 @@ Everything shared belongs to a **household** and every query filters on
 `events`, `login_failures`, `budget_months`, `budget_expenses`, `gifts`, `recipes`,
 `meals`, `chores`, `projects`, `tasks`, `viewings`, `library`, `dismissed_suggestions`,
 `downloads`, `download_syncs`, `trips`, `trip_stops`, `trip_options`,
-`trip_sights`, `trip_tasks`, `trip_expenses`. IDs are Mongo ObjectIDs (hex strings in JSON). Indexes are created at
+`trip_sights`, `trip_tasks`, `trip_expenses`, `trip_files`. IDs are Mongo ObjectIDs (hex strings in JSON). Indexes are created at
 start in `store.ensureIndexes`; TTL indexes expire sessions and invites.
 
 User flags: `mustChangePassword` (blocks everything except profile, password,
@@ -44,6 +44,8 @@ logout, push devices), `isAdmin` (admin section of the website) and
   and return the `$set` document. `decodeJSON` refuses unknown fields.
 - Auth: iPhone = `Authorization: Bearer <token>`. Website = HttpOnly cookie
   `family_session` **plus** header `X-Requested-With: family-web` (CSRF guard).
+  Only exception: the ticket download (`downloadPattern`) takes the cookie alone,
+  because it is opened by a plain link (`allowedWithoutHeader`, account.go).
   Only SHA-256 hashes of tokens are stored.
 - Login protection (`loginguard.go`, issue #15): counters in `login_failures`
   (`_id` = `account:<username>` or `ip:<address>`, TTL on `expiresAt`).
@@ -448,7 +450,7 @@ rotation is empty), `dueDate` (`YYYY-MM-DD`), `lastDoneAt/By`, `version`.
   (`trip_plan.go`), never stored. Days are `YYYY-MM-DD` strings, not instants.
 - `stopId`, `fromStopId`, `toStopId` and `assigneeId` are strings; `""` means
   home (legs) or none.
-- The five part collections share `store.TripParts`. A new one must also be in
+- The six part collections share `store.TripParts`. A new one must also be in
   the `DeleteTrip` cascade. `DeleteUser` removes the member from hearts and
   task assignees; expenses keep `paidBy`.
 - Only a change from a start date to another shifts the sight dates. Transport
@@ -459,6 +461,21 @@ rotation is empty), `dueDate` (`YYYY-MM-DD`), `lastDoneAt/By`, `version`.
 - Geocoder: Nominatim allows 1 request per second (global queue + cache).
   `GEOCODER_URL=off` disables it. With an empty `Options.GeocoderURL` it is off,
   so tests never reach the real service.
+- Tickets (`trip_files.go`): `trip_files` holds metadata and bytes in one
+  document (10 MB < the 16 MB limit). `TripFiles()` projects `data` out; only
+  `TripFileData` loads it. Deleting a sight or an option (or its stop) must call
+  `detachFiles` / `detachStopFiles`.
+- The upload route is the only one with a large body: `handle` picks its limit
+  from `r.Pattern == uploadPattern`, and the handler moves both the read and the
+  write deadlines (the server `WriteTimeout` starts with the request).
+- Download CSP has no `sandbox` token: browsers do not show a sandboxed PDF.
+- Weather (`trip_weather.go`): Open-Meteo forecast + archive, in-memory cache
+  keyed by the URL (coordinates rounded to 0.1 degree), one call per URL, 4 in
+  total. A call does not depend on the request that started it. Empty
+  `Options.WeatherURL` is off, so tests never reach the real service.
+- World map (`trip_world.go`): computed from the trips; only the hand ticks are
+  stored (`households.visitedCountries`). Static shapes: `world.json` of the
+  clients, built by `scripts/build_world.py`.
 
 ## iPhone app (ios/)
 

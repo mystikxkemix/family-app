@@ -3,6 +3,7 @@ package api
 import (
 	"math"
 	"net/url"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -15,6 +16,9 @@ const maxTripCents = 1_000_000_000
 
 // maxTripURL is long: booking pages carry their search in the address.
 const maxTripURL = 2000
+
+// countryCodePattern is checked after upper casing.
+var countryCodePattern = regexp.MustCompile(`^[A-Z]{2}$`)
 
 // tripFields builds the document fields of a trip request (POST and PATCH).
 // When creating, every field is set (to its default if not sent), else only
@@ -75,6 +79,28 @@ func (f *tripFields) link(name string, value *string) {
 		return
 	}
 	f.set[name] = clean
+}
+
+// country is an optional ISO 3166-1 alpha-2 code, stored in upper case.
+func (f *tripFields) country(name string, value *string) {
+	if value == nil && !f.creating {
+		return
+	}
+	code, err := cleanCountryCode(name, deref(value))
+	if err != nil {
+		f.fail(err)
+		return
+	}
+	f.set[name] = code
+}
+
+// cleanCountryCode returns "" or two upper case letters.
+func cleanCountryCode(field, value string) (string, error) {
+	code := strings.ToUpper(strings.TrimSpace(value))
+	if code != "" && !countryCodePattern.MatchString(code) {
+		return "", badRequest("%s must be a 2-letter country code like PT", field)
+	}
+	return code, nil
 }
 
 // day is an optional calendar day "YYYY-MM-DD".

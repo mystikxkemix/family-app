@@ -72,6 +72,7 @@ struct StopEditor: View {
                 if stop.name != title && stop.lat != nil {
                     body["clear"] = .array(["lat", "lon"])
                 }
+                if stop.name != title && !stop.countryCode.isEmpty { body["countryCode"] = "" }
                 saved = await model.send("PATCH", "stops/\(stop.id)", body)
                 needsPlace = saved && stop.name != title
             }

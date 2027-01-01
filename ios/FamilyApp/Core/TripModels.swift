@@ -224,13 +224,17 @@ struct Trip: Decodable, Identifiable, Hashable, Sendable {
     var stopCount: Int
     var missingCount: Int
     var stopNames: [String]
+    /// ISO 3166-1 alpha-2, empty when not set.
+    var countryCode: String
+    /// False with a server older than the countries: it refuses the field.
+    let supportsCountry: Bool
 
     var displayEmoji: String { emoji.isEmpty ? "🧳" : emoji }
 
     enum CodingKeys: String, CodingKey {
         case id, name, emoji, status, duration, budgetCents, travellers, months, note, links, imageUrl
         case homeCity, startDate, endDate, nights, mealsPerDayCents, currency, exchangeRate, interestedUserIds
-        case stopCount, missingCount, stopNames
+        case stopCount, missingCount, stopNames, countryCode
     }
 
     init(from decoder: Decoder) throws {
@@ -257,6 +261,8 @@ struct Trip: Decodable, Identifiable, Hashable, Sendable {
         stopCount = c.value(.stopCount, 0)
         missingCount = c.value(.missingCount, 0)
         stopNames = c.value(.stopNames, [])
+        countryCode = c.value(.countryCode, "")
+        supportsCountry = c.contains(.countryCode)
     }
 }
 
@@ -270,8 +276,9 @@ struct TripStop: Decodable, Identifiable, Hashable, Sendable {
     var lon: Double?
     var arriveDate: String
     var leaveDate: String
+    var countryCode: String
 
-    enum CodingKeys: String, CodingKey { case id, name, nights, position, note, lat, lon, arriveDate, leaveDate }
+    enum CodingKeys: String, CodingKey { case id, name, nights, position, note, lat, lon, arriveDate, leaveDate, countryCode }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -284,6 +291,7 @@ struct TripStop: Decodable, Identifiable, Hashable, Sendable {
         lon = c.optional(.lon)
         arriveDate = c.value(.arriveDate, "")
         leaveDate = c.value(.leaveDate, "")
+        countryCode = c.value(.countryCode, "")
     }
 }
 
@@ -593,8 +601,11 @@ struct TripDetail: Decodable, Sendable {
     var expenses: [TripExpense]
     var missing: [TripMissing]
     var budget: TripBudget
+    var files: [TripFile]
+    /// False with a server older than the PDF files.
+    let supportsFiles: Bool
 
-    enum CodingKeys: String, CodingKey { case trip, stops, legs, options, sights, tasks, expenses, missing, budget }
+    enum CodingKeys: String, CodingKey { case trip, stops, legs, options, sights, tasks, expenses, missing, budget, files }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -607,6 +618,8 @@ struct TripDetail: Decodable, Sendable {
         expenses = c.list(.expenses)
         missing = c.list(.missing)
         budget = c.value(.budget, TripBudget())
+        files = c.list(.files)
+        supportsFiles = c.contains(.files)
     }
 
     func stop(_ id: String) -> TripStop? { stops.first { $0.id == id } }
@@ -685,4 +698,14 @@ struct TripLinkPreview: Decodable, Hashable, Sendable {
 struct TripPlaceMatch: Decodable, Hashable, Sendable {
     let lat: Double
     let lon: Double
+    let countryCode: String
+
+    enum CodingKeys: String, CodingKey { case lat, lon, countryCode }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        lat = try c.decode(Double.self, forKey: .lat)
+        lon = try c.decode(Double.self, forKey: .lon)
+        countryCode = c.value(.countryCode, "")
+    }
 }

@@ -67,6 +67,9 @@ func run(log *slog.Logger) error {
 		Admin:          api.AdminAccount{Username: cfg.AdminUsername, Password: cfg.AdminPassword},
 		TMDBBaseURL:    cfg.TMDBBaseURL,
 		GeocoderURL:    cfg.GeocoderURL,
+
+		WeatherURL:        cfg.WeatherURL,
+		WeatherArchiveURL: cfg.WeatherArchiveURL,
 	})
 	if err != nil {
 		return err

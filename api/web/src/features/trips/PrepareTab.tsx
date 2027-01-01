@@ -11,6 +11,7 @@ import { CheckCircle, Icon } from '../../components/Icon';
 import { daysBetween, dayLabel, today } from './dates';
 import { modeEmoji, sectionEmoji, sightEmoji, stayEmoji } from './model';
 import type { TripSend } from './useTrip';
+import { TicketsSection } from './files';
 
 /** Things to do before leaving, with who does them, and the bookings. */
 export function PrepareTab({ detail, send }: { detail: TripDetail; send: TripSend }) {
@@ -22,6 +23,7 @@ export function PrepareTab({ detail, send }: { detail: TripDetail; send: TripSen
 
   return (
     <>
+      <TicketsSection detail={detail} send={send} />
       <div className="card form-card">
         <div className="trip-line">
           <strong>{t('trips.progress', { done, total: tasks.length })}</strong>

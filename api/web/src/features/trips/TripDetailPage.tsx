@@ -9,6 +9,7 @@ import { daysBetween, rangeLabel, today } from './dates';
 import { tripPath, tripTabs, type TripTab } from './model';
 import { Cover, ExternalLink, Heart, MonthStrip } from './parts';
 import { useTrip } from './useTrip';
+import { useWeather } from './weather';
 import { BudgetTab } from './BudgetTab';
 import { LegPage } from './LegPage';
 import { PlanSheet } from './PlanSheet';
@@ -32,6 +33,7 @@ export function TripDetailPage({ tripId, rest }: { tripId: string; rest: string 
   const [editing, setEditing] = useState(false);
   const [planning, setPlanning] = useState(false);
   const [adding, setAdding] = useState(false);
+  const weather = useWeather(detail);
 
   if (!detail) {
     return (
@@ -122,10 +124,10 @@ export function TripDetailPage({ tripId, rest }: { tripId: string; rest: string 
         options={tabs.map((value) => ({ value, label: t(`trips.tab.${value}`) }))}
       />
 
-      {tab === 'today' && <TodayView detail={detail} send={send} />}
+      {tab === 'today' && <TodayView detail={detail} send={send} weather={weather} />}
       {tab === 'steps' && <StepsTab detail={detail} send={send} />}
       {tab === 'see' && <SightsTab detail={detail} send={send} />}
-      {tab === 'programme' && <ProgrammeTab detail={detail} send={send} onPlan={() => setPlanning(true)} />}
+      {tab === 'programme' && <ProgrammeTab detail={detail} send={send} weather={weather} onPlan={() => setPlanning(true)} />}
       {tab === 'prepare' && <PrepareTab detail={detail} send={send} />}
       {tab === 'budget' && <BudgetTab detail={detail} send={send} />}
 

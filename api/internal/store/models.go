@@ -26,6 +26,9 @@ type Household struct {
 	// Timezone is the IANA name that says when a day starts for the household
 	// (chores). Empty in old documents: read it with TimezoneName.
 	Timezone string `bson:"timezone,omitempty" json:"timezone"`
+	// VisitedCountries are the countries ticked by hand on the world map of the
+	// trips (ISO codes). Only GET /trips/world shows them.
+	VisitedCountries []string `bson:"visitedCountries,omitempty" json:"-"`
 }
 
 // DefaultTimezone is the time zone of a household that never chose one.
@@ -841,7 +844,9 @@ type Trip struct {
 	Links       []TripLink `bson:"links" json:"links"`
 	ImageURL    string     `bson:"imageUrl" json:"imageUrl"`
 	HomeCity    string     `bson:"homeCity" json:"homeCity"`
-	StartDate   string     `bson:"startDate" json:"startDate"`
+	// CountryCode is an ISO 3166-1 alpha-2 code, "" when not set.
+	CountryCode string `bson:"countryCode" json:"countryCode"`
+	StartDate   string `bson:"startDate" json:"startDate"`
 	// EndDate and Nights are computed from the stops on every read.
 	EndDate          string `bson:"-" json:"endDate"`
 	Nights           int    `bson:"-" json:"nights"`
@@ -876,6 +881,8 @@ type TripStop struct {
 	Note     string   `bson:"note" json:"note"`
 	Lat      *float64 `bson:"lat" json:"lat"`
 	Lon      *float64 `bson:"lon" json:"lon"`
+	// CountryCode is an ISO 3166-1 alpha-2 code, "" when not set.
+	CountryCode string `bson:"countryCode" json:"countryCode"`
 	// ArriveDate and LeaveDate are computed from the trip start date.
 	ArriveDate string `bson:"-" json:"arriveDate"`
 	LeaveDate  string `bson:"-" json:"leaveDate"`
@@ -960,4 +967,25 @@ type TripExpense struct {
 	Date           string        `bson:"date" json:"date"`
 	PaidBy         bson.ObjectID `bson:"paidBy" json:"paidBy"`
 	CreatedBy      bson.ObjectID `bson:"createdBy" json:"createdBy"`
+}
+
+// TripFile is a PDF of a trip (ticket, voucher...). Its bytes are in the same
+// document ("data") but are only loaded to download it.
+type TripFile struct {
+	TripPart `bson:",inline"`
+	Name     string `bson:"name" json:"name"`
+	Size     int64  `bson:"size" json:"size"`
+	// OptionID or SightID is what the file is for; both "" = the whole trip.
+	OptionID  string        `bson:"optionId" json:"optionId"`
+	SightID   string        `bson:"sightId" json:"sightId"`
+	CreatedBy bson.ObjectID `bson:"createdBy" json:"createdBy"`
+}
+
+// MarshalJSON adds the creation date, which the other trip parts do not show.
+func (f TripFile) MarshalJSON() ([]byte, error) {
+	type plain TripFile
+	return json.Marshal(struct {
+		plain
+		CreatedAt time.Time `json:"createdAt"`
+	}{plain(f), f.CreatedAt})
 }
